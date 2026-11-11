@@ -15,7 +15,7 @@ ARIAL = 'Arial, sans-serif !default'
 VERDANA = 'Verdana, Geneva, sans-serif !default'
 COURIER_NEW = '"Courier New", Courier, monospace !default'     # monospace
 ROBOTO_CONDENSED = '"Roboto Condensed", sans-serif !default'
-MERRIWEATHER = 'Merriweather, sans-serif !default'
+MERRIWEATHER = 'Merriweather, serif !default'
 
 # "Merriweather","Helvetica Neue",Helvetica,Roboto,Arial,sans-serif
 # options editable by the user
@@ -40,9 +40,9 @@ class TownBsTheme(BootstrapBaseTheme):
     @property
     def default_options(self) -> dict[str, Any]:
         return {
-            'primary': user_options['primary-color-ui'],
-            'body-font-family': user_options['body-font-family-ui'],
-            'headings-font-family': user_options['header-font-family-ui'],
+            'primary-color-ui': user_options['primary-color-ui'],
+            'body-font-family-ui': user_options['body-font-family-ui'],
+            'header-font-family-ui': user_options['header-font-family-ui'],
         }
 
     @property

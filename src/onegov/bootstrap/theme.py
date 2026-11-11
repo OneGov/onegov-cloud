@@ -33,6 +33,16 @@ class BootstrapBaseTheme(CoreTheme):
         return OrderedDict()
 
     @property
+    def ui_option_variables(self) -> Mapping[str, str]:
+        """ Option keys used in the settings UI -> bootstrap variable
+        names they are compiled to. """
+        return {
+            'primary-color-ui': 'primary',
+            'body-font-family-ui': 'font-family-base',
+            'header-font-family-ui': 'headings-font-family',
+        }
+
+    @property
     def variable_overrides(self) -> Mapping[str, str]:
         """ Bootstrap-Variablennamen -> Werte, werden VOR
         bootstrap/variables gesetzt (wegen !default). """
@@ -97,22 +107,14 @@ class BootstrapBaseTheme(CoreTheme):
 
     def compile(self, options: Mapping[str, Any] | None = None) -> str:
         _options = dict(self.default_options)
-        option_values = dict(options or {})
+        _options.update(options or {})
 
-        # We need to rename these options to match the variable names of
-        # bootstrap
-        if 'primary-color-ui' in option_values:
-            option_values['primary'] = option_values['primary-color-ui']
-        if 'body-font-family-ui' in option_values:
-            option_values['body-font-family'] = (
-                option_values['body-font-family-ui']
-            )
-        if 'header-font-family-ui' in option_values:
-            option_values['headings-font-family'] = (
-                option_values['header-font-family-ui']
-            )
-
-        _options.update(option_values)
+        # Rename the UI option keys to match the variable names of
+        # bootstrap. This is done after merging so it applies to both
+        # the default and the user options.
+        for ui_key, bootstrap_key in self.ui_option_variables.items():
+            if ui_key in _options:
+                _options[bootstrap_key] = _options.pop(ui_key)
 
         theme = StringIO()
         print('@charset "utf-8";', file=theme)
