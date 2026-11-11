@@ -196,6 +196,11 @@ class Form(BaseForm):
                 filter(None, [existing, extra, base])
             )
 
+            # HACK: Make sure choices callbacks get invoked before
+            #       field.render_kw gets accessed, so these callbacks
+            #       can modify them if they want
+            getattr(field, 'choices', None)
+
             return super().render_field(field, render_kw)
 
     def __init__(
