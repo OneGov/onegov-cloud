@@ -112,6 +112,7 @@ class TownBsTheme(BootstrapBaseTheme):
             'search',
             'timeline',
             'ticket',
+            'image_style'
         ]
 
     @property
