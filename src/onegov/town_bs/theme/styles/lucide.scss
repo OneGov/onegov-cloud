@@ -25,6 +25,16 @@ h1, h2, h3, h4, h5, h6,
     height: 1em;
     stroke-width: var(--icon-stroke);
     flex-shrink: 0;
+    // Bootstrap's reboot sets `vertical-align: middle` on svgs, which centres
+    // them on the x-height and makes icons look too low next to text.
+    // This centres them on the cap height instead (same as Font Awesome).
+    vertical-align: -0.125em;
+
+    // Vertically centres the icon on the first line of adjacent
+    // (possibly wrapping) text, e.g. in a d-flex container
+    &.icon-first-line {
+        height: 1lh;
+    }
 }
 
 @mixin lucide-icon($paths, $color: currentColor, $stroke: $normal-stroke) {

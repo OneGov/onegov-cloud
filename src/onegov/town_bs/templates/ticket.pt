@@ -17,48 +17,54 @@
                     <tal:b metal:fill-slot="panel-content">
                         <div class="ticket-submitter ${ticket.muted and 'ticket-submitter-muted' or 'ticket-submitter-unmuted'}">
                             <div class="ticket-submitter-meta ticket-submitter-email mb-sm" tal:attributes="data-edit edit_email_url|nothing">
-                                <i class="far fa-fw fa-envelope"></i>
-                                <a href="mailto:${submitter}">${submitter}</a>
-                                <i tal:condition="edit_email_url" id="edit-ticket-email" class="fas fw fa-edit text-primary" aria-hidden="true"></i>
+                                <p class="d-flex gap-1 mb-0">
+                                    <i data-lucide="mail" class="icon-first-line" aria-hidden="true"></i>
+                                    <a href="mailto:${submitter}" class="text-break">${submitter}</a>
+                                    <i tal:condition="edit_email_url" id="edit-ticket-email" class="text-primary icon-first-line" data-lucide="square-pen" aria-hidden="true"></i>
+                                </p>
                             </div>
 
                             <div tal:condition="submitter_name" class="ticket-submitter-meta mb-sm">
-                                <i class="fas fa-fw fa-user" aria-hidden="true"></i>
-                                <span>${submitter_name}</span>
+                                <p class="d-flex gap-1 mb-0">
+                                    <i data-lucide="user" class="icon-first-line" aria-hidden="true"></i>
+                                    <span>${submitter_name}</span>
+                                </p>
                             </div>
 
                             <div tal:condition="submitter_address" class="ticket-submitter-meta mb-sm">
-                                <i class="fas fa-fw fa-home" aria-hidden="true"></i>
-                                <span>${submitter_address}</span>
+                                <p class="d-flex gap-1 mb-0">
+                                    <i data-lucide="house" class="icon-first-line" aria-hidden="true"></i>
+                                    <span>${submitter_address}</span>
+                                </p>
                             </div>
 
                             <div tal:condition="submitter_phone" class="ticket-submitter-meta mb-sm">
-                                <i class="fas fa-fw fa-phone" aria-hidden="true"></i>
-                                <span tal:content="layout.linkify(submitter_phone)"></span>
+                                <p class="d-flex gap-1 mb-0">
+                                    <i data-lucide="phone" class="icon-first-line" aria-hidden="true"></i>
+                                    <span tal:content="layout.linkify(submitter_phone)"></span>
+                                </p>
                             </div>
 
                             <div tal:condition="not:ticket.muted" class="ticket-submitter-notification-status mb-sm">
-                                <i class="fa fa-fw fa-check" aria-hidden="true"></i>
-                                <span i18n:translate>
-                                    Ticket updates by e-mail
-                                </span>
-
+                                <p class="d-flex gap-1">
+                                    <i data-lucide="check" class="icon-first-line" aria-hidden="true"></i>
+                                    <span i18n:translate>Ticket updates by e-mail</span>
+                                </p>
                                 <a tal:condition="is_manager" class="btn btn-light btn-sm mb-sm" href="${request.link(ticket, 'mute')}">
-                                    <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
+                                    <i data-lucide="mic-off" aria-hidden="true"></i>
                                     <span i18n:translate>Disable E-Mails</span>
                                 </a>
                             </div>
 
                             <div tal:condition="ticket.muted" class="ticket-submitter-notification-status mb-sm">
-                                <i class="fa fa-fw fa-times" aria-hidden="true"></i>
-
-                                <span i18n:translate class="prevent-text-overflow">
-                                    No ticket updates via e-mail. An e-mail is still sent when a ticket is assigned.
-                                </span>
+                                <p class="prevent-text-overflow d-flex gap-1">
+                                    <i data-lucide="x" class="icon-first-line" aria-hidden="true"></i>
+                                    <span i18n:translate>No ticket updates via e-mail. An e-mail is still sent when a ticket is assigned.</span>
+                                </p>
 
                                 <tal:b condition="not event_source">
                                     <a tal:condition="is_manager" class="btn btn-light btn-sm" href="${request.link(ticket, 'unmute')}">
-                                        <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
+                                        <i data-lucide="mic" aria-hidden="true"></i>
                                         <span i18n:translate>Enable E-Mails</span>
                                     </a>
                                 </tal:b>
@@ -69,7 +75,7 @@
                                         data-confirm-no="Cancel"
                                     i18n:attributes="data-confirm;data-confirm-no"
                                     >
-                                        <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
+                                        <i data-lucide="mic" aria-hidden="true"></i>
                                         <span i18n:translate>Enable E-Mails</span>
 
                                     </a>
@@ -78,7 +84,7 @@
 
                             <tal:b condition="not event_source and ticket.state != 'closed'">
                                 <a tal:condition="is_manager" class="btn btn-primary btn-sm mb-sm" href="${request.link(ticket, 'message-to-submitter')}">
-                                    <i class="far fa-fw fa-comment" aria-hidden="true"></i>
+                                    <i data-lucide="message-circle" aria-hidden="true"></i>
                                     <span i18n:translate>Send Message</span>
                                 </a>
                             </tal:b>
@@ -90,7 +96,7 @@
                                     data-confirm-no="Cancel"
                                     i18n:attributes="data-confirm;data-confirm-extra;data-confirm-no">
 
-                                    <i class="far fa-fw fa-comment" aria-hidden="true"></i>
+                                    <i data-lucide="message-circle" aria-hidden="true"></i>
                                     <span i18n:translate>Send Message</span>
                                 </a>
                             </tal:b>
@@ -101,7 +107,7 @@
                                     data-confirm-no="Cancel"
                                     i18n:attributes="data-confirm;data-confirm-no">
 
-                                    <i class="far fa-fw fa-comment" aria-hidden="true"></i>
+                                    <i data-lucide="message-circle" aria-hidden="true"></i>
                                     <span i18n:translate>Send Message</span>
                                 </a>
                             </tal:b>
@@ -140,7 +146,7 @@
                             <dd class="ticket-payment-amount">
                                 <tal:b tal:condition="payment">
                                     <span><tal:b metal:use-macro="layout.macros['price']" tal:define="price payment; show_fee True;" /></span>
-                                    <a tal:condition="edit_amount_url" href="${edit_amount_url}" class="fas fw fa-edit"></a>
+                                    <a tal:condition="edit_amount_url" href="${edit_amount_url}" class="edit-link"><i data-lucide="square-pen" aria-hidden="true"></i></a>
                                 </tal:b>
                                 <tal:b tal:condition="not:payment">
                                     <span i18n:translate>Free of charge</span>
@@ -188,7 +194,7 @@
                             </dd>
 
                             <tal:b tal:condition="ticket.handler_code == 'RSV' and request.app.org.ticket_tags">
-                                <dt><span i18n:translate>Tag</span> <a href="${request.link(ticket, 'change-tag')}" class="ticket-change-tag" title="Change tag" i18n:attributes="title" tal:condition="is_manager and ticket.state == 'pending'"></a></dt>
+                                <dt><span i18n:translate>Tag</span> <a href="${request.link(ticket, 'change-tag')}" class="ticket-change-tag" title="Change tag" i18n:attributes="title" tal:condition="is_manager and ticket.state == 'pending'"><i data-lucide="square-pen" aria-hidden="true"></i></a></dt>
                                 <dd class="ticket-tag">
                                     <tal:b tal:condition="ticket.tag">${ticket.tag}</tal:b>
                                     <tal:b tal:condition="not:ticket.tag" i18n:translate>Without</tal:b>
@@ -230,21 +236,21 @@
                         <tal:b i18n:translate>Related Tickets</tal:b>
                         <tal:b tal:condition="not all(t.muted for t in related_tickets)" tal:define="event_source all(t.handler.data.get('source') for t in related_tickets)">
                             <a tal:condition="is_manager" href="${request.link(ticket, 'mute-related')}" class="mute" title="Disable E-Mails for all related tickets" i18n:attributes="title">
-                                <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
-                                <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
+                                <i data-lucide="mic-off" aria-hidden="true"></i>
+                                <i data-lucide="mic" aria-hidden="true"></i>
                             </a>
                         </tal:b>
                         <tal:b tal:condition="all(t.muted for t in related_tickets)">
                             <tal:b tal:condition="not event_source">
                                 <a tal:condition="is_manager" href="${request.link(ticket, 'unmute-related')}" class="unmute" title="Enable E-Mails for all related tickets" i18n:attributes="title">
-                                    <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
-                                    <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
+                                    <i data-lucide="mic" aria-hidden="true"></i>
+                                    <i data-lucide="mic-off" aria-hidden="true"></i>
                                 </a>
                             </tal:b>
                             <tal:b tal:condition="event_source">
                                 <a tal:condition="is_manager" class="unmute confirm disabled" title="E-Mails can not be sent for tickets of imported events" data-confirm="E-Mails can not be sent for tickets of imported events" data-confirm-no="Cancel" i18n:attributes="title;data-confirm;data-confirm-no">
-                                    <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
-                                    <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
+                                    <i data-lucide="mic" aria-hidden="true"></i>
+                                    <i data-lucide="mic-off" aria-hidden="true"></i>
                                 </a>
                             </tal:b>
                         </tal:b>
@@ -260,21 +266,21 @@
                                 </div>
                                 <tal:b tal:condition="not:ticket.muted">
                                     <a tal:condition="is_manager" href="${request.return_here(request.link(ticket, 'mute'))}" class="mute text-decoration-none" title="Disable E-Mails" i18n:attributes="title">
-                                        <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
-                                        <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
+                                        <i data-lucide="mic-off" aria-hidden="true"></i>
+                                        <i data-lucide="mic" aria-hidden="true"></i>
                                     </a>
                                 </tal:b>
                                 <tal:b tal:condition="ticket.muted" tal:define="event_source ticket.handler.data.get('source')">
                                     <tal:b condition="not event_source">
                                         <a tal:condition="is_manager" href="${request.return_here(request.link(ticket, 'unmute'))}" class="unmute text-decoration-none" title="Enable E-Mails" i18n:attributes="title">
-                                            <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
-                                            <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
+                                            <i data-lucide="mic" aria-hidden="true"></i>
+                                            <i data-lucide="mic-off" aria-hidden="true"></i>
                                         </a>
                                     </tal:b>
                                     <tal:b condition="event_source">
                                         <a tal:condition="is_manager" class="unmute confirm disabled" title="E-Mails can not be sent for tickets of imported events" data-confirm="E-Mails can not be sent for tickets of imported events" data-confirm-no="Cancel" i18n:attributes="title;data-confirm;data-confirm-no">
-                                            <i class="fa fa-fw fa-microphone" aria-hidden="true"></i>
-                                            <i class="fa fa-fw fa-microphone-slash" aria-hidden="true"></i>
+                                            <i data-lucide="mic" aria-hidden="true"></i>
+                                            <i data-lucide="mic-off" aria-hidden="true"></i>
                                         </a>
                                     </tal:b>
                                 </tal:b>

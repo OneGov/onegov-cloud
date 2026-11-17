@@ -2,20 +2,20 @@
 a.mute {
     display: inline-block;
 
-    .fa-microphone-slash {
+    .lucide-mic-off {
         display: none;
     }
-    .fa-microphone {
+    .lucide-mic {
         display: inline;
     }
 
     &:hover {
         color: $red;
 
-        .fa-microphone-slash {
+        .lucide-mic-off {
             display: inline;
         }
-        .fa-microphone {
+        .lucide-mic {
             display: none;
         }
     }
@@ -24,20 +24,20 @@ a.mute {
 a.unmute {
     display: inline-block;
 
-    .fa-microphone-slash {
+    .lucide-mic-off {
         display: inline;
     }
-    .fa-microphone {
+    .lucide-mic {
         display: none;
     }
 
     &:hover {
         color: #333;
 
-        .fa-microphone-slash {
+        .lucide-mic-off {
             display: none;
         }
-        .fa-microphone {
+        .lucide-mic {
             display: inline;
         }
 
@@ -45,12 +45,16 @@ a.unmute {
             color: $red;
             cursor: disabled;
 
-            .fa-microphone-slash {
+            .lucide-mic-off {
                 display: inline;
             }
-            .fa-microphone {
+            .lucide-mic {
                 display: none;
             }
         }
     }
+}
+
+#edit-ticket-email {
+    cursor: pointer;
 }
