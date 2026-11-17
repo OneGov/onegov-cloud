@@ -30,7 +30,12 @@
 
         .styled-list-link {
             display: grid;
-            grid-template-columns: 1fr auto;
+            // [icon]    leading icon, collapses to 0 when there is none
+            // [content] the title, sized to its content
+            // [trail]   trailing icon right after the title, takes up the rest
+            // Lead and hint span content + trail, so together they form
+            // a single content column.
+            grid-template-columns: [icon] auto [content] auto [trail] 1fr [end] auto;
             grid-template-rows: repeat(3, auto);
             align-items: center;
             flex: 1 1 auto;
@@ -39,31 +44,61 @@
             text-decoration: none;
             color: var(--styled-list-color);
 
+            // Icons have the same size as the title
+            > .lucide,
+            > i {
+                grid-row: 1;
+                align-self: center;
+                width: 1em;
+                height: 1em;
+                flex-shrink: 0;
+            }
+
+            // Leading icon: own column before the title
+            > .lucide:first-child,
+            > i:first-child,
+            > .access-hint:first-child {
+                grid-column: icon;
+                margin-right: $s-sm;
+                > * {
+                    font-size: inherit;
+                }
+            }
+
+            // Trailing icon: right after the title, on the same row
+            > .styled-list-title ~ .lucide,
+            > .styled-list-title ~ i,
+            > .styled-list-title ~ .access-hint {
+                font-size: inherit;
+                grid-column: trail;
+                justify-self: start;
+                margin-left: $s-sm;
+                > * {
+                    font-size: inherit;
+                }
+            }
+
             .styled-list-title {
-                grid-column: 1;
+                grid-column: content;
                 grid-row: 1;
                 display: block;
                 margin-bottom: 0;
             }
 
             .styled-list-lead {
-                grid-column: 1;
+                grid-column: content / end;
                 grid-row: 2;
                 margin-bottom: 0;
                 padding-top: $s-sm;
+                @include font-size($fs-xs);
             }
 
             .list-hint {
-                grid-column: 1;
+                grid-column: content / end;
                 grid-row: 3;
                 margin-top: $s-sm;
-            }
-
-            > i {
-                grid-column: 2;
-                grid-row: 1 / span 3;
-                align-self: center;
-                margin-left: $s-md;
+                width: fit-content;
+                @include font-size($fs-xs);
             }
         }
 
@@ -90,7 +125,9 @@
         .styled-list-link {
             padding: $s-sm 0;
 
-            .styled-list-title {
+            .styled-list-title,
+            > .lucide,
+            > i {
                 @include font-size($fs-sm);
             }
         }
@@ -101,7 +138,9 @@
         .styled-list-link {
             padding: $s-xs 0;
 
-            .styled-list-title {
+            .styled-list-title,
+            > .lucide,
+            > i {
                 @include font-size($fs-xs);
             }
         }
@@ -287,5 +326,35 @@ $step-border-width: 2px;
         margin-left: $s-lg;
         color: $light;
         margin-bottom: 0;
+    }
+}
+
+// Badge
+@each $name, $value in $theme-colors {
+    .badge-#{$name} {
+        color: map-get($theme-colors, $name);
+        background-color: map-get($theme-colors-bg-subtle, $name);
+    }
+}
+
+.badge-light {
+  color: $light-text-emphasis
+}
+
+// Clickable Tag
+.tag {
+    border-radius: $border-radius-pill;
+    font-weight: bold;
+    padding: $btn-padding-y-sm $btn-padding-x-sm;
+    text-decoration: none;
+
+    &.tag-light {
+        background-color: $light-subtle;
+        color: $light;
+
+        &:hover, &:focus, &.active {
+            background-color: $light-subtle;
+            color: $light-text-emphasis;
+        }
     }
 }

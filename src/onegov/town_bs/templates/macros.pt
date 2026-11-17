@@ -728,23 +728,33 @@
 </metal:newsletter>
 
 <metal:access_hint define-macro="access_hint" i18n:domain="onegov.town_bs">
-    <tal:b tal:switch="item.access|False">
+    <div class="access-hint" tal:switch="item.access|False">
         <tal:b case="'private'">
-            <i title="This site is private" i18n:attributes="title" class="private-hint" data-lucide="lock"></i>
+            <span class="private-hint badge badge-light" title="This site is private" i18n:attributes="title">
+                <i data-lucide="lock"></i>
+            </span>
         </tal:b>
         <tal:b case="'member'">
-            <i title="This site is private but can also be seen by members" i18n:attributes="title" class="member-hint" data-lucide="users"></i>
+            <span class="member-hint badge badge-light" title="This site is private but can also be seen by members" i18n:attributes="title">
+                <i data-lucide="users"></i>
+            </span>
         </tal:b>
         <tal:b case="'mtan'">
-            <i title="This site is public but requires submitting an mTAN" i18n:attributes="title" class="mtan-hint" data-lucide="smartphone"></i>
+            <span class="mtan-hint badge badge-light" title="This site is public but requires submitting an mTAN" i18n:attributes="title">
+                <i data-lucide="smartphone"></i>
+            </span>
         </tal:b>
         <tal:b case="'secret'">
-            <i title="This site is secret" i18n:attributes="title" class="secret-hint" data-lucide="venetian-mask"></i>
+            <span class="secret-hint badge badge-warning" title="This site is secret" i18n:attributes="title">
+                <i data-lucide="venetian-mask"></i>
+            </span>
         </tal:b>
         <tal:b case="'secret_mtan'">
-            <i title="This site is secret and requires submitting an mTAN" i18n:attributes="title" class="secret-mtan-hint" data-lucide="smartphone"></i>
+            <span class="secret-mtan-hint badge badge-light" title="This site is secret and requires submitting an mTAN" i18n:attributes="title">
+                <i data-lucide="smartphone"></i>
+            </span>
         </tal:b>
-    </tal:b>
+    </div>
 </metal:access_hint>
 
 <metal:publication_hint define-macro="publication_hint" i18n:domain="onegov.town_bs">
