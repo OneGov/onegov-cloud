@@ -730,17 +730,17 @@
 <metal:access_hint define-macro="access_hint" i18n:domain="onegov.town_bs">
     <div class="access-hint" tal:switch="item.access|False">
         <tal:b case="'private'">
-            <span class="private-hint badge badge-light" title="This site is private" i18n:attributes="title">
+            <span class="private-hint badge badge-danger" title="This site is private" i18n:attributes="title">
                 <i data-lucide="lock"></i>
             </span>
         </tal:b>
         <tal:b case="'member'">
-            <span class="member-hint badge badge-light" title="This site is private but can also be seen by members" i18n:attributes="title">
+            <span class="member-hint badge badge-info" title="This site is private but can also be seen by members" i18n:attributes="title">
                 <i data-lucide="users"></i>
             </span>
         </tal:b>
         <tal:b case="'mtan'">
-            <span class="mtan-hint badge badge-light" title="This site is public but requires submitting an mTAN" i18n:attributes="title">
+            <span class="mtan-hint badge badge-info" title="This site is public but requires submitting an mTAN" i18n:attributes="title">
                 <i data-lucide="smartphone"></i>
             </span>
         </tal:b>
@@ -750,7 +750,7 @@
             </span>
         </tal:b>
         <tal:b case="'secret_mtan'">
-            <span class="secret-mtan-hint badge badge-light" title="This site is secret and requires submitting an mTAN" i18n:attributes="title">
+            <span class="secret-mtan-hint badge badge-warning" title="This site is secret and requires submitting an mTAN" i18n:attributes="title">
                 <i data-lucide="smartphone"></i>
             </span>
         </tal:b>
@@ -2764,7 +2764,7 @@
     <div class="row g-0 h-100 bg-primary">
 
         <!-- Sidebar: Steps -->
-            <div class="col-12 col-lg-3 text-white p-xl p-lg-2xl d-flex flex-column">
+            <div class="col-12 col-lg-3 text-white p-xl p-lg-2xl pt-4xl d-flex flex-column">
                  <metal:hint use-macro="layout.macros['progress_indicator']" tal:define="bg_primary True" />
             </div>
 
@@ -2804,6 +2804,9 @@
                                     </div>
                                 </div>
                             </tal:b>
+                            <p class="fw-bold fs-md">${lead}</p>
+                            <div class="my-xl"><tal:b tal:content="text"></tal:b>
+                            </div>
                             <metal:b define-slot="modal-page-main-content" />
                         </tal:b>
                 </div>
@@ -3990,6 +3993,71 @@
         <div data-typeahead-container></div>
     </div>
 </metal:typeahead>
+
+<!--! Search field for filtering collections, keeps the other GET parameters.
+      Optional: form_class -->
+<metal:search_field define-macro="search_field" i18n:domain="onegov.town_bs">
+    <form class="${form_class|''}" action="${request.path_url}" method="GET">
+        <tal:b tal:condition="request.GET" tal:repeat="item request.GET.items()">
+            <input type="hidden" name="${item[0]}" value="${item[1]}" tal:condition="item[0] not in ('page', 'q')" />
+        </tal:b>
+
+        <div class="search-field my-lg">
+            <button type="submit" class="search-field-btn" aria-label="Search" i18n:attributes="aria-label">
+                <i data-lucide="search"></i>
+            </button>
+            <input class="form-control" id="search" data-typeahead-subject type="search" name="q" value="${layout.model.q}" placeholder="Search" i18n:attributes="placeholder" autocomplete="off" autocorrect="off" autofocus />
+        </div>
+
+        <metal:b use-macro="layout.macros['typeahead_container']"/>
+    </form>
+</metal:search_field>
+
+<!--! Horizontal list of filter buttons.
+      Required: links. Slot: label (visually hidden) -->
+<metal:filter_buttons define-macro="filter_buttons" i18n:domain="onegov.town_bs">
+    <ul class="list-unstyled list-horizontal">
+        <li class="visually-hidden"><metal:b define-slot="label" /></li>
+        <li tal:repeat="link links" class="${link.active and 'active' or ''}">
+            <tal:b replace="link(layout, ('btn', link.active and 'btn-primary' or 'btn-light', 'btn-sm'))" />
+        </li>
+    </ul>
+</metal:filter_buttons>
+
+<!--! Dropdown filter, to be used inside an ul.list-horizontal.
+      Required: links. Slot: label
+      Optional:
+        selected:       text of the current selection. If given, the label is
+                        visually hidden. Otherwise the label is shown together
+                        with the number of active links.
+        selected_class: class of the selected text
+        is_active:      highlight the button (default: any link is active)
+        button_class:   additional button classes
+      Slot dropdown-items overrides the rendering of the dropdown entries. -->
+<metal:filter_dropdown define-macro="filter_dropdown" i18n:domain="onegov.town_bs">
+    <li class="dropdown" tal:define="
+            active_links [link for link in links if link.active];
+            selected selected|None;
+            selected_class selected_class|'';
+            is_active is_active|bool(active_links);
+            button_class button_class|''">
+        <button type="button"
+                class="btn rounded-1 btn-sm dropdown-toggle ${button_class} ${is_active and 'btn-primary' or 'btn-outline-primary'}"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+            <span class="${selected is not None and 'visually-hidden' or None}"><metal:b define-slot="label" /></span>
+            <span tal:condition="selected is not None" class="${selected_class or None}">${selected}</span>
+            <span tal:condition="selected is None and active_links" class="badge rounded-pill text-bg-light ms-xs">${len(active_links)}</span>
+        </button>
+        <ul class="dropdown-menu">
+            <metal:b define-slot="dropdown-items">
+                <li tal:repeat="link links">
+                    <tal:b replace="link(layout, ('dropdown-item', link.active and 'active' or ''))" />
+                </li>
+            </metal:b>
+        </ul>
+    </li>
+</metal:filter_dropdown>
 
 <metal:offcanvas_filters define-macro="offcanvas_filters">
     <div class="d-flex align-items-end flex-column mb-lg">

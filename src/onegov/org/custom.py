@@ -367,7 +367,7 @@ def get_global_tools(
                     TicketCollection, {'handler': 'ALL', 'state': 'open'}
                 ),
                 attrs={
-                    'class': ('with-count', 'alert', 'open-tickets'),
+                    'class': ('with-count', 'count-alert', 'open-tickets'),
                     'data-count': str(ticket_count.open)
                 },
                 icon='circle-dot'
@@ -403,7 +403,7 @@ def get_global_tools(
         )
 
         if screen_count:
-            css = ticket_count.open and 'alert' or 'info'
+            css = ticket_count.open and 'count-alert' or 'info'
         else:
             css = 'no-tickets'
 

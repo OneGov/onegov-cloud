@@ -380,7 +380,7 @@ $globals-height: 2.5rem;
         top: -1px;
     }
 
-    .alert.with-count::before {
+    .count-alert.with-count::before {
         background-color: $alert-color;
         color: $white;
     }
