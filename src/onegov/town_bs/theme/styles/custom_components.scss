@@ -314,6 +314,38 @@ $step-border-width: 2px;
     padding-left: 0;
 }
 
+// Search field with the submit icon inside the input
+.search-field {
+    position: relative;
+
+    .search-field-btn {
+        position: absolute;
+        top: 50%;
+        left: $s-lg;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $light;
+        @include font-size($fs-md);
+        transition: color $standard-transition;
+
+        &:hover,
+        &:focus-visible {
+            color: $primary;
+        }
+    }
+
+    .form-control {
+        padding: $s-md $s-md $s-md calc(3 * $s-lg);
+        border: 2px solid $light;
+        border-radius: $border-radius-sm;
+        @include font-size($fs-md);
+    }
+}
+
 // Dropzones
 .upload-dropzone {
     border: 2px dashed $light;
