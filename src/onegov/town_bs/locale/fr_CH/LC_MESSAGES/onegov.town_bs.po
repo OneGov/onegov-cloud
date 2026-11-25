@@ -2661,3 +2661,6 @@ msgstr "Mot de passe"
 
 msgid "Continue"
 msgstr "Continuer"
+
+msgid "Select all"
+msgstr "Tout sélectionner"

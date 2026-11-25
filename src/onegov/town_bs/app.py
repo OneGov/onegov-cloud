@@ -305,6 +305,7 @@ def get_common_asset() -> Iterator[str]:
     yield 'ai_formcoder.js'
     yield 'htmx.min.js'
     yield 'htmx_confirm_modal.js'
+    yield 'filter_form.js'
     yield 'dropdown_open_on_hover.js'
     yield 'lucide.js'
     yield 'lucide_init.js'

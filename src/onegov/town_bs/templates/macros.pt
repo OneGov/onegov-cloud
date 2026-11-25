@@ -668,7 +668,7 @@
 
 <metal:newslist define-macro="newslist" i18n:domain="onegov.town_bs">
     <metal:newlist tal:condition="layout.on_homepage" use-macro="layout.macros['widget_title']" tal:define="widget_title widget_title|None"/>
-    <div class="newslist mb-2xl" condition="show_all_news_link|nothing">
+    <div class="newslist mb-2xl" tal:condition="show_all_news_link|False">
         <a href="${layout.news_url}" class="news-all-entries btn btn-ghost p-0 btn-arrow"><span i18n:translate="">All posts</span></a>
     </div>
     <div tal:condition="newsletter.show_only_previews|True and news" class="newslist row g-lg" >
@@ -4061,21 +4061,94 @@
 
 <metal:offcanvas_filters define-macro="offcanvas_filters">
     <div class="d-flex align-items-end flex-column mb-lg">
-        <button class="btn btn-secondary" type="button" data-bs-toggle="offcanvas" data-bs-target="#offCanvasFilter" aria-controls="offCanvasFilter" >
-            <i data-lucide="funnel"></i> <span class="visually-hidden" i18n:translate="">Filters</span>
+        <button class="btn btn-secondary square-4xl position-relative" type="button" data-bs-toggle="offcanvas" data-bs-target="#offCanvasFilter" aria-controls="offCanvasFilter" >
+            <i class="fs-md position-absolute top-50 start-50 translate-middle" data-lucide="list-filter"></i> <span class="visually-hidden" i18n:translate="">Filters</span>
         </button>
     </div>
 
-    <div class="offcanvas offcanvas-end bg-light" tabindex="-1" id="offCanvasFilter" aria-labelledby="offcanvasFilterLabel">
-        <div class="offcanvas-header">
-            <h5 class="visually-hidden" i18n:translate="">Filters</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    <div class="offcanvas offcanvas-end bg-light filter-offcanvas" tabindex="-1" id="offCanvasFilter" aria-labelledby="offcanvasFilterLabel">
+        <div class="offcanvas-header justify-content-end">
+            <h2 class="visually-hidden" id="offcanvasFilterLabel" i18n:translate="">Filters</h2>
+            <button type="button" class="btn btn-link filter-offcanvas-close" data-bs-dismiss="offcanvas">
+                <span i18n:translate="">Close</span> <i data-lucide="x" aria-hidden="true"></i>
+            </button>
         </div>
         <div class="offcanvas-body">
             <metal:b define-slot="filters-body" />
         </div>
     </div>
 </metal:offcanvas_filters>
+
+<!--! Filter form with checkbox groups, to be used inside the filters-body
+      slot of offcanvas_filters.
+      Required: filter_groups, result_label (see onegov.town_bs.filters) -->
+<metal:filter_form define-macro="filter_form" i18n:domain="onegov.town_bs">
+    <form method="GET" action="${request.path_url}" class="filter-form" data-filter-form
+          tal:define="count_url count_url|None;
+                      keyword_params sorted({g.keyword_param for g in filter_groups if g.keyword_param})"
+          tal:attributes="hx-get count_url;
+                          hx-trigger count_url and 'input delay:300ms' or None;
+                          hx-target count_url and 'find .filter-results-label' or None;
+                          hx-swap count_url and 'innerHTML' or None;
+                          hx-sync count_url and 'this:replace' or None">
+
+        <input tal:repeat="param keyword_params" type="hidden" name="${param}" data-keyword-target="${param}" />
+
+        <metal:b define-slot="before-groups" />
+
+        <div class="filter-groups">
+            <tal:b tal:repeat="group filter_groups">
+                <metal:b use-macro="layout.macros['filter_group']" />
+            </tal:b>
+            <metal:b define-slot="after-groups" />
+        </div>
+
+        <button type="submit" class="btn btn-primary rounded-pill filter-submit">
+            <span class="filter-results-label" aria-live="polite">${result_label}</span>
+        </button>
+    </form>
+</metal:filter_form>
+
+<!--! Collapsible group of filter checkboxes.
+      Required: group (onegov.town_bs.filters.FilterGroup)
+      Slot: group-extra, additional inputs below the options (e.g. dates).
+      Inputs in the group-extra slot of a single-choice group uncheck the
+      options when changed and vice versa (see filter_form.js). -->
+<metal:filter_group define-macro="filter_group" i18n:domain="onegov.town_bs">
+    <div class="filter-group" data-filter-group
+         tal:define="expanded group.expanded or group.active;
+                     all_active group.options and all(o.active for o in group.options)"
+         tal:attributes="data-filter-single not group.multiple and 'true' or None">
+        <div class="filter-group-header">
+            <button type="button" class="filter-group-toggle ${not expanded and 'collapsed' or ''}"
+                    data-bs-toggle="collapse" data-bs-target="#${group.id}"
+                    aria-controls="${group.id}" aria-expanded="${expanded and 'true' or 'false'}">
+                <i class="filter-group-chevron" data-lucide="chevron-down" aria-hidden="true"></i>
+                <span class="filter-group-title">${group.title}</span>
+                <span class="badge filter-group-badge">${len(group.options)}</span>
+            </button>
+            <tal:b tal:condition="group.multiple">
+                <label class="visually-hidden" for="${group.id}-all"><tal:b i18n:translate="">Select all</tal:b>: ${group.title}</label>
+                <input class="form-check-input filter-check" type="checkbox" id="${group.id}-all" data-filter-group-toggle
+                       tal:attributes="checked all_active and 'checked' or None" />
+            </tal:b>
+        </div>
+        <div class="collapse ${expanded and 'show' or ''}" id="${group.id}">
+            <ul class="list-unstyled filter-options">
+                <li tal:repeat="option group.options" class="filter-option">
+                    <label for="${group.id}-${repeat.option.index}">${option.label}</label>
+                    <input class="form-check-input filter-check" type="checkbox"
+                           id="${group.id}-${repeat.option.index}"
+                           value="${option.value}"
+                           tal:attributes="name group.input_name();
+                                           data-keyword-param group.keyword_param;
+                                           checked option.active and 'checked' or None" />
+                </li>
+            </ul>
+            <metal:b define-slot="group-extra" />
+        </div>
+    </div>
+</metal:filter_group>
 
 <metal:widget_title define-macro="widget_title" tal:condition="widget_title|False">
     <h2 class="fs-xl text-primary">

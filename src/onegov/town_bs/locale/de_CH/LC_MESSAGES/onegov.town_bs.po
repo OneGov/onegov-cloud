@@ -2650,3 +2650,6 @@ msgstr "Passwort"
 
 msgid "Continue"
 msgstr "Weiter"
+
+msgid "Select all"
+msgstr "Alle auswählen"

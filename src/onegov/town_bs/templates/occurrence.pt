@@ -104,7 +104,7 @@
                     <p class="fs-sm" tal:content="description"></p>
                 </div>
 
-                <div class="occurence-link mt-xl" tal:define="registration_link occurrence.event.content.get('event_registration_url')">
+                <div class="occurence-link my-xl" tal:define="registration_link occurrence.event.content.get('event_registration_url')">
                     <a tal:condition="registration_link and registration_link != 'https://' and 'keine' not in registration_link.lower()" class="btn btn-primary btn-arrow" href="${registration_link}" i18n:translate="">Link to registration</a>
                 </div>
 

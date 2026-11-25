@@ -845,6 +845,7 @@ def get_occurrences(
     app: OrgApp,
     request: OrgRequest,
     page: int = 0,
+    term: str | None = None,
     range: DateRange | None = None,
     start: date | None = None,
     end: date | None = None,
@@ -873,6 +874,7 @@ def get_occurrences(
     return OccurrenceCollection(
         app.session(),
         page=page,
+        term=term or None,
         range=range,
         start=start,
         end=end,
