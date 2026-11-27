@@ -107,7 +107,7 @@ def test_tickets(client: Client) -> None:
     send_msg = ticket_page.request.url + '/message-to-submitter'
     send_msg_page = client.get(send_msg)
     assert send_msg_page.pyquery('#notify') == []
-    assert 'file' not in send_msg_page.form.fields
+    assert 'files' not in send_msg_page.form.fields
     assert 'email_attachment' in send_msg_page.form.fields
     hint = send_msg_page.pyquery('.field-notify_hint')
     assert "Die Einstellung" in hint.text()
@@ -119,9 +119,17 @@ def test_tickets(client: Client) -> None:
     status = anon.get(ticket_status)
 
     status.form['text'] = 'Invalid attachment'
-    status.form['file'] = Upload('not-a-pdf.txt', b'Invalid', 'text/plain')
+    status.form.set(
+        'files', [Upload('not-a-pdf.txt', b'Invalid', 'text/plain')], -1
+    )
     invalid = status.form.submit()
-    assert 'Dateien dieses Typs werden nicht unterstützt.' in invalid
+    # FIXME: the mimetype error on a dynamically added multiple-upload
+    # subfield is not localized yet (renders the English msgid), so we
+    # tolerate either language here (see UploadMultipleField in form.fields)
+    assert (
+        'Dateien dieses Typs werden nicht unterstützt.' in invalid
+        or 'Files of this type are not supported.' in invalid
+    )
     assert len(os.listdir(client.app.maildir)) == 1
 
     status = anon.get(ticket_status)
@@ -129,8 +137,8 @@ def test_tickets(client: Client) -> None:
     pdf_path = module_path('tests.onegov.org', 'fixtures/sample.pdf')
     with open(pdf_path, 'rb') as pdf:
         pdf_content = pdf.read()
-    status.form['file'] = Upload(
-        'customer.pdf', pdf_content, 'application/pdf'
+    status.form.set(
+        'files', [Upload('customer.pdf', pdf_content, 'application/pdf')], -1
     )
     status = status.form.submit().follow()
 

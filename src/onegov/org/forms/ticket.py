@@ -78,7 +78,7 @@ class TicketChatMessageForm(Form):
         filters=(strip_whitespace, ),
         render_kw={'rows': 5, 'data-max-length': TABLE_CELL_CHAR_LIMIT})
 
-    file = UploadFileWithORMSupport(
+    files = UploadMultipleFilesWithORMSupport(
         label=_('PDF'),
         file_class=MessageFile,
         validators=[Optional(), FileSizeLimit(10 * 1000 * 1000)],
@@ -115,7 +115,7 @@ class InternalTicketChatMessageForm(TicketChatMessageForm):
 
     def on_request(self) -> None:
         if not self.allow_file:
-            self.delete_field('file')
+            self.delete_field('files')
         self.text.widget = TextAreaWithTextModules()
         if self.request.app.org.ticket_always_notify:
             self.delete_field('notify')

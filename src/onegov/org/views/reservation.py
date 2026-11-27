@@ -38,7 +38,7 @@ from onegov.org.models.resource import FindYourSpotCollection, RoomResource
 from onegov.org.models.ticket import ReservationTicket
 from onegov.org.pdf.my_reservations import MyReservationsPdf
 from onegov.org.utils import emails_for_new_ticket, group_invoice_items
-from onegov.org.views.ticket import create_attachment_from_file
+from onegov.org.views.ticket import create_attachments_from_files
 from onegov.pay import InvoiceMeta, PaymentError, Price
 from onegov.reservation import Allocation, Reservation, Resource
 from onegov.reservation.collection import ResourceCollection
@@ -1267,7 +1267,7 @@ def accept_reservation(
     text: str | None = None,
     notify: bool = False,
     view_ticket: ReservationTicket | None = None,
-    file: File | None = None,
+    files: list[File] | None = None,
 ) -> Response:
 
     resource = request.app.libres_resources.by_reservation(self)
@@ -1392,7 +1392,7 @@ def accept_reservation(
                 recipient=self.email,
                 notify=notify,
                 origin='internal',
-                file=file,
+                files=files,
             )
 
         _cancel_url = (
@@ -1429,7 +1429,7 @@ def accept_reservation(
                     MyReservationsPdf.from_ticket(request, ticket),
                     'application/pdf'
                 ),
-                *create_attachment_from_file(file),
+                *create_attachments_from_files(files),
             )
         )
 
@@ -1548,7 +1548,7 @@ def accept_reservation_with_message(
             text=form.text.data,
             notify=form.notify.data if form.notify is not None else True,
             view_ticket=view_ticket,
-            file=form.file.create(),
+            files=form.files.create(),
         )
 
     layout = layout or TicketChatMessageLayout(self, request)  # type:ignore

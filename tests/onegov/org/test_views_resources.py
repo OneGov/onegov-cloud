@@ -1856,14 +1856,16 @@ def test_accept_reservation_with_pdf(client: Client) -> None:
     client.login_admin()
     ticket = client.get('/tickets/ALL/open').click('Annehmen').follow()
     accept = ticket.click('Alle annehmen mit Kommentar')
-    assert 'file' in accept.form.fields
+    assert 'files' in accept.form.fields
 
     pdf_path = module_path('tests.onegov.org', 'fixtures/sample.pdf')
     with open(pdf_path, 'rb') as pdf:
         pdf_content = pdf.read()
     accept.form['text'] = 'Ihre Bewilligung ist im Anhang.'
-    accept.form['file'] = Upload(
-        'bewilligung.pdf', pdf_content, 'application/pdf'
+    accept.form.set(
+        'files',
+        [Upload('bewilligung.pdf', pdf_content, 'application/pdf')],
+        -1
     )
     ticket = accept.form.submit().follow()
 

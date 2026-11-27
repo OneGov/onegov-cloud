@@ -614,6 +614,11 @@ class UploadMultipleField(UploadMultipleBase, FileField):
             self.mimetypes = set(WhitelistedMimeType.whitelist)
 
         # a lot of the arguments we just pass through to the subfield
+        # FIXME: the mimetype ValidationError raised by a dynamically added
+        #        subfield is not localized (renders the English msgid), unlike
+        #        the identical check on a plain UploadField - the subfield's
+        #        translations are not bound the same way. Localize this, e.g.
+        #        by validating mimetypes at this (list) level instead.
         unbound_field = self.upload_field_class(
             filters=filters,
             description=description,
@@ -722,6 +727,14 @@ class UploadMultipleFilesWithORMSupport(UploadMultipleField):
     def __init__(self, *args: Any, **kwargs: Any):
         self.file_class = kwargs['file_class']
         super().__init__(*args, **kwargs)
+
+    def create(self) -> list[File]:
+        output: list[File] = []
+        for field in self.entries:
+            file = field.create()
+            if file is not None and file not in output:
+                output.append(file)
+        return output
 
     def populate_obj(self, obj: object, name: str) -> None:
         self.added_files = []
