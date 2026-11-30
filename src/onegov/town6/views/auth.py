@@ -8,11 +8,13 @@ from onegov.org.views.auth import (
     handle_password_reset_request, handle_mtan_second_factor,
     handle_mtan_second_factor_setup, handle_request_mtan,
     handle_authenticate_mtan, handle_totp_second_factor,
-    handle_citizen_login, handle_confirm_citizen_login
+    handle_citizen_login, handle_confirm_citizen_login,
+    handle_email_second_factor
 )
 from onegov.town6 import TownApp
 from onegov.town6.layout import DefaultLayout
 from onegov.user import Auth
+from onegov.user.forms import EmailTANForm
 from onegov.user.forms import LoginForm
 from onegov.user.forms import MTANForm
 from onegov.user.forms import PasswordResetForm
@@ -150,6 +152,27 @@ def town_handle_totp_second_factor(
     layout: DefaultLayout | None = None
 ) -> RenderData | Response:
     return handle_totp_second_factor(
+        self,
+        request,
+        form,
+        DefaultLayout(self, request)
+    )
+
+
+@TownApp.form(
+    model=Auth,
+    name='email-tan',
+    template='form.pt',
+    permission=Public,
+    form=EmailTANForm
+)
+def town_handle_email_second_factor(
+    self: Auth,
+    request: TownRequest,
+    form: EmailTANForm,
+    layout: DefaultLayout | None = None
+) -> RenderData | Response:
+    return handle_email_second_factor(
         self,
         request,
         form,

@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2024-07-25 09:34+0200\n"
+"POT-Creation-Date: 2026-11-30 09:05+0100\n"
 "PO-Revision-Date: 2022-03-07 13:38+0100\n"
 "Last-Translator: Marc Sommerhalder <info@seantis.ch>\n"
 "Language-Team: French\n"
@@ -77,6 +77,8 @@ msgid ""
 "Can't login because your user has no group. Contact your OpenID system "
 "administrator"
 msgstr ""
+"Connexion impossible car votre utilisateur n'appartient à aucun groupe. "
+"Contactez votre administrateur système OpenID"
 
 #, python-format
 msgid "${mtan} - mTAN for ${organisation}."
@@ -88,6 +90,31 @@ msgid ""
 msgstr ""
 "Nous avons envoyé un mTAN au numéro lié à ce compte. Veuillez le saisir ci-"
 "dessous."
+
+#, python-format
+msgid "Login code for ${organisation}"
+msgstr "Code de connexion pour ${organisation}"
+
+#, python-format
+msgid "Your login code is: ${tan}"
+msgstr "Votre code de connexion est : ${tan}"
+
+msgid ""
+"The code is valid for 15 minutes. If you did not try to log in, please "
+"change your password immediately."
+msgstr ""
+"Le code est valable 15 minutes. Si vous n'avez pas essayé de vous connecter, "
+"veuillez changer votre mot de passe immédiatement."
+
+msgid ""
+"We sent a login code to the e-mail address of this account. Please enter it "
+"below."
+msgstr ""
+"Nous avons envoyé un code de connexion à l'adresse e-mail de ce compte. "
+"Veuillez le saisir ci-dessous."
+
+msgid "Code"
+msgstr "Code"
 
 msgid "Name"
 msgstr "Nom"
@@ -154,9 +181,6 @@ msgstr "30 jours"
 
 msgid "Number of Signups"
 msgstr "Nombre d'inscriptions"
-
-msgid "Code"
-msgstr "Code"
 
 msgid "Users"
 msgstr "Utilisateurs"

@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2024-07-25 09:34+0200\n"
+"POT-Creation-Date: 2026-11-30 09:05+0100\n"
 "PO-Revision-Date: 2022-03-07 13:36+0100\n"
 "Last-Translator: Denis Krienbühl <denis.krienbuehl@seantis.ch>\n"
 "Language-Team: German\n"
@@ -91,6 +91,31 @@ msgstr ""
 "Wir haben einen mTAN an die mit diesem Konto verknüpfte Nummer gesendet. "
 "Bitte geben Sie diesen unten ein."
 
+#, python-format
+msgid "Login code for ${organisation}"
+msgstr "Anmeldecode für ${organisation}"
+
+#, python-format
+msgid "Your login code is: ${tan}"
+msgstr "Ihr Anmeldecode lautet: ${tan}"
+
+msgid ""
+"The code is valid for 15 minutes. If you did not try to log in, please "
+"change your password immediately."
+msgstr ""
+"Der Code ist 15 Minuten gültig. Falls Sie nicht versucht haben, sich "
+"anzumelden, ändern Sie bitte umgehend Ihr Passwort."
+
+msgid ""
+"We sent a login code to the e-mail address of this account. Please enter it "
+"below."
+msgstr ""
+"Wir haben einen Anmeldecode an die E-Mail-Adresse dieses Kontos gesendet. "
+"Bitte geben Sie diesen unten ein."
+
+msgid "Code"
+msgstr "Code"
+
 msgid "Name"
 msgstr "Name"
 
@@ -156,9 +181,6 @@ msgstr "30 Tage"
 
 msgid "Number of Signups"
 msgstr "Anzahl Anmeldungen"
-
-msgid "Code"
-msgstr "Code"
 
 msgid "Users"
 msgstr "Benutzer"

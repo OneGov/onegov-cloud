@@ -140,6 +140,10 @@ def create_feriennet_app(
         }
     )
 
+    # most tests don't care about the e-mail second factor for admins,
+    # the tests that do, enable it explicitly
+    app.email_second_factor_roles = frozenset()
+
     session = app.session()
 
     org = create_new_organisation(app, name="Govikon", create_files=False)

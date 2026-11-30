@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2024-07-25 09:34+0200\n"
+"POT-Creation-Date: 2026-11-30 09:05+0100\n"
 "PO-Revision-Date: 2022-03-07 13:38+0100\n"
 "Last-Translator: Marc Sommerhalder <info@seantis.ch>\n"
 "Language-Team: Italian\n"
@@ -39,7 +39,7 @@ msgstr "L'utente «${user}» non è autorizzato"
 
 #, python-format
 msgid "Successfully logged in as «${user}»"
-msgstr "Accesso effettuato con successo come «${user}»\n"
+msgstr "Accesso effettuato con successo come «${user}»"
 
 msgid "AzureAD"
 msgstr "AzureAD"
@@ -71,12 +71,14 @@ msgstr ""
 "il tuo amministratore di sistema SAML2."
 
 msgid "OpenID Connect"
-msgstr ""
+msgstr "OpenID Connect"
 
 msgid ""
 "Can't login because your user has no group. Contact your OpenID system "
 "administrator"
 msgstr ""
+"Impossibile accedere perché il suo utente non appartiene a nessun gruppo. "
+"Contatti l'amministratore di sistema OpenID"
 
 #, python-format
 msgid "${mtan} - mTAN for ${organisation}."
@@ -88,6 +90,31 @@ msgid ""
 msgstr ""
 "Abbiamo inviato un mTAN al numero collegato a questo conto. La preghiamo di "
 "inserirlo qui sotto."
+
+#, python-format
+msgid "Login code for ${organisation}"
+msgstr "Codice di accesso per ${organisation}"
+
+#, python-format
+msgid "Your login code is: ${tan}"
+msgstr "Il suo codice di accesso è: ${tan}"
+
+msgid ""
+"The code is valid for 15 minutes. If you did not try to log in, please "
+"change your password immediately."
+msgstr ""
+"Il codice è valido per 15 minuti. Se non ha tentato di accedere, cambi "
+"immediatamente la sua password."
+
+msgid ""
+"We sent a login code to the e-mail address of this account. Please enter it "
+"below."
+msgstr ""
+"Abbiamo inviato un codice di accesso all'indirizzo e-mail di questo account. "
+"Lo inserisca qui sotto."
+
+msgid "Code"
+msgstr "Code"
 
 msgid "Name"
 msgstr "Nome"
@@ -154,9 +181,6 @@ msgstr "30 giorni"
 
 msgid "Number of Signups"
 msgstr "Numero di iscrizioni"
-
-msgid "Code"
-msgstr "Code"
 
 msgid "Users"
 msgstr "Utenti"

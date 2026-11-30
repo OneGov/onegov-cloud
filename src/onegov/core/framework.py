@@ -73,7 +73,7 @@ from typing import overload, Any, Literal, Self, TYPE_CHECKING
 if TYPE_CHECKING:
     from _typeshed import StrPath
     from _typeshed.wsgi import WSGIApplication, WSGIEnvironment, StartResponse
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Collection, Iterable
     from email.headerregistry import Address
     from gettext import GNUTranslations
     from morepath.settings import SettingRegistry
@@ -568,6 +568,19 @@ class Framework(
     ) -> None:
 
         self.totp_enabled = totp_enabled
+
+    def configure_email_second_factor(
+        self,
+        *,
+        email_second_factor_roles: Collection[str] = (),
+        **cfg: Any
+    ) -> None:
+        """ Users with one of the given roles, who have no other second
+        factor set up, need to confirm their login with a code sent to
+        their e-mail address.
+
+        """
+        self.email_second_factor_roles = frozenset(email_second_factor_roles)
 
     def configure_filestorage(self, **cfg: Any) -> None:
 

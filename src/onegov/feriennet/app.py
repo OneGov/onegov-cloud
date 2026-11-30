@@ -23,7 +23,7 @@ from onegov.user import User, UserCollection
 
 from typing import Any, Self, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Collection, Iterator, Sequence
     from onegov.feriennet.sponsors import Sponsor
     from onegov.org.models import Organisation
     from uuid import UUID
@@ -33,6 +33,18 @@ if TYPE_CHECKING:
 class FeriennetApp(TownApp):
 
     request_class: type[FeriennetRequest[Self]] = FeriennetRequest
+
+    def configure_email_second_factor(
+        self,
+        *,
+        email_second_factor_roles: Collection[str] = ('admin', ),
+        **cfg: Any
+    ) -> None:
+        # admins need to confirm their login with a code sent by e-mail
+        super().configure_email_second_factor(
+            email_second_factor_roles=email_second_factor_roles,
+            **cfg
+        )
 
     def fts_may_use_private_search(
         self,

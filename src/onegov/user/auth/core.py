@@ -5,6 +5,7 @@ from itsdangerous.encoding import base64_encode, base64_decode
 from secrets import token_bytes
 from onegov.core.utils import relative_url
 from onegov.user import log
+from onegov.user.auth.second_factor import EmailTANFactor
 from onegov.user.auth.second_factor import SECOND_FACTORS
 from onegov.user.collections import UserCollection
 from onegov.user.errors import ExpiredSignupLinkError
@@ -138,6 +139,21 @@ class Auth:
         """
 
         if not user.second_factor:
+            # the e-mail TAN is enforced by role, rather than configured
+            # per user, so it applies to users without another second factor
+            email_factor = self.factors.get('email')
+            if (
+                isinstance(email_factor, EmailTANFactor)
+                and email_factor.is_required_for(user)
+            ):
+                if email_factor.is_trusted_device(request, user):
+                    return True
+                return email_factor.send_challenge(
+                    request=request,
+                    user=user,
+                    auth=self
+                )
+
             for factor in self.factors.values():
                 if factor.self_activation:
                     response = factor.start_activation(request, user, self)

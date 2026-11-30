@@ -4433,3 +4433,100 @@ def test_ticket_invoices_view_renders_in_feriennet(client: Client) -> None:
 
     page = client.get('/invoices')
     assert page.status_code == 200
+
+
+def test_admin_login_email_second_factor(client: Client) -> None:
+    client.app.email_second_factor_roles = frozenset({'admin'})
+
+    def asks_for_code(page: ExtendedResponse) -> bool:
+        return '/auth/email-tan' in (page.location or '')
+
+    def extract_code() -> str:
+        message = client.get_email(0, flush_queue=True)
+        assert message['Subject'] == 'Anmeldecode für Govikon'
+        assert message['To'] == 'admin@example.org'
+        match = re.search(
+            r'Ihr Anmeldecode lautet: ([A-Z0-9]{6})',
+            message['TextBody']
+        )
+        assert match is not None
+        return match.group(1)
+
+    # the password alone is not enough for admins
+    page = client.login_admin()
+    assert page.status_code == 302
+    assert asks_for_code(page)
+    page = page.follow()
+    assert 'Anmeldecode eingeben' in page
+    assert 'Wir haben einen Anmeldecode' in page
+    assert 'trusted_device' not in client.cookies
+    code = extract_code()
+
+    # we're not logged in yet
+    assert client.get('/settings', expect_errors=True).status_code == 403
+
+    page.form['tan'] = 'BOGUS1'
+    page = page.form.submit()
+    assert 'Ungültiger oder abgelaufener Code eingegeben.' in page
+
+    # entering the code lower case works as well
+    page.form['tan'] = code.lower()
+    page = page.form.submit().follow()
+    # the admin's profile is incomplete, so we end up there after logging in
+    assert '/userprofile' in page.request.url
+    assert 'Ihr Benutzerprofil ist unvollständig' in page
+    assert client.get('/settings').status_code == 200
+    assert 'trusted_device' in client.cookies
+
+    client.logout()
+
+    # within 30 days the device is trusted, so no code is required
+    page = client.login_admin()
+    assert not asks_for_code(page)
+    assert not os.listdir(client.app.maildir)
+    assert client.get('/settings').status_code == 200
+    client.logout()
+
+    with freeze_time(utcnow() + timedelta(days=29)):
+        page = client.login_admin()
+        assert not asks_for_code(page)
+        client.logout()
+
+    # after 30 days a new code is required
+    with freeze_time(utcnow() + timedelta(days=31)):
+        page = client.login_admin()
+        assert asks_for_code(page)
+        client.flush_email_queue()
+
+    # another browser isn't trusted and the used code can't be reused
+    other = client.spawn()
+    page = other.login_admin()
+    assert asks_for_code(page)
+    page = page.follow()
+    page.form['tan'] = code
+    page = page.form.submit()
+    assert 'Ungültiger oder abgelaufener Code eingegeben.' in page
+    client.flush_email_queue()
+
+    # changing the password invalidates trusted devices
+    session = client.app.session()
+    admin = session.query(User).filter_by(username='admin@example.org').one()
+    admin.password = 'hunter3'
+    transaction.commit()
+
+    page = client.login('admin@example.org', 'hunter3')
+    assert asks_for_code(page)
+    page = page.follow()
+    page.form['tan'] = extract_code()
+    page = page.form.submit().follow()
+    assert client.get('/settings').status_code == 200
+    client.logout()
+
+    # editors don't need a code
+    page = client.login_editor()
+    assert not asks_for_code(page)
+    assert not os.listdir(client.app.maildir)
+
+    # the e-mail TAN view is only available while logging in as an admin
+    client.logout()
+    assert client.get('/auth/email-tan').status_code == 302

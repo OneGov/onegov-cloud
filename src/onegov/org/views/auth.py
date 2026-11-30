@@ -14,6 +14,7 @@ from onegov.org.layout import DefaultLayout
 from onegov.org.mail import send_transactional_html_mail
 from onegov.user import Auth, UserCollection
 from onegov.user.auth.provider import OauthProvider
+from onegov.user.auth.second_factor import EmailTANFactor
 from onegov.user.auth.second_factor import MTANFactor
 from onegov.user.auth.second_factor import TOTPFactor
 from onegov.user.collections import TANCollection
@@ -22,6 +23,7 @@ from onegov.user.errors import ExistingUserError
 from onegov.user.errors import ExpiredSignupLinkError
 from onegov.user.errors import InvalidActivationTokenError
 from onegov.user.errors import UnknownUserError
+from onegov.user.forms import EmailTANForm
 from onegov.user.forms import LoginForm
 from onegov.user.forms import MTANForm
 from onegov.user.forms import PasswordResetForm
@@ -639,6 +641,85 @@ def handle_totp_second_factor(
     return {
         'layout': layout,
         'title': _('Enter TOTP'),
+        'form': form,
+        'form_width': 'small'
+    }
+
+
+@OrgApp.form(
+    model=Auth,
+    name='email-tan',
+    template='form.pt',
+    permission=Public,
+    form=EmailTANForm
+)
+def handle_email_second_factor(
+    self: Auth,
+    request: OrgRequest,
+    form: EmailTANForm,
+    layout: DefaultLayout | None = None
+) -> RenderData | Response:
+
+    factor = self.factors.get('email')
+    if not isinstance(factor, EmailTANFactor):
+        raise exc.HTTPNotFound()
+
+    @request.after
+    def respond_with_no_index(response: Response) -> None:
+        response.headers['X-Robots-Tag'] = 'noindex'
+
+    users = UserCollection(request.session)
+    username = request.browser_session.get('pending_username')
+    user = users.by_username(username) if username else None
+    if user is None or not user.active:
+        request.browser_session.pop('pending_username')
+        if request.current_user:
+            # redirect already logged in users to the redirect_to
+            return self.redirect(request, self.to)
+
+        request.alert(
+            _('Failed to continue login, please ensure cookies are allowed.')
+        )
+        return morepath.redirect(request.link(self, name='login'))
+
+    if user.second_factor or not factor.is_required_for(user):
+        raise exc.HTTPNotFound()
+
+    if form.submitted(request):
+        assert form.tan.data is not None
+
+        if factor.is_valid(request, user, form.tan.data):
+            del request.browser_session['pending_username']
+
+            response = self.complete_login(user, request)
+            factor.remember_device(request, response, user)
+            # HACK: These messages should probably happen in complete_login
+            if redirect_to_userprofile(
+                self,
+                user.username,
+                request
+            ):
+                request.warning(_(
+                    'Your userprofile is incomplete. '
+                    'Please update it before you continue.'
+                ))
+            else:
+                request.success(_('You have been logged in.'))
+            return response
+        else:
+            request.alert(_('Invalid or expired code provided.'))
+            client = request.client_addr or 'unknown'
+            log.info(f'Failed login by {client} (e-mail TAN)')
+
+    layout = layout or DefaultLayout(self, request)
+    layout.breadcrumbs = [
+        Link(_('Homepage'), layout.homepage_url),
+        Link(_('Login'), request.link(self, name='login'))
+    ]
+
+    return {
+        'layout': layout,
+        'title': _('Enter login code'),
         'form': form,
         'form_width': 'small'
     }

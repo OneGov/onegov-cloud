@@ -3,15 +3,19 @@ import pyotp
 
 from abc import ABCMeta, abstractmethod
 from datetime import timedelta
+from hashlib import sha256
+from hmac import compare_digest
+from markupsafe import escape
 from onegov.core.utils import is_valid_yubikey
 from onegov.user.collections import TANCollection
 from onegov.user.i18n import _
 from onegov.user.models import TAN
+from sedate import utcnow
 
 
 from typing import Any, ClassVar, Literal, Self, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from morepath import App
     from onegov.core.request import CoreRequest
     from onegov.user import User
@@ -29,6 +33,9 @@ if TYPE_CHECKING:
 
     class TOTPConfig(TypedDict):
         totp_enabled: bool
+
+    class EmailTANConfig(TypedDict):
+        email_second_factor_roles: Collection[str]
 
     type AnySecondFactor = SingleStepSecondFactor | TwoStepSecondFactor
 
@@ -348,3 +355,167 @@ class TOTPFactor(TwoStepSecondFactor, type='totp'):
         assert user.second_factor['type'] == 'totp'
         totp = pyotp.TOTP(user.second_factor['data'])
         return totp.verify(factor)
+
+
+class EmailTANFactor(TwoStepSecondFactor, type='email'):
+    """ Implements an e-mail TAN factor for the :class:`Auth` class.
+
+    Unlike the other factors this one is not configured per user, it is
+    enforced for every user with one of the configured roles who has no
+    other second factor set up. The TAN is sent to the username, which is
+    the e-mail address of the user.
+
+    After a successful verification the browser is remembered for
+    :attr:`trusted_device_duration`, during which no further TANs are
+    requested for this user.
+
+    """
+
+    __slots__ = ('roles', 'tan_expires_after', 'trusted_device_duration')
+
+    cookie_name = 'trusted_device'
+    cookie_salt = 'email-second-factor-trusted-device'
+
+    def __init__(self, roles: Collection[str]) -> None:
+        self.roles = frozenset(roles)
+        self.tan_expires_after = timedelta(minutes=15)
+        self.trusted_device_duration = timedelta(days=30)
+
+    @classmethod
+    def configure(cls, **cfg: Any) -> Self | None:
+        roles = cfg.pop('email_second_factor_roles', None)
+        if not roles:
+            return None
+
+        return cls(roles)
+
+    @classmethod
+    def args_from_app(cls, app: App) -> EmailTANConfig:
+        return {
+            'email_second_factor_roles': getattr(
+                app, 'email_second_factor_roles', ()
+            )
+        }
+
+    def is_required_for(self, user: User) -> bool:
+        return user.role in self.roles
+
+    def tans(self, request: CoreRequest) -> TANCollection:
+        return TANCollection(
+            request.session,
+            scope='email_second_factor',
+            expires_after=self.tan_expires_after
+        )
+
+    def send_challenge(
+        self,
+        request: CoreRequest,
+        user: User,
+        auth: Auth
+    ) -> Response:
+
+        tans = self.tans(request)
+        obj = tans.add(
+            client=request.client_addr or 'unknown',
+            username=user.username
+        )
+
+        app = request.app
+        # FIXME: we should define the title on app, so each app can
+        #        define how it's defined
+        assert hasattr(app, 'org')
+        organisation = app.org.title
+        subject = request.translate(_(
+            'Login code for ${organisation}',
+            mapping={'organisation': organisation}
+        ))
+        text = request.translate(_(
+            'Your login code is: ${tan}',
+            mapping={'tan': obj.tan}
+        ))
+        hint = request.translate(_(
+            'The code is valid for 15 minutes. If you did not try to '
+            'log in, please change your password immediately.'
+        ))
+        app.send_transactional_email(
+            receivers=(user.username, ),
+            subject=subject,
+            plaintext=f'{text}\n\n{hint}',
+            content=f'<p>{escape(text)}</p><p>{escape(hint)}</p>'
+        )
+        request.info(_(
+            'We sent a login code to the e-mail address of this account. '
+            'Please enter it below.'
+        ))
+        return morepath.redirect(request.link(auth, name='email-tan'))
+
+    def is_valid(
+        self,
+        request: CoreRequest,
+        user: User,
+        factor: str
+    ) -> bool:
+
+        tans = self.tans(request)
+        tan = tans.by_tan(factor)
+        if tan is not None and tan.meta.get('username') == user.username:
+            # expire the TAN we just used
+            tan.expire()
+            # expire any other TANs issued to the same user
+            for tan in tans.query().filter(
+                TAN.meta['username'].astext == user.username
+            ):
+                tan.expire()
+            return True
+        return False
+
+    def password_fingerprint(self, user: User) -> str:
+        """ Changing the password invalidates all trusted devices. """
+        return sha256(user.password_hash.encode('utf-8')).hexdigest()[:16]
+
+    def remember_device(
+        self,
+        request: CoreRequest,
+        response: Response,
+        user: User
+    ) -> None:
+        """ Marks the current browser as trusted for the given user. """
+
+        expires = int((utcnow() + self.trusted_device_duration).timestamp())
+        value = request.app.sign(
+            f'{user.id.hex}:{self.password_fingerprint(user)}:{expires}',
+            salt=self.cookie_salt
+        )
+        response.set_cookie(
+            self.cookie_name,
+            value,
+            max_age=int(self.trusted_device_duration.total_seconds()),
+            secure=request.app.identity_secure,
+            httponly=True,
+            samesite=request.app.same_site_cookie_policy  # type:ignore
+        )
+
+    def is_trusted_device(self, request: CoreRequest, user: User) -> bool:
+        """ Returns True if the current browser has been marked as trusted
+        for the given user within the last 30 days.
+
+        """
+        signed = request.cookies.get(self.cookie_name)
+        if not signed:
+            return False
+
+        value = request.app.unsign(signed, salt=self.cookie_salt)
+        if not value:
+            return False
+
+        try:
+            user_id, fingerprint, expires = value.split(':')
+            expired = int(expires) < utcnow().timestamp()
+        except ValueError:
+            return False
+
+        return (
+            not expired
+            and compare_digest(user_id, user.id.hex)
+            and compare_digest(fingerprint, self.password_fingerprint(user))
+        )

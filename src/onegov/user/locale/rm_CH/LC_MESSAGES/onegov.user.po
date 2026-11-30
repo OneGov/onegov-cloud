@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2024-07-25 09:34+0200\n"
+"POT-Creation-Date: 2026-11-30 09:05+0100\n"
 "PO-Revision-Date: 2017-06-28 12:03+0200\n"
 "Last-Translator: Marc Sommerhalder <info@seantis.ch>\n"
 "Language-Team: Romansh\n"
@@ -23,39 +23,41 @@ msgid "LDAP Kerberos"
 msgstr "LDAP Kerberos"
 
 msgid "Login with operating system"
-msgstr ""
+msgstr "S'annunziar cun il sistem operativ"
 
 #, python-format
 msgid "Login with **${operating_system}**"
-msgstr ""
+msgstr "S'annunziar cun **${operating_system}**"
 
 msgid "Authentication failed"
-msgstr ""
+msgstr "L'autentificaziun n'è betg reussida"
 
 #, python-format
 msgid "User «${user}» is not authorized"
-msgstr ""
+msgstr "L'utilisader «${user}» n'è betg autorisà"
 
 #, python-format
 msgid "Successfully logged in as «${user}»"
-msgstr ""
+msgstr "Annunzià cun success sco «${user}»"
 
 msgid "AzureAD"
 msgstr "AzureAD"
 
 msgid "Login with Microsoft"
-msgstr ""
+msgstr "S'annunziar cun Microsoft"
 
 msgid "Authorisation failed due to an error"
-msgstr ""
+msgstr "L'autorisaziun n'è betg reussida pervia d'ina errur"
 
 msgid "Your login has expired"
-msgstr ""
+msgstr "Vossa annunzia è scadida"
 
 msgid ""
 "Can't login because your user has no groups. Contact your AzureAD system "
 "administrator"
 msgstr ""
+"Annunzia betg pussaivla, perquai che Voss utilisader n'appartegna a nagina "
+"gruppa. Contactai Voss administratur da sistem AzureAD"
 
 msgid "SAML2"
 msgstr "SAML2"
@@ -64,26 +66,57 @@ msgid ""
 "Can't login because your user has no groups. Contact your SAML2 system "
 "administrator"
 msgstr ""
+"Annunzia betg pussaivla, perquai che Voss utilisader n'appartegna a nagina "
+"gruppa. Contactai Voss administratur da sistem SAML2"
 
 msgid "OpenID Connect"
-msgstr ""
+msgstr "OpenID Connect"
 
 msgid ""
 "Can't login because your user has no group. Contact your OpenID system "
 "administrator"
 msgstr ""
+"Annunzia betg pussaivla, perquai che Voss utilisader n'appartegna a nagina "
+"gruppa. Contactai Voss administratur da sistem OpenID"
 
 #, python-format
 msgid "${mtan} - mTAN for ${organisation}."
-msgstr ""
+msgstr "${mtan} - mTAN per ${organisation}."
 
 msgid ""
 "We sent an mTAN to the number linked with this account. Please enter it "
 "below."
 msgstr ""
+"Nus avain tramess in mTAN al numer collià cun quest conto. Per plaschair "
+"endatai el qua sutvart."
+
+#, python-format
+msgid "Login code for ${organisation}"
+msgstr "Code d'annunzia per ${organisation}"
+
+#, python-format
+msgid "Your login code is: ${tan}"
+msgstr "Voss code d'annunzia è: ${tan}"
+
+msgid ""
+"The code is valid for 15 minutes. If you did not try to log in, please "
+"change your password immediately."
+msgstr ""
+"Il code è valid 15 minutas. Sche Vus n'avais betg empruvà da Vus annunziar, "
+"midai per plaschair immediatamain Voss pled-clav."
+
+msgid ""
+"We sent a login code to the e-mail address of this account. Please enter it "
+"below."
+msgstr ""
+"Nus avain tramess in code d'annunzia a l'adressa d'e-mail da quest conto. "
+"Per plaschair endatai el qua sutvart."
+
+msgid "Code"
+msgstr "Code"
 
 msgid "Name"
-msgstr ""
+msgstr "Num"
 
 msgid "E-Mail Address"
 msgstr "E-Mail"
@@ -101,7 +134,7 @@ msgid "mTAN"
 msgstr "mTAN"
 
 msgid "Phone number"
-msgstr ""
+msgstr "Numer da telefon"
 
 msgid "The password must be at least ten characters long"
 msgstr "Il pled-clav sto avair almain 10 segns"
@@ -122,34 +155,31 @@ msgid "New Password"
 msgstr "Nov pled-clav"
 
 msgid "Role"
-msgstr ""
+msgstr "Rolla"
 
 msgid "Editor"
-msgstr ""
+msgstr "Redactur"
 
 msgid "Admin"
-msgstr ""
+msgstr "Administratur"
 
 msgid "Expires in"
-msgstr ""
+msgstr "Scada en"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 ura"
 
 msgid "24 hours"
-msgstr ""
+msgstr "24 uras"
 
 msgid "7 days"
-msgstr ""
+msgstr "7 dis"
 
 msgid "30 days"
-msgstr ""
+msgstr "30 dis"
 
 msgid "Number of Signups"
-msgstr ""
-
-msgid "Code"
-msgstr ""
+msgstr "Dumber d'annunzias"
 
 msgid "Users"
-msgstr ""
+msgstr "Utilisaders"
