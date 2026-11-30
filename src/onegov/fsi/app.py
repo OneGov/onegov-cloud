@@ -3,9 +3,10 @@ from onegov.fsi.initial_content import create_new_organisation
 from onegov.fsi.models.course_attendee import CourseAttendee
 from onegov.fsi.request import FsiRequest
 from onegov.fsi.theme import FsiTheme
-from onegov.town6 import TownApp
-from onegov.town6.app import get_common_asset as default_common_asset
-from onegov.town6.app import get_i18n_localedirs as get_town6_i18n_localedirs
+from onegov.town_bs import TownBsApp
+from onegov.town_bs.app import get_common_asset as default_common_asset
+from onegov.town_bs.app import (
+    get_i18n_localedirs as get_town_bs_i18n_localedirs)
 
 
 from typing import Any, Self, TYPE_CHECKING
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from onegov.user import User
 
 
-class FsiApp(TownApp):
+class FsiApp(TownBsApp):
 
     request_class: type[FsiRequest[Self]] = FsiRequest
 
@@ -56,7 +57,7 @@ def get_template_directory() -> str:
     return 'templates'
 
 
-@TownApp.static_directory()
+@FsiApp.static_directory()
 def get_static_directory() -> str:
     return 'static'
 
@@ -81,7 +82,7 @@ def get_citizen_login_enabled() -> bool:
 @FsiApp.setting(section='i18n', name='localedirs')
 def get_i18n_localedirs() -> list[str]:
     mine = utils.module_path('onegov.fsi', 'locale')
-    return [mine, *get_town6_i18n_localedirs()]
+    return [mine, *get_town_bs_i18n_localedirs()]
 
 
 @FsiApp.webasset_path()

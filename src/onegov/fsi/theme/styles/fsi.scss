@@ -10,6 +10,19 @@ $orange-color: #eda815;
 $dark-gray-color: #a9a9a9;
 $gray-color: #808080;
 
+// Lucide icons used as pseudo elements
+$lucide-lock: "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>";
+$lucide-eye-off: "<path d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/><path d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/><path d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/><path d='m2 2 20 20'/>";
+$lucide-check: "<path d='M20 6 9 17l-5-5'/>";
+$lucide-square: "<rect width='18' height='18' x='3' y='3' rx='2'/>";
+$lucide-square-check: "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='m9 12 2 2 4-4'/>";
+
+@mixin fsi-icon($paths) {
+    @include lucide-icon($paths);
+    display: inline-block;
+    vertical-align: -.125em;
+}
+
 .page-text {
     p {
         max-width: $course-description-line-width;
@@ -18,21 +31,14 @@ $gray-color: #808080;
 
 // Removes margin for button inside a table td
 td {
+    a.btn,
+    button.btn,
     a.button,
     button.button,
     div.switch,
     fieldset.switch {
         margin: 0;
     }
-}
-
-/*
-    Accordion adjustments
-*/
-
-dd.accordion-navigation + dd.accordion-navigation,
-dl.accordion + a {
-    margin-top: 1rem;
 }
 
 /*
@@ -55,36 +61,11 @@ dl.accordion + a {
     color: $green-color;
 }
 
-/*
-    Edit-bar icons
-*/
-.edit-bar {
-    .add-icon::before { @include icon-bold('\f067'); }
-    .invite-attendees::before { @include icon('\f0a1'); }
-    .new-event::before { @include icon('\f133'); }
-    .subscriptions::before { @include icon-bold('\f19d'); }
-    .add-external::before { @include icon-bold('\f234'); }
-    .email-link::before { @include icon-bold('\f0e0'); }
-    .duplicate-link::before { @include icon('\f24d'); }
-    .add-placeholder::before { @include icon('\f007'); }
-    .print-icon::before { @include icon-bold('\f02f'); }
-    .cancel-icon::before { @include icon-bold('\f05e'); }
-    .audit-icon::before { @include icon-bold('\f00b'); }
-}
-
 .info-panel {
-    @include smooth-edges ;
-    background-color: $topbar-bg-color;
+    background-color: $light-subtle;
+    border-radius: $border-radius;
     padding: 2rem;
     padding-bottom: 1.5rem;
-}
-
-/*
-    Global tool icons
-*/
-.globals {
-    .attendees::before { @include icon-bold('\f1ae'); }
-    .subscriptions::before { @include icon-bold('\f19d'); }
 }
 
 /*
@@ -96,8 +77,8 @@ dl.accordion + a {
 }
 
 .events-table {
-    border: 1px solid $gray-light;
-    border-width: 1px 1px 0;
+    border: $border-width solid $border-color;
+    border-width: $border-width $border-width 0;
 
     td > span {
         padding-right: 1em;
@@ -110,12 +91,10 @@ dl.accordion + a {
 
 // Table icons
 
-.locked-icon::before { @include icon-bold('\f023'); }
-.locked-icon-after::after { @include icon('\f023'); }
-.unlocked-icon::before { @include icon('\f09c'); }
-.visible-icon::before { @include icon('\f06e'); }
-.hidden-icon::before { @include icon('\f070'); }
-.check-icon::before { @include icon-bold('\f00c'); }
+.locked-icon::before { @include fsi-icon($lucide-lock); }
+.locked-icon-after::after { @include fsi-icon($lucide-lock); }
+.hidden-icon::before { @include fsi-icon($lucide-eye-off); }
+.check-icon::before { @include fsi-icon($lucide-check); }
 
 /*
     Links
@@ -139,7 +118,7 @@ a.grayed-out {
 
     .left {
         li.active {
-            border-left: 2px solid $primary-color;
+            border-left: 2px solid $primary;
         }
     }
 }
@@ -163,19 +142,21 @@ a.grayed-out {
 @media print {
 
     .globals,
+    input.btn,
     input.button {
         display: none;
     }
 
-    .print-checked::before { @include icon('\f046'); }
+    .print-checked::before { @include fsi-icon($lucide-square-check); }
 
-    .print-unchecked::before { @include icon('\f096'); }
+    .print-unchecked::before { @include fsi-icon($lucide-square); }
 
-    .breadcrumbs {
+    .breadcrumb {
         display: none;
     }
 
     .subscription-table {
+        a.btn,
         a.button {
             display: none;
         }
@@ -186,8 +167,8 @@ a.grayed-out {
     Audit filter panel
 */
 .filter-title {
-    border-bottom: 2px solid $primary-color;
-    font-size: $h4-font-size - $h4-font-reduction;
+    border-bottom: 2px solid $primary;
+    font-size: $h5-font-size;
     margin-bottom: 1rem;
     margin-top: 0;
     padding: 0 0 .25rem;
@@ -196,6 +177,7 @@ a.grayed-out {
 .filter-panel {
     margin-bottom: 2rem;
 
+    input.btn:last-child,
     input.button:last-child {
         margin-bottom: 0;
     }
@@ -211,8 +193,9 @@ a.grayed-out {
             margin-bottom: 8px;
 
             &:hover .blank-label {
-                @include primary-color-background;
-                border: 1px solid $primary-color;
+                background-color: $primary;
+                border: 1px solid $primary;
+                color: color-contrast($primary);
             }
         }
 
@@ -233,6 +216,7 @@ a.grayed-out {
             margin-bottom: 0;
         }
 
+        .btn,
         .button {
             margin-top: 0;
         }
@@ -245,7 +229,7 @@ a.grayed-out {
     .label-text {
         font-weight: bold;
         line-height: 1.5;
-        margin-bottom: .5rem;
+        margin-bottom: $form-label-margin-bottom;
         color: $form-label-color;
         font-size: $form-label-font-size;
     }
@@ -263,5 +247,4 @@ a.grayed-out {
 
 .main-title {
     max-width: 100%;
-
 }

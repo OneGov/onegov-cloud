@@ -1,5 +1,5 @@
 from onegov.core.utils import module_path
-from onegov.town6.theme import TownTheme
+from onegov.town_bs.theme import TownBsTheme
 
 
 # options editable by the user
@@ -8,16 +8,12 @@ user_options = {
 }
 
 
-class FsiTheme(TownTheme):
+class FsiTheme(TownBsTheme):
     name = 'onegov.fsi.theme'
 
     @property
     def post_imports(self) -> list[str]:
         return [*super().post_imports, 'fsi']
-
-    @property
-    def pre_imports(self) -> list[str]:
-        return [*super().pre_imports, 'fsi-foundation-mods']
 
     @property
     def extra_search_paths(self) -> list[str]:
