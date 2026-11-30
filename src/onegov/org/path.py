@@ -418,9 +418,7 @@ def get_file_for_org(
 
     public_ticket_attachment = obj.type == 'messagefile' and any(
         isinstance(message, TicketChatMessage)
-        for message in (
-            *obj.linked_messages,  # type: ignore[attr-defined]
-        )
+        for message in obj.linked_messages  # type: ignore[attr-defined]
     )
 
     if obj.type in protected_filetypes and not public_ticket_attachment:

@@ -606,8 +606,9 @@ def handle_new_note(
     if form.submitted(request):
         message = form.text.data
         assert message is not None
-        note = TicketNote.create(self, request, message)
-        form.files.populate_obj(note, 'files')
+        note = TicketNote.create(
+            self, request, message, files=form.files.create()
+        )
         request.success(_('Your note was added'))
 
         if note.text and note.text[0]:
