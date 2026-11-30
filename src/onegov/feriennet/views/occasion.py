@@ -19,6 +19,7 @@ from onegov.feriennet.utils import tos_accepted_periods
 from onegov.org.layout import DefaultMailLayout
 from onegov.user import User, UserCollection
 from sqlalchemy import text
+from webob.exc import HTTPForbidden
 
 
 from typing import TYPE_CHECKING
@@ -79,13 +80,18 @@ def new_occasion(
     model=Occasion,
     template='form.pt',
     form=OccasionForm,
-    permission=Private,
+    permission=Public,
     name='clone')
 def clone_occasion(
     self: Occasion,
     request: FeriennetRequest,
     form: OccasionForm
 ) -> RenderData | Response:
+
+    # cloning leaves the occasion untouched, so organisers may also use
+    # occasions of archived periods as a template
+    if not request.has_permission(self.activity, Private):
+        raise HTTPForbidden()
 
     periods = BookingPeriodCollection(request.session)
 

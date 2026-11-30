@@ -1998,6 +1998,82 @@ def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
     assert scenario.latest_activity.state == 'preview'
 
 
+def test_offer_again_keeps_past_occasions_locked(
+    client: Client, scenario: Scenario
+) -> None:
+
+    scenario.add_period(
+        title='2017',
+        active=False,
+        confirmed=True,
+        finalized=True,
+        archived=True,
+    )
+    scenario.add_activity(
+        title='Fishing', state='archived', username='editor@example.org'
+    )
+    booked = scenario.add_occasion()
+    scenario.add_attendee()
+    scenario.add_booking(state='accepted')
+    rescinded = scenario.add_occasion(cancelled=True)
+    scenario.add_period(
+        title='2018', active=True, confirmed=True, finalized=True
+    )
+    current = scenario.add_occasion()
+    scenario.session.flush()
+
+    booked_url = f'/occasions/{booked.id.hex}'
+    rescinded_url = f'/occasions/{rescinded.id.hex}'
+    current_url = f'/occasions/{current.id.hex}'
+    scenario.commit()
+
+    editor = client.spawn()
+    editor.login_editor()
+    editor.post(f'{booked_url}/cancel', status=403)
+
+    editor.post('/activity/fishing/offer-again')
+    page = editor.get('/activity/fishing')
+    assert f'{booked_url}/clone' in page
+    assert f'{rescinded_url}?csrf-token' not in page
+    assert f'{current_url}?csrf-token' in page
+
+    match = re.search(r'csrf-token=([^"&]+)', page.text)
+    assert match is not None
+    csrf = f'?csrf-token={match.group(1)}'
+
+    editor.post(f'{booked_url}/cancel{csrf}', status=403)
+    editor.post(f'{rescinded_url}/reinstate{csrf}', status=403)
+    editor.delete(f'{rescinded_url}{csrf}', status=403)
+    editor.get(f'{booked_url}/edit', status=403)
+    editor.get(f'{booked_url}/add-need', status=403)
+
+    # occasions of past periods may still serve as a template
+    editor.get(f'{booked_url}/clone')
+    client.spawn().get(f'{booked_url}/clone', status=403)
+
+    # finalized periods which are not archived stay editable
+    editor.get(f'{current_url}/edit')
+
+    scenario.refresh()
+    assert not scenario.occasions[0].cancelled
+    assert scenario.occasions[1].cancelled
+    assert scenario.latest_booking is not None
+    assert scenario.latest_booking.state == 'accepted'
+
+    # admins are not affected by this restriction
+    admin = client.spawn()
+    admin.login_admin()
+    page = admin.get('/activity/fishing')
+    match = re.search(r'csrf-token=([^"&]+)', page.text)
+    assert match is not None
+    admin.post(f'{booked_url}/cancel?csrf-token={match.group(1)}')
+
+    scenario.refresh()
+    scenario = scenario  # undo mypy narrowing
+    assert scenario.latest_booking is not None
+    assert scenario.latest_booking.state == 'cancelled'
+
+
 def test_online_payment(client: Client, scenario: Scenario) -> None:
     scenario.add_period(title="Ferienpass 2017", confirmed=True)
     scenario.add_activity(title="Foobar", state='accepted')

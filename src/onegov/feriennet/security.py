@@ -148,7 +148,11 @@ def has_private_permission_occasions(
     model: Occasion,
     permission: type[Private]
 ) -> bool:
-    """ Give the editor private permission for occasions. """
+    """ Give the editor private permission for occasions, unless the
+    occasion's period is archived. Offering an archived activity again
+    must not give access to its past occasions.
+
+    """
 
     if identity.role != 'editor':
         return local_has_permission_logged_in(app, identity, model, permission)
@@ -156,6 +160,7 @@ def has_private_permission_occasions(
     return (
         is_owner(identity.userid, model.activity)
         and model.activity.state in OWNER_EDITABLE_STATES
+        and not model.period.archived
     )
 
 

@@ -804,11 +804,19 @@ def view_activity(
     } or set()
 
     def occasion_links(o: Occasion) -> Iterator[Link]:
+        editable = request.has_permission(o, Private)
 
-        if not o.period.archived and (o.period.active or request.is_admin):
+        if (
+            editable
+            and not o.period.archived
+            and (o.period.active or request.is_admin)
+        ):
             yield Link(text=_('Edit'), url=request.link(o, name='edit'))
 
         yield Link(text=_('Clone'), url=request.link(o, name='clone'))
+
+        if not editable:
+            return
 
         title = layout.format_datetime_range(
             o.dates[0].localized_start,

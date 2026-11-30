@@ -184,15 +184,17 @@ def test_editor_permissions() -> None:
         owner: str,
         user: str,
         role: str,
-        state: str
+        state: str,
+        finalized: bool = False,
+        archived: bool = False,
     ) -> bool:
         return has_private_permission_occasions(
             app=None,  # type: ignore[arg-type]
             identity=Bunch(userid=user, role=role),  # type: ignore[arg-type]
-            model=Bunch(activity=Bunch(  # type: ignore[arg-type]
-                state=state,
-                username=owner
-            )),
+            model=Bunch(  # type: ignore[arg-type]
+                activity=Bunch(state=state, username=owner),
+                period=Bunch(finalized=finalized, archived=archived),
+            ),
             permission=Private
         )
 
@@ -207,3 +209,17 @@ def test_editor_permissions() -> None:
     assert has_occasion_permission('owner', 'owner', 'editor', 'proposed')
     assert not has_occasion_permission('owner', 'owner', 'editor', 'accepted')
     assert not has_occasion_permission('owner', 'owner', 'editor', 'archived')
+    assert not has_occasion_permission('other', 'owner', 'editor', 'preview')
+
+    # occasions of archived periods stay locked, even if the activity is
+    # offered again
+    for state in ('preview', 'proposed'):
+        assert has_occasion_permission(
+            'owner', 'owner', 'editor', state, finalized=True
+        )
+        assert not has_occasion_permission(
+            'owner', 'owner', 'editor', state, archived=True
+        )
+        assert not has_occasion_permission(
+            'owner', 'owner', 'editor', state, finalized=True, archived=True
+        )
