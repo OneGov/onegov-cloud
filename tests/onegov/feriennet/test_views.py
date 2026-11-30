@@ -340,6 +340,50 @@ def test_activity_search(client_with_fts: Client, scenario: Scenario) -> None:
     assert 'search-result-activities' not in client.get('/search?q=Learn')
 
 
+def test_activity_search_excludes_private_organiser_details(
+    client_with_fts: Client, scenario: Scenario
+) -> None:
+
+    client = client_with_fts
+
+    scenario.add_period()
+    organiser = scenario.add_user(
+        username='organiser@example.org', role='editor'
+    )
+    assert organiser.data is not None
+    organiser.data['emergency'] = 'Notfallkontaktmarker'
+    organiser.data['bank_account'] = 'Kontonummermarker'
+    organiser.data['bank_beneficiary'] = 'Beguenstigtenmarker'
+
+    scenario.add_activity(
+        title='Fischen am Bergsee',
+        state='accepted',
+        username=organiser.username,
+        user=organiser,
+    )
+    scenario.add_occasion()
+    scenario.commit()
+
+    admin = client.spawn()
+    admin.login_admin()
+
+    assert 'search-result-activities' in client.get('/search?q=Bergsee')
+
+    for marker in (
+        'Notfallkontaktmarker',
+        'Kontonummermarker',
+        'Beguenstigtenmarker',
+    ):
+        page = client.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert client.get(f'/search/suggest?q={marker}').json == []
+
+        # admins still find the organiser through the private user index
+        page = admin.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert 'search-result-users' in page
+
+
 @pytest.mark.skip('Activities work differently now, skip for now')
 def test_activity_filter_tags(client: Client, scenario: Scenario) -> None:
     scenario.add_period(
