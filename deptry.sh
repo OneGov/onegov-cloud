@@ -9,4 +9,4 @@ if [[ -z "${VIRTUAL_ENV:-}" && "${SKIP_VENV:-}" -ne "1" ]]; then
     source venv/bin/activate
 fi
 
-deptry .
+deptry src tests
