@@ -352,6 +352,11 @@ def view_settlement_run(
     parliamentarians = get_parliamentarians_with_settlements(
         session, self.start, self.end, settlement_run_id=self.id
     )
+    missing_payroll_numbers = [
+        p
+        for p in parliamentarians
+        if not p.personnel_number or not p.contract_number
+    ]
 
     # Get commission closure status for the control list
     commission_closure_status = get_commission_closure_status(
@@ -506,7 +511,8 @@ def view_settlement_run(
         'excel': {
             'tab_title': _('Excel Exports'),
             'panel_id': 'panel-excel-exports',
-            'categories': excel_categories
+            'categories': excel_categories,
+            'missing_payroll_numbers': missing_payroll_numbers,
         }
     }
 

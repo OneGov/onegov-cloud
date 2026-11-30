@@ -104,6 +104,20 @@
                 <div tal:attributes="class python:'tabs-panel' + (' is-active' if repeat.tab_item.start else '');
                                     id tab_item.panel_id"
                      role="tabpanel">
+                    <div tal:define="missing tab_item.get('missing_payroll_numbers')"
+                         tal:condition="missing"
+                         class="callout warning missing-payroll-numbers">
+                        <p i18n:translate="">
+                            The following parliamentarians have settlements in this run
+                            but no personnel number or contract number. Their rows in the
+                            payroll export (CSV) will be exported without these numbers.
+                        </p>
+                        <ul>
+                            <li tal:repeat="parliamentarian missing">
+                                <a href="${layout.request.link(parliamentarian)}">${parliamentarian.last_name} ${parliamentarian.first_name}</a>
+                            </li>
+                        </ul>
+                    </div>
                     <div tal:repeat="category_key tab_item.categories.keys()" class="export-category">
                         <tal:block tal:define="category tab_item.categories[category_key]">
                             <div class="category-container">
