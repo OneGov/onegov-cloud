@@ -15,6 +15,7 @@ from onegov.form import as_internal_id, Extendable, FormSubmission
 from onegov.form.submissions import prepare_for_submission
 from onegov.org import _
 from onegov.org.models.extensions import (
+    ContactExtension,
     CoordinatesExtension,
     GeneralFileLinkExtension,
     PublicationExtension,
@@ -383,6 +384,7 @@ class DirectorySubmissionAction:
 class ExtendedDirectory(
     Directory,
     AccessExtension,
+    ContactExtension,
     Extendable,
     GeneralFileLinkExtension,
     InlinePhotoAlbumExtension,
