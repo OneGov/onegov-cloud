@@ -4,7 +4,7 @@ upgraded on the server. See :class:`onegov.core.upgrade.upgrade_task`.
 """
 # pragma: exclude file
 from onegov.core.upgrade import upgrade_task
-from sqlalchemy import text, Column, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import text, Column, Text
 
 
 from typing import TYPE_CHECKING
@@ -40,20 +40,27 @@ def make_message_type_not_nullable(context: UpgradeContext) -> None:
         context.operations.alter_column('messages', 'type', nullable=False)
 
 
-@upgrade_task('Add files association table for messages')
-def add_files_association_table_for_messages(
+@upgrade_task('Adopt single message file association as files')
+def adopt_message_file_association_as_files(
     context: UpgradeContext
 ) -> None:
-    if context.has_table('files_for_messages_files'):
+    # the single-file `file` association was replaced by the multi-file
+    # `files` association; both use a structurally identical table, so we
+    # adopt the existing data by renaming the old table rather than copying
+    # it. the new table is auto-created empty, so we drop it first.
+    if not context.has_table('files_for_messages_file'):
         return
 
-    context.operations.create_table(
-        'files_for_messages_files',
-        Column('messages_id', Text, ForeignKey('messages.id'),
-               nullable=False),
-        Column('file_id', Text, ForeignKey('files.id'), nullable=False),
-        UniqueConstraint(
-            'messages_id', 'file_id',
-            name='uq_assoc_files_for_messages_files'
-        )
-    )
+    if context.has_table('files_for_messages_files'):
+        context.operations.execute(
+            text('DROP TABLE files_for_messages_files'))
+
+    context.operations.execute(text("""
+        ALTER TABLE files_for_messages_file
+        RENAME TO files_for_messages_files
+    """))
+    context.operations.execute(text("""
+        ALTER TABLE files_for_messages_files
+        RENAME CONSTRAINT uq_assoc_files_for_messages_file
+        TO uq_assoc_files_for_messages_files
+    """))

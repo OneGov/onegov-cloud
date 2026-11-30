@@ -73,11 +73,6 @@ class Message(Base):
     #: because here we don't want it to be deferred
     modified: Mapped[datetime | None] = mapped_column(onupdate=sedate.utcnow)
 
-    #: a single optional file associated with this message
-    #: FIXME: deprecated (OGC-3671): superseded by `files`, drop after the
-    #: data migration has run on all instances
-    file = associated(File, 'file', 'one-to-one')
-
     #: multiple optional files associated with this message
     files = associated(
         File, 'files', 'one-to-many', backref_suffix='message_files'

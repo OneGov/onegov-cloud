@@ -7,11 +7,16 @@ import transaction
 
 from datetime import date, timedelta, datetime
 from freezegun import freeze_time
-from onegov.chat import MessageCollection
-from onegov.core.utils import module_path
+from onegov.chat import MessageCollection, MessageFile
+from onegov.chat.upgrade import adopt_message_file_association_as_files
+from sqlalchemy import text
+from onegov.core.utils import Bunch, module_path
 from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
+from onegov.org.models import TicketChatMessage
 from onegov.reservation import ResourceCollection
+from onegov.ticket import TicketCollection
+from tests.shared.utils import create_image
 from textwrap import dedent
 from webtest import Upload
 
@@ -769,6 +774,93 @@ def test_ticket_notes(client: Client) -> None:
     assert "Attaching the scan and the signed form" in page
     assert "Scan.txt" in page
     assert "Form.txt" in page
+
+
+def test_migrate_legacy_ticket_message_file(client: Client) -> None:
+    collection = FormCollection(client.app.session())
+    collection.definitions.add(
+        'Profile',
+        parsed=ParsedForm.from_formcode(dedent("E-Mail * = @@@\n")),
+        type='custom'
+    )
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/forms').click('Profile')
+    page.form['e_mail'] = 'foo@bar.baz'
+    page = page.form.submit().follow().form.submit().follow()
+    ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
+    ticket_url = ticket_page.request.path
+
+    # simulate a pre-migration chat message that stored its attachment in
+    # the legacy one-to-one `file` association (what production data looks
+    # like before this migration runs)
+    session = client.app.session()
+    ticket = TicketCollection(session).query().one()
+    message = TicketChatMessage.bound_messages(session).add(
+        channel_id=ticket.number,
+        owner='admin@example.org',
+        text='Legacy attachment message',
+        meta={
+            'id': ticket.id.hex,
+            'handler_code': ticket.handler_code,
+            'group': ticket.group,
+            'origin': 'internal',
+        },
+    )
+    # link the attachment through the legacy one-to-one table, which the
+    # current ORM no longer maps (so it has to be populated with raw SQL)
+    legacy_file = MessageFile(name='legacy-doc.png', reference=create_image())
+    session.add(legacy_file)
+    session.flush()
+    session.execute(text("""
+        CREATE TABLE files_for_messages_file (
+            messages_id TEXT NOT NULL,
+            file_id TEXT NOT NULL,
+            CONSTRAINT uq_assoc_files_for_messages_file
+                UNIQUE (messages_id, file_id)
+        )
+    """))
+    session.execute(text("""
+        INSERT INTO files_for_messages_file (messages_id, file_id)
+        VALUES (:messages_id, :file_id)
+    """), {'messages_id': message.id, 'file_id': legacy_file.id})
+    transaction.commit()
+
+    # before the migration the attachment is invisible in the timeline,
+    # because the timeline only renders the new `files` association
+    page = client.get(ticket_url)
+    assert 'Legacy attachment message' in page
+    assert 'legacy-doc.png' not in page
+
+    # run the migration (fresh session, as the renders above closed
+    # the previous transaction)
+    from zope.sqlalchemy import mark_changed
+    session = client.app.session()
+    adopt_message_file_association_as_files(Bunch(
+        has_table=lambda table: session.execute(
+            text('SELECT to_regclass(:table)'), {'table': table}
+        ).scalar() is not None,
+        operations=Bunch(execute=session.execute),
+        session=session,
+    ))
+    # the raw DDL bypasses the ORM, so tell the transaction manager that
+    # the session changed, otherwise the commit is a no-op
+    mark_changed(session)
+    transaction.commit()
+
+    # now the attachment shows up in the timeline and is downloadable
+    page = client.get(ticket_url)
+    assert 'legacy-doc.png' in page
+    file_url = re.search(
+        r'http://localhost/storage/[A-Za-z0-9]+', str(page)
+    )
+    assert file_url is not None
+    assert client.get(file_url.group()).status_code == 200
+
+    # the attachment is now reachable through `files`
+    message = session.query(TicketChatMessage).one()
+    assert {f.name for f in message.files} == {'legacy-doc.png'}
 
 
 def test_ticket_chat(client: Client) -> None:
