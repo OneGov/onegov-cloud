@@ -10,8 +10,12 @@ from onegov.feriennet.collections import OccasionAttendeeCollection
 from onegov.feriennet.const import VISIBLE_ACTIVITY_STATES
 from onegov.feriennet.const import OWNER_EDITABLE_STATES
 from onegov.feriennet.models import NotificationTemplate
+from onegov.org.models import DirectorySubmissionAction, Export
 from onegov.org.models import ImageFileCollection, SiteCollection, TicketNote
-from onegov.ticket import Ticket
+from onegov.pay import Payment, PaymentCollection
+from onegov.ticket import Ticket, TicketCollection
+from onegov.ticket import TicketInvoice, TicketInvoiceCollection
+from onegov.ticket.collection import ArchivedTicketCollection
 
 
 from typing import Any, TYPE_CHECKING
@@ -55,6 +59,22 @@ def local_has_permission_logged_in(
 
 
 @FeriennetApp.permission_rule(model=object, permission=Private)
+@FeriennetApp.permission_rule(model=Export, permission=Private)
+@FeriennetApp.permission_rule(model=Payment, permission=Private)
+@FeriennetApp.permission_rule(model=PaymentCollection, permission=Private)
+@FeriennetApp.permission_rule(model=Ticket, permission=Private)
+@FeriennetApp.permission_rule(model=TicketCollection, permission=Private)
+@FeriennetApp.permission_rule(
+    model=ArchivedTicketCollection, permission=Private
+)
+@FeriennetApp.permission_rule(model=TicketInvoice, permission=Private)
+@FeriennetApp.permission_rule(
+    model=TicketInvoiceCollection, permission=Private
+)
+@FeriennetApp.permission_rule(model=TicketNote, permission=Private)
+@FeriennetApp.permission_rule(
+    model=DirectorySubmissionAction, permission=Private
+)
 def has_private_permission_logged_in(
     app: FeriennetApp,
     identity: Identity,
@@ -63,6 +83,10 @@ def has_private_permission_logged_in(
 ) -> bool:
     """ Take away private permission for editors. For exceptions see
     the permission rules below.
+
+    Models with their own permission rules in onegov.org need to be
+    listed explicitly, since a rule for a more specific model takes
+    precedence over a rule for a more specific permission.
 
     """
 
@@ -285,7 +309,8 @@ def restrict_personal_ticket_views(
     Ensure that only managers may view ticket details.
 
     Since members in feriennet are customers which shouldn't be able to
-    view other customer's private information.
+    view other customer's private information. Editors are organisers,
+    not managers, they follow their own tickets through the status page.
     """
 
-    return identity.role in ('admin', 'editor')
+    return identity.role == 'admin'
