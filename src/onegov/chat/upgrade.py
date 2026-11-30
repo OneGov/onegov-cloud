@@ -44,23 +44,46 @@ def make_message_type_not_nullable(context: UpgradeContext) -> None:
 def adopt_message_file_association_as_files(
     context: UpgradeContext
 ) -> None:
-    # the single-file `file` association was replaced by the multi-file
-    # `files` association; both use a structurally identical table, so we
-    # adopt the existing data by renaming the old table rather than copying
-    # it. the new table is auto-created empty, so we drop it first.
-    if not context.has_table('files_for_messages_file'):
+    # `file` and `files` share an identical table, so adopt the data by
+    # renaming the old one (the new one is auto-created empty) instead of
+    # copying it.
+    if context.has_table('files_for_messages_file'):
+        if context.has_table('files_for_messages_files'):
+            context.operations.execute(
+                text('DROP TABLE files_for_messages_files'))
+
+        context.operations.execute(text("""
+            ALTER TABLE files_for_messages_file
+            RENAME TO files_for_messages_files
+        """))
+
+    if not context.has_table('files_for_messages_files'):
         return
 
-    if context.has_table('files_for_messages_files'):
-        context.operations.execute(
-            text('DROP TABLE files_for_messages_files'))
+    # drop the old-named unique guard the rename left behind (a constraint, or
+    # a bare index from OGC-1969) and (re)create the canonical constraint
+    context.operations.execute(text("""
+        DO $$
+        BEGIN
+            IF EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'uq_assoc_files_for_messages_file'
+                  AND conrelid = 'files_for_messages_files'::regclass
+            ) THEN
+                ALTER TABLE files_for_messages_files
+                DROP CONSTRAINT uq_assoc_files_for_messages_file;
+            END IF;
+            DROP INDEX IF EXISTS uq_assoc_files_for_messages_file;
 
-    context.operations.execute(text("""
-        ALTER TABLE files_for_messages_file
-        RENAME TO files_for_messages_files
-    """))
-    context.operations.execute(text("""
-        ALTER TABLE files_for_messages_files
-        RENAME CONSTRAINT uq_assoc_files_for_messages_file
-        TO uq_assoc_files_for_messages_files
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'uq_assoc_files_for_messages_files'
+                  AND conrelid = 'files_for_messages_files'::regclass
+            ) THEN
+                DROP INDEX IF EXISTS uq_assoc_files_for_messages_files;
+                ALTER TABLE files_for_messages_files
+                ADD CONSTRAINT uq_assoc_files_for_messages_files
+                UNIQUE (messages_id, file_id);
+            END IF;
+        END $$;
     """))
