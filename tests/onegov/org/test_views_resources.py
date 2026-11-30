@@ -1654,9 +1654,9 @@ def test_reserve_allocation(
     assert 'Foobar' in ticket
     assert '28. August 2015' in ticket
     assert '4' in ticket
-    resource_link = ticket.pyquery('.reservation-resource-title a')
-    assert 'Tageskarte' in resource_link.text()
-    assert '/resource/tageskarte' in resource_link.attr('href')
+
+    # the resource title is shown prominently as a ticket subtitle
+    assert 'Tageskarte' in ticket.pyquery('.ticket-group-subtitle').text()
 
     # accept it
     assert 'Alle Reservationen annehmen' in ticket
@@ -1779,9 +1779,9 @@ def test_internal_reserve(
     assert 'Foobar' in ticket
     assert '28. August 2015' in ticket
     assert '4' in ticket
-    resource_link = ticket.pyquery('.reservation-resource-title a')
-    assert 'Konferenzraum' in resource_link.text()
-    assert '/resource/konferenzraum' in resource_link.attr('href')
+
+    # the resource title is shown prominently as a ticket subtitle
+    assert 'Konferenzraum' in ticket.pyquery('.ticket-group-subtitle').text()
 
     # accept it
     assert 'Alle Reservationen annehmen' in ticket
