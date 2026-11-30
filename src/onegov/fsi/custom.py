@@ -32,7 +32,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
         profile_links = [
             Link(
                 _('Profile'), request.link(usr),
-                attrs={'class': 'profile'}
+                attrs={'class': 'profile'},
+                icon='user'
             )
         ] if usr else []
         if request.is_admin:
@@ -40,7 +41,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                 Link(
                     _('User Profile'),
                     request.link(request.app.org, name='userprofile'),
-                    attrs={'class': 'profile'}
+                    attrs={'class': 'profile'},
+                    icon='user-cog'
                 )
             )
 
@@ -49,7 +51,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                 _('Logout'), request.link(
                     Auth.from_request(
                         request, to=logout_path(request)), name='logout'
-                ), attrs={'class': 'logout'}
+                ), attrs={'class': 'logout'},
+                icon='log-out'
             ),
         )
 
@@ -66,7 +69,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                     _('Attendees'),
                     request.link(CourseAttendeeCollection(
                         request.session, auth_attendee=usr)),
-                    attrs={'class': 'attendees'}
+                    attrs={'class': 'attendees'},
+                    icon='users'
                 )
             )
             links.append(
@@ -74,7 +78,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                     _('Event Subscriptions'),
                     request.link(SubscriptionsCollection(
                         request.session, auth_attendee=usr)),
-                    attrs={'class': 'subscriptions'}
+                    attrs={'class': 'subscriptions'},
+                    icon='graduation-cap'
                 )
             )
 
@@ -83,7 +88,8 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                     _('Surveys'),
                     request.class_link(
                         SurveyCollection),
-                    attrs={'class': 'surveys'}
+                    attrs={'class': 'surveys'},
+                    icon='clipboard-check'
                 )
             )
 
@@ -91,14 +97,16 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
             links.append(
                 Link(
                     _('Files'), request.class_link(GeneralFileCollection),
-                    attrs={'class': 'files'}
+                    attrs={'class': 'files'},
+                    icon='folder-open'
                 )
             )
 
             links.append(
                 Link(
                     _('Images'), request.class_link(ImageFileCollection),
-                    attrs={'class': 'images'}
+                    attrs={'class': 'images'},
+                    icon='images'
                 )
             )
 
@@ -106,14 +114,16 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                 Link(
                     _('Settings'), request.link(
                         request.app.org, 'settings'
-                    ), attrs={'class': 'settings'}
+                    ), attrs={'class': 'settings'},
+                    icon='settings'
                 )
             )
 
             links.append(
                 Link(
                     _('Users'), request.class_link(UserCollection),
-                    attrs={'class': 'users'}
+                    attrs={'class': 'users'},
+                    icon='user'
                 )
             )
         if request.is_manager:
@@ -138,20 +148,24 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
             attrs={
                 'class': ('with-count', css),
                 'data-count': str(reservation_count)
-            }
+            },
+            icon='graduation-cap'
         )
     else:
         yield Link(
             _('Login'), request.link(
                 Auth.from_request_path(request), name='login'
-            ), attrs={'class': 'login'}
+            ), attrs={'class': 'login'},
+            icon='log-in'
         )
 
         if request.app.enable_user_registration:
             yield Link(
                 _('Register'), request.link(
                     Auth.from_request_path(request), name='register'
-                ), attrs={'class': 'register'})
+                ), attrs={'class': 'register'},
+                icon='user-plus'
+            )
 
 
 def get_global_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:

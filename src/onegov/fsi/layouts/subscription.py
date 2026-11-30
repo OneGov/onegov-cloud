@@ -61,7 +61,8 @@ class SubscriptionCollectionLayout(DefaultLayout):
                     attrs={
                         'class': 'print-icon',
                         'target': '_blank'
-                    }
+                    },
+                    icon='printer'
                 )
             )
         if not self.request.is_manager:
@@ -71,7 +72,8 @@ class SubscriptionCollectionLayout(DefaultLayout):
             Link(
                 _('Subscription'),
                 self.request.link(self.model, name='add'),
-                attrs={'class': 'add-icon'}
+                attrs={'class': 'add-icon'},
+                icon='plus'
             )
         ]
 
@@ -80,7 +82,8 @@ class SubscriptionCollectionLayout(DefaultLayout):
                 Link(
                     _('Placeholder'),
                     self.request.link(self.model, name='add-placeholder'),
-                    attrs={'class': 'add-icon'}
+                    attrs={'class': 'add-icon'},
+                    icon='plus'
                 )
             )
             if self.model.course_event_id:
@@ -89,7 +92,8 @@ class SubscriptionCollectionLayout(DefaultLayout):
                         Link(
                             _('Send Info Mail'),
                             self.preview_info_mail_url,
-                            attrs={'class': 'email-link'}
+                            attrs={'class': 'email-link'},
+                            icon='mail'
                         )
                     )
 

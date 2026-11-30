@@ -65,7 +65,8 @@ class CourseEventCollectionLayout(DefaultLayout):
                             url=self.request.class_link(
                                 CourseEventCollection, name='add'
                             ),
-                            attrs={'class': 'add-icon'}
+                            attrs={'class': 'add-icon'},
+                            icon='plus'
                         )
                     ]
                 )
@@ -161,7 +162,8 @@ class CourseEventLayout(DefaultLayout):
                         course_event_id=self.model.id),
                     name='add'
                 ),
-                attrs={'class': 'add-icon'}
+                attrs={'class': 'add-icon'},
+                icon='plus'
             )
         ]
 
@@ -174,7 +176,8 @@ class CourseEventLayout(DefaultLayout):
         attendee_link = Link(
             _('Attendees'),
             self.request.link(self.reservation_collection),
-            attrs={'class': 'subscriptions'}
+            attrs={'class': 'subscriptions'},
+            icon='graduation-cap'
         )
         if self.request.is_editor:
             return [
@@ -193,7 +196,8 @@ class CourseEventLayout(DefaultLayout):
                         external_only=True),
                     name='add'
                 ),
-                attrs={'class': 'add-external'}
+                attrs={'class': 'add-external'},
+                icon='user-plus'
             ),
             Link(
                 _('Placeholder'),
@@ -201,7 +205,8 @@ class CourseEventLayout(DefaultLayout):
                     self.reservation_collection,
                     name='add-placeholder'
                 ),
-                attrs={'class': 'add-placeholder'}
+                attrs={'class': 'add-placeholder'},
+                icon='user-round-plus'
             )
         ])
 
@@ -214,12 +219,14 @@ class CourseEventLayout(DefaultLayout):
             Link(
                 _('Edit'),
                 self.request.link(self.model, name='edit'),
-                attrs={'class': 'edit-link'}
+                attrs={'class': 'edit-link'},
+                icon='pencil'
             ),
             Link(
                 _('Duplicate'),
                 self.request.link(self.model, name='duplicate'),
-                attrs={'class': 'duplicate-link'}
+                attrs={'class': 'duplicate-link'},
+                icon='copy'
             ),
             Link(
                 _('Delete'),
@@ -227,6 +234,7 @@ class CourseEventLayout(DefaultLayout):
                     self.request.link(self.model)
                 ),
                 attrs={'class': 'delete-link'},
+                icon='trash-2',
                 traits=(
                     Confirm(
                         _('Do you really want to delete this course event ?'),
@@ -246,7 +254,8 @@ class CourseEventLayout(DefaultLayout):
                 Link(
                     _('Email Templates'),
                     self.request.link(self.template_collection),
-                    attrs={'class': 'email-link'}
+                    attrs={'class': 'email-link'},
+                    icon='mail'
                 ),
             )),
             Link(
@@ -255,6 +264,7 @@ class CourseEventLayout(DefaultLayout):
                     self.request.link(self.model, name='cancel')
                 ),
                 attrs={'class': 'cancel-icon'},
+                icon='ban',
                 traits=(
                     Confirm(
                         _('Do you really want to cancel this course event ?'),
@@ -333,7 +343,8 @@ class AddCourseEventLayout(CourseEventCollectionLayout):
                 url=self.request.class_link(
                     CourseEventCollection, name='add'
                 ),
-                attrs={'class': 'add-icon'}
+                attrs={'class': 'add-icon'},
+                icon='plus'
             ),
         ]
 
@@ -352,4 +363,6 @@ class DuplicateCourseEventLayout(CourseEventLayout):
 
     @cached_property
     def editbar_links(self) -> list[Link | LinkGroup]:
-        return [Link(_('Duplicate'), attrs={'class': 'copy-link'})]
+        return [
+            Link(_('Duplicate'), attrs={'class': 'copy-link'}, icon='copy')
+        ]

@@ -29,7 +29,8 @@ class CourseAttendeeCollectionLayout(DefaultLayout):
                 _('Add External Attendee'),
                 url=self.request.class_link(
                     CourseAttendeeCollection, name='add-external'),
-                attrs={'class': 'add-external'}
+                attrs={'class': 'add-external'},
+                icon='user-plus'
             ),
         ]
 
@@ -133,7 +134,8 @@ class CourseAttendeeLayout(DefaultLayout):
                         self.request.session, attendee_id=self.model.id,
                         auth_attendee=self.request.attendee),
                         name='add'),
-                    attrs={'class': 'add-icon'}
+                    attrs={'class': 'add-icon'},
+                    icon='plus'
                 )
             ]
         if self.request.is_admin:
@@ -141,14 +143,16 @@ class CourseAttendeeLayout(DefaultLayout):
                 Link(
                     _('Edit Profile'),
                     self.request.link(self.model, name='edit'),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 )
             )
             links.append(
                 Link(
                     _('Add External Attendee'),
                     self.request.link(self.collection, name='add-external'),
-                    attrs={'class': 'add-external'}
+                    attrs={'class': 'add-external'},
+                    icon='user-plus'
                 )
             )
             if self.model.is_external:
@@ -159,6 +163,7 @@ class CourseAttendeeLayout(DefaultLayout):
                             self.request.link(self.model)
                         ),
                         attrs={'class': 'delete-link'},
+                        icon='trash-2',
                         traits=(
                             Confirm(
                                 _('Do you really want to delete '

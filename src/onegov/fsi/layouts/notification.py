@@ -181,7 +181,8 @@ class NotificationTemplateLayout(DefaultLayout):
                 Link(
                     _('Add or edit additional Information'),
                     self.request.link(self.model, name='edit'),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 )
             )
         if view_name != 'send' and self.model.type == 'info':
@@ -190,6 +191,7 @@ class NotificationTemplateLayout(DefaultLayout):
                     _('Mailing'),
                     self.request.link(self.model, name='send'),
                     attrs={'class': 'email-link'},
+                    icon='mail',
                 )
             )
 

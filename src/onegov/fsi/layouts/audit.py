@@ -38,7 +38,8 @@ class AuditLayout(DefaultLayout):
             Link(
                 text=_('PDF'),
                 url=self.request.link(self.model, name='pdf'),
-                attrs={'class': 'print-icon', 'target': '_blank'}
+                attrs={'class': 'print-icon', 'target': '_blank'},
+                icon='printer'
             ),
         ]
 

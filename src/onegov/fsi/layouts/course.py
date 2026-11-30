@@ -87,7 +87,8 @@ class CourseCollectionLayout(DefaultLayout):
                     url=self.request.class_link(
                         CourseCollection, name='add'
                     ),
-                    attrs={'class': 'add-icon'}
+                    attrs={'class': 'add-icon'},
+                    icon='plus'
                 )
             )
 
@@ -151,7 +152,8 @@ class CourseLayout(CourseCollectionLayout):
             Link(
                 _('Audit'),
                 self.request.link(self.audit_collection),
-                attrs={'class': 'audit-icon'}
+                attrs={'class': 'audit-icon'},
+                icon='list-checks'
             )
         ]
 
@@ -167,14 +169,16 @@ class CourseLayout(CourseCollectionLayout):
                             _('Event'),
                             self.request.link(self.event_collection,
                                               name='add'),
-                            attrs={'class': 'new-event'}
+                            attrs={'class': 'new-event'},
+                            icon='calendar-plus'
                         ),
                     )
                 ),
                 Link(
                     _('Edit'),
                     self.request.link(self.model, name='edit'),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 ),
                 Link(
                     _('Delete'),
@@ -182,6 +186,7 @@ class CourseLayout(CourseCollectionLayout):
                         self.request.link(self.model)
                     ),
                     attrs={'class': 'delete-link'},
+                    icon='trash-2',
                     traits=(
                         Confirm(
                             _(
