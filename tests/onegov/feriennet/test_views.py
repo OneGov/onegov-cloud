@@ -4060,6 +4060,35 @@ def test_admin_user_no_delete_button(
     assert page.pyquery('a.delete-link').length == 0
 
 
+def test_delete_user_revokes_sessions(client: Client) -> None:
+    editor = client.spawn()
+    editor.login_editor()
+    images = editor.get('/images')
+
+    admin = client.spawn()
+    admin.login_admin()
+    editor_id = (
+        client.app.session()
+        .query(User.id)
+        .filter_by(username='editor@example.org')
+        .scalar()
+    )
+    transaction.abort()
+
+    page = admin.get(f'/benutzer/{editor_id}')
+    admin.delete(page.pyquery('a.delete-link').attr('ic-delete-from'))
+    assert (
+        client.app.session().query(User).filter_by(id=editor_id).first()
+        is None
+    )
+    transaction.abort()
+
+    images.form['file'] = [Upload('Test.jpg', utils.create_image().read())]
+    assert images.form.submit(expect_errors=True).status_code == 403
+    assert FileCollection(client.app.session()).query().count() == 0
+    assert editor.get('/images', expect_errors=True).status_code == 403
+
+
 def test_add_manual_booking(client: Client, scenario: Scenario) -> None:
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Fishing", state='accepted')

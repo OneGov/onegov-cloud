@@ -92,10 +92,12 @@ def delete(username: str) -> Callable[[CoreRequest, Framework], None]:
 
     def delete_user(request: CoreRequest, app: Framework) -> None:
         users = UserCollection(app.session())
+        user = users.by_username(username)
 
-        if not users.exists(username):
+        if user is None:
             abort('{} does not exist'.format(username))
 
+        user.logout_all_sessions(request.app)
         users.delete(username)
         click.secho('{} was deleted'.format(username), fg='green')
 
