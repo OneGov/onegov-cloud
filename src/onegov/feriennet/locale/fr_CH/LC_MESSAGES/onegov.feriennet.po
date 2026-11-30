@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-11-18 14:47+0100\n"
+"POT-Creation-Date: 2026-11-30 19:56+0100\n"
 "PO-Revision-Date: 2021-11-11 09:07+0100\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: French\n"
@@ -1648,6 +1648,9 @@ msgstr "Lien vers les activités."
 
 msgid "Link to the homepage."
 msgstr "Lien vers la page d'accueil."
+
+msgid "Could not add item. It is not available."
+msgstr "Cet élément ne peut pas être ajouté. Il n'est pas disponible."
 
 msgid "This item is already in your list."
 msgstr "Cet élément est déjà dans votre liste."
