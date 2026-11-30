@@ -21,8 +21,9 @@ from textwrap import dedent
 from webtest import Upload
 
 
-from typing import Any, TYPE_CHECKING
+from typing import Any, cast, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.core.upgrade import UpgradeContext
     from tests.shared.client import ExtendedResponse
     from .conftest import Client
 
@@ -792,9 +793,7 @@ def test_migrate_legacy_ticket_message_file(client: Client) -> None:
     ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
     ticket_url = ticket_page.request.path
 
-    # simulate a pre-migration chat message that stored its attachment in
-    # the legacy one-to-one `file` association (what production data looks
-    # like before this migration runs)
+    # a pre-migration message with its attachment in the legacy association
     session = client.app.session()
     ticket = TicketCollection(session).query().one()
     message = TicketChatMessage.bound_messages(session).add(
@@ -808,8 +807,7 @@ def test_migrate_legacy_ticket_message_file(client: Client) -> None:
             'origin': 'internal',
         },
     )
-    # link the attachment through the legacy one-to-one table, which the
-    # current ORM no longer maps (so it has to be populated with raw SQL)
+    # the ORM no longer maps the legacy table, so populate it with raw SQL
     legacy_file = MessageFile(name='legacy-doc.png', reference=create_image())
     session.add(legacy_file)
     session.flush()
@@ -827,25 +825,22 @@ def test_migrate_legacy_ticket_message_file(client: Client) -> None:
     """), {'messages_id': message.id, 'file_id': legacy_file.id})
     transaction.commit()
 
-    # before the migration the attachment is invisible in the timeline,
-    # because the timeline only renders the new `files` association
+    # before the migration the attachment is invisible in the timeline
     page = client.get(ticket_url)
     assert 'Legacy attachment message' in page
     assert 'legacy-doc.png' not in page
 
-    # run the migration (fresh session, as the renders above closed
-    # the previous transaction)
+    # run the migration (fresh session, the renders above closed the previous)
     from zope.sqlalchemy import mark_changed
     session = client.app.session()
-    adopt_message_file_association_as_files(Bunch(
+    adopt_message_file_association_as_files(cast('UpgradeContext', Bunch(
         has_table=lambda table: session.execute(
             text('SELECT to_regclass(:table)'), {'table': table}
         ).scalar() is not None,
         operations=Bunch(execute=session.execute),
         session=session,
-    ))
-    # the raw DDL bypasses the ORM, so tell the transaction manager that
-    # the session changed, otherwise the commit is a no-op
+    )))
+    # raw DDL bypasses the ORM, so flag the session as changed
     mark_changed(session)
     transaction.commit()
 

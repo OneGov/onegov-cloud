@@ -63,7 +63,7 @@ from wtforms.validators import ValidationError
 from wtforms.widgets import CheckboxInput, ColorInput, TextInput
 
 
-from typing import Any, IO, Literal, TYPE_CHECKING
+from typing import Any, cast, IO, Literal, TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
     from collections.abc import Collection
@@ -731,7 +731,7 @@ class UploadMultipleFilesWithORMSupport(UploadMultipleField):
     def create(self) -> list[File]:
         output: list[File] = []
         for field in self.entries:
-            file = field.create()
+            file = cast('UploadFileWithORMSupport', field).create()
             if file is not None and file not in output:
                 output.append(file)
         return output
