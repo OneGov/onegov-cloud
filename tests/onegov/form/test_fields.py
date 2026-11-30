@@ -44,6 +44,15 @@ class DummyPostData(dict[str, Any]):
         return v
 
 
+class StubTranslations:
+    # marks translated strings so tests can assert gettext was applied
+    def gettext(self, string: str) -> str:
+        return f'[de] {string}'
+
+    def ngettext(self, singular: str, plural: str, n: int) -> str:
+        return singular if n == 1 else plural
+
+
 def create_file(
     mimetype: str,
     filename: str,
@@ -283,6 +292,9 @@ def test_upload_multiple_field() -> None:
     assert field.data[0]['mimetype'] == 'text/plain'
     for subfield in field:
         assert subfield.mimetypes == {'application/json'}
+    # the widget renders its errors itself, so it must localize them
+    field._translations = StubTranslations()  # type: ignore[attr-defined]
+    assert '[de] Files of this type are not supported.' in field()
 
     # Test rendering and initial submit
     form, field = create_field()

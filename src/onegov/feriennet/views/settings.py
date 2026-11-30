@@ -14,6 +14,7 @@ from onegov.form.validators import Stdnum
 from onegov.org.forms.fields import HtmlField
 from onegov.org.models import Organisation
 from onegov.org.views.settings import handle_generic_settings
+from qrbill.bill import Address
 from stdnum import iban
 from wtforms.fields import BooleanField
 from wtforms.fields import RadioField
@@ -101,6 +102,17 @@ class FeriennetSettingsForm(Form):
         description=_('The text will be shown below the '
                 'confirmation text for an activity in the mail'),
         render_kw={'rows': 10}
+    )
+
+    carpooling_enabled = BooleanField(
+        label=_('Enable parents to connect with one another'),
+        description=_(
+            'Parents can share their contact information (email, phone '
+            'number and municipality) with other parents in the same '
+            'occurrence.'
+        ),
+        fieldset=_('Privacy'),
+        default=False
     )
 
     public_organiser_data = MultiCheckboxField(
@@ -270,11 +282,19 @@ class FeriennetSettingsForm(Form):
                 ))
                 return False
 
-            if not beneficiary_to_creditor(self.bank_beneficiary.data):
+            # reject unparseable/invalid beneficiary here (ONEGOV-CLOUD-615)
+            creditor = beneficiary_to_creditor(self.bank_beneficiary.data)
+            if creditor:
+                try:
+                    Address.create(**creditor)
+                except ValueError:
+                    creditor = None
+            if not creditor:
                 assert isinstance(self.bank_beneficiary.errors, list)
                 self.bank_beneficiary.errors.append(_(
-                    'QR-Bills require the beneficiary to be in the form: '
-                    'name, street number, code city'
+                    'The beneficiary must have the form "name, street, code '
+                    'city", for example: Ferienpass Musterlingen, '
+                    'Bahnhofstr. 2, 1234 Beispiel'
                 ))
                 return False
         return None
@@ -287,6 +307,7 @@ class FeriennetSettingsForm(Form):
             ('require_swisspass', False),
             ('cancellation_conditions', ''),
             ('require_full_age_for_registration', False),
+            ('carpooling_enabled', False),
             ('public_organiser_data', self.request.app.public_organiser_data),
             ('bank_account', ''),
             ('bank_beneficiary', ''),
@@ -328,6 +349,7 @@ class FeriennetSettingsForm(Form):
             'require_swisspass',
             'cancellation_conditions',
             'require_full_age_for_registration',
+            'carpooling_enabled',
             'public_organiser_data',
             'bank_account',
             'bank_beneficiary',

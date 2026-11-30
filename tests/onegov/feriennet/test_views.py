@@ -1224,6 +1224,21 @@ def test_booking_contact_view(client: Client, scenario: Scenario) -> None:
     c2 = client.spawn()
     c2.login('m2@example.org', 'hunter2')
 
+    # Contact sharing is disabled by default
+    assert 'carpooling_enabled' not in client.app.org.meta
+    c1_bookings = c1.get('/my-bookings')
+    assert not c1_bookings.pyquery('.attendees-toggle, .attendees-table')
+    assert 'doc@example.org' not in c1_bookings
+    assert 'zak@example.org' not in c1_bookings
+
+    client.login_admin()
+    settings = client.get('/feriennet-settings')
+    assert not settings.form['carpooling_enabled'].checked
+    settings.form['carpooling_enabled'] = True
+    settings.form.submit()
+    assert client.get('/feriennet-settings').form[
+        'carpooling_enabled'].checked
+
     # Tom can see the contact data of Doc and Zak
     c1_bookings = c1.get('/').click('Buchungen')
     assert "doc@example.org" in c1_bookings
@@ -1238,6 +1253,39 @@ def test_booking_contact_view(client: Client, scenario: Scenario) -> None:
     assert "zak@example.org" in c2_bookings
     assert 'href="tel:+41 000000013"' in c2_bookings
     assert "tom@example.org" not in c2_bookings
+    assert 'href="tel:+41 000000011"' not in c2_bookings
+
+    # Disabling sharing hides the contact data again
+    settings = client.get('/feriennet-settings')
+    settings.form['carpooling_enabled'] = False
+    settings.form.submit()
+    assert not client.get('/feriennet-settings').form[
+        'carpooling_enabled'].checked
+
+    # Opted-in contacts must disappear from the HTML, not just be hidden.
+    c1_bookings = c1.get('/my-bookings')
+    assert not c1_bookings.pyquery('.attendees-toggle, .attendees-table')
+    for contact in (
+        'doc@example.org', 'zak@example.org',
+        '+41 000000012', '+41 000000013', 'Mike', 'Luca'
+    ):
+        assert contact not in c1_bookings
+
+    c2_bookings = c2.get('/my-bookings')
+    assert not c2_bookings.pyquery('.attendees-toggle, .attendees-table')
+    assert 'zak@example.org' not in c2_bookings
+
+    # Re-enabling sharing still respects each parent's saved consent.
+    settings = client.get('/feriennet-settings')
+    settings.form['carpooling_enabled'] = True
+    settings.form.submit()
+    assert client.get('/feriennet-settings').form[
+        'carpooling_enabled'].checked
+
+    c2_bookings = c2.get('/my-bookings')
+    assert 'doc@example.org' in c2_bookings
+    assert 'zak@example.org' in c2_bookings
+    assert 'tom@example.org' not in c2_bookings
     assert 'href="tel:+41 000000011"' not in c2_bookings
 
 
@@ -1865,6 +1913,58 @@ def test_userprofile_login(client: Client) -> None:
     page = page.form.submit().follow()
 
     assert 'settings' in page.request.url
+
+
+@pytest.mark.parametrize('consent', [False, True])
+def test_userprofile_carpooling_disabled(
+    client: Client,
+    scenario: Scenario,
+    consent: bool
+) -> None:
+
+    user = scenario.add_user(
+        username='parent@example.org',
+        role='member',
+        show_contact_data_to_others=consent
+    )
+    scenario.session.flush()
+    user_id = user.id
+    scenario.commit()
+
+    client.login_admin()
+    settings = client.get('/feriennet-settings')
+    settings.form['carpooling_enabled'] = False
+    settings.form.submit()
+
+    parent = client.spawn()
+    parent.login('parent@example.org', 'hunter2')
+    profile = parent.get('/userprofile')
+    assert 'show_contact_data_to_others' not in profile.form.fields
+    profile.form['place'] = 'New Place'
+    profile.form.submit()
+
+    profile = parent.get('/userprofile')
+    assert profile.form['place'].value == 'New Place'
+
+    # A stale or forged submission cannot change the hidden consent field.
+    fields = profile.form.submit_fields()
+    fields.append(('show_contact_data_to_others', '' if consent else 'y'))
+    parent.post('/userprofile', params=fields)
+
+    # Admins can still load and edit the rest of the user's profile.
+    profile = client.get(f'/benutzer/{user_id}/edit')
+    assert 'show_contact_data_to_others' not in profile.form.fields
+    profile.form['organisation'] = 'Parent Organisation'
+    profile.form.submit()
+
+    settings = client.get('/feriennet-settings')
+    settings.form['carpooling_enabled'] = True
+    settings.form.submit()
+
+    profile = parent.get('/userprofile')
+    assert profile.form['show_contact_data_to_others'].checked is consent
+    assert profile.form['place'].value == 'New Place'
+    assert profile.form['organisation'].value == 'Parent Organisation'
 
 
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
@@ -2816,6 +2916,25 @@ def test_accept_tos(client: Client, scenario: Scenario) -> None:
     assert data[0]['Benutzer AGB akzeptiert']
     assert not data[1]['Benutzer AGB akzeptiert']
 
+    # the TOS need to be accepted again in a new period
+    scenario.refresh()
+    assert scenario.latest_period is not None
+    scenario.latest_period.active = False
+    scenario.add_period(title="Next", confirmed=True)
+    scenario.add_activity(title="Barfoo", state='accepted')
+    scenario.add_occasion(age=(0, 100))
+    scenario.commit()
+
+    page = client.get('/activity/barfoo').click("Anmelden")
+    assert "accept_tos" in page.form.fields
+
+    page.form['accept_tos'] = True
+    page = page.form.submit().follow()
+    assert "erfolgreich" in page
+
+    page = client.get('/activity/barfoo').click("Anmelden")
+    assert "accept_tos" not in page.form.fields
+
 
 def test_donations(client: Client, scenario: Scenario) -> None:
     scenario.add_period(title="2019", confirmed=True, finalized=False)
@@ -3208,6 +3327,30 @@ def test_view_qrbill(client: Client, scenario: Scenario) -> None:
 
     page = client.get('/my-bills?username=admin@example.org')
     assert '<img class="qr-bill" src="data:image/svg+xml;base64,' in page
+
+
+def test_qrbill_settings_reject_invalid_beneficiary(client: Client) -> None:
+    # ONEGOV-CLOUD-615: a beneficiary whose parsed pcode exceeds the QR-bill
+    # 16 char limit must be rejected on save, not accepted and crash later
+    client.login_admin()
+
+    page = client.get('/feriennet-settings')
+    page.form['bank_qr_bill'] = True
+    page.form['bank_account'] = 'CH5604835012345678009'
+    page.form['bank_beneficiary'] = (
+        'Ferienpass, Öffentliche Sicherheit, Einwohnergemeinde 3550 Langnau'
+    )
+    # parsing puts "Einwohnergemeinde" (17 chars) into pcode -> rejected
+    page = page.form.submit()
+    assert page.status_code == 200
+    assert 'die Form "Name, Strasse, Postleitzahl Ort" haben' in page
+
+    # moving the comma yields a valid "name, street, code city" -> saved
+    page.form['bank_beneficiary'] = (
+        'Ferienpass, Öffentliche Sicherheit Einwohnergemeinde, 3550 Langnau'
+    )
+    saved = page.form.submit()
+    assert 'die Form "Name, Strasse, Postleitzahl Ort" haben' not in saved
 
 
 @freeze_time("2022-05-01 18:00")
