@@ -8,6 +8,7 @@ from onegov.pas.importer.json_import import (
     PeopleImporter,
     OrganizationImporter,
 )
+from onegov.pas.importer.orchestrator import KubImporter
 from onegov.pas.models import (
     PASCommission,
     PASCommissionMembership,
@@ -695,3 +696,55 @@ def sample_memberships() -> list[dict[str, Any]]:
             'end': None,
         },
     ]
+
+
+def test_kub_importer_maps_phone_numbers() -> None:
+    parliamentarian = PASParliamentarian(
+        first_name='Anna',
+        last_name='Muster',
+        phone_business='041 000 00 00',
+    )
+    phone_numbers: list[dict[str, Any]] = [
+        {
+            'phoneNumber': '041 728 26 78',
+            'phoneCategoryText': 'Geschäftliche Nummer (Zentrale)',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '031 504 78 18',
+            'phoneCategoryText': 'Geschäftliche Nummer (Durchwahl)',
+            'isDefault': True,
+        },
+        {
+            'phoneNumber': '041 728 33 11',
+            'phoneCategoryText': 'Private Telefonnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '079 123 45 67',
+            'phoneCategoryText': 'Private Mobilnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '+41 61 400 20 33',
+            'phoneCategoryText': None,
+            'isDefault': False,
+        },
+    ]
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        updated = importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        )
+
+    assert sorted(updated) == [
+        'phone_business', 'phone_mobile', 'phone_private'
+    ]
+    assert parliamentarian.phone_business == '031 504 78 18'
+    assert parliamentarian.phone_private == '041 728 33 11'
+    assert parliamentarian.phone_mobile == '079 123 45 67'
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        assert importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        ) == []

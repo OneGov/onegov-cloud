@@ -37,6 +37,7 @@ class UpdateResult:
     title: str
     custom_values: dict[str, str]
     addresses: list[dict[str, Any]]
+    phone_numbers: list[dict[str, Any]]
     sex: int | None
     error: str | None = None
 
@@ -64,6 +65,7 @@ def _fetch_custom_data_worker(
             person_data = response.json()
             custom_values = person_data.get('customValues', {})
             addresses = person_data.get('addresses', [])
+            phone_numbers = person_data.get('phoneNumbers', [])
             sex = person_data.get('sex')
 
             result_queue.put(UpdateResult(
@@ -71,6 +73,7 @@ def _fetch_custom_data_worker(
                 title=parliamentarian.title,
                 custom_values=custom_values,
                 addresses=addresses,
+                phone_numbers=phone_numbers,
                 sex=sex
             ))
         except niquests.exceptions.HTTPError as e:
@@ -81,6 +84,7 @@ def _fetch_custom_data_worker(
                         title=parliamentarian.title,
                         custom_values={},
                         addresses=[],
+                        phone_numbers=[],
                         sex=None,
                         error='404: Person not found in API',
                     )
@@ -92,6 +96,7 @@ def _fetch_custom_data_worker(
                         title=parliamentarian.title,
                         custom_values={},
                         addresses=[],
+                        phone_numbers=[],
                         sex=None,
                         error=str(e),
                     )
@@ -103,6 +108,7 @@ def _fetch_custom_data_worker(
                     title=parliamentarian.title,
                     custom_values={},
                     addresses=[],
+                    phone_numbers=[],
                     sex=None,
                     error=str(e),
                 )
@@ -246,6 +252,45 @@ class KubImporter:
                 parliamentarian.shipping_address_city = city
                 updated_fields.append('shipping_address_city')
 
+        return updated_fields
+
+    def _update_phone_fields(
+        self,
+        parliamentarian: Any,
+        phone_numbers: list[dict[str, Any]]
+    ) -> list[str]:
+        """
+        Maps KUB phone numbers onto the private / mobile / business fields
+        by their category text, e.g. 'Private Telefonnummer' or
+        'Geschäftliche Nummer (Durchwahl)'. Within the same field the
+        default number wins.
+
+        Returns list of updated field names.
+        """
+        by_field: dict[str, str] = {}
+        ordered = sorted(
+            phone_numbers, key=lambda p: not p.get('isDefault', False)
+        )
+        for phone in ordered:
+            number = (phone.get('phoneNumber') or '').strip()
+            category = (phone.get('phoneCategoryText') or '').lower()
+            if not number:
+                continue
+            if 'mobil' in category:
+                field = 'phone_mobile'
+            elif 'privat' in category:
+                field = 'phone_private'
+            elif 'geschäft' in category:
+                field = 'phone_business'
+            else:
+                continue
+            by_field.setdefault(field, number)
+
+        updated_fields: list[str] = []
+        for field, number in by_field.items():
+            if getattr(parliamentarian, field, None) != number:
+                setattr(parliamentarian, field, number)
+                updated_fields.append(field)
         return updated_fields
 
     def _update_gender_field(
@@ -464,6 +509,11 @@ class KubImporter:
                                 parliamentarian, result.addresses
                             )
                             updated_fields.extend(address_updated)
+
+                        if result.phone_numbers:
+                            updated_fields.extend(self._update_phone_fields(
+                                parliamentarian, result.phone_numbers
+                            ))
 
                         # Process gender from sex field
                         if result.sex is not None:
