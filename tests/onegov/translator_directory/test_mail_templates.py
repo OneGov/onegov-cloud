@@ -100,6 +100,28 @@ def test_helper_methods() -> None:
     assert gendered_greeting(translator) == 'Sehr geehrte*r Herr/Frau'
 
 
+def test_fill_docx_escapes_xml_in_values() -> None:
+    payload = (
+        '</w:t></w:r><w:r><w:fldSimple w:instr="INCLUDEPICTURE '
+        'http://evil.example/x.png \\d"/></w:r><w:r><w:t>'
+    )
+    translator = Translator(**{**translator_data, 'address': payload})
+    template_name = module_path(
+        'tests.onegov.translator_directory', 'fixtures/Vorlage.docx'
+    )
+
+    with open(template_name, 'rb') as f:
+        __, filled_template = fill_docx_with_variables(
+            BytesIO(f.read()),
+            translator,
+            request=Bunch(locale='en'),  # type: ignore[arg-type]
+        )
+
+    doc = docx.Document(BytesIO(filled_template))
+    assert not doc.element.body.xpath('.//w:fldSimple')
+    assert any(payload in block.text for block in iter_block_items(doc))
+
+
 def test_signature_image_parse_from_filename() -> None:
     signature = module_path(
         'tests.onegov.translator_directory',
