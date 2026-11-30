@@ -129,13 +129,7 @@ def test_tickets(client: Client) -> None:
         'files', [Upload('not-a-pdf.txt', b'Invalid', 'text/plain')], -1
     )
     invalid = status.form.submit()
-    # FIXME: the mimetype error on a dynamically added multiple-upload
-    # subfield is not localized yet (renders the English msgid), so we
-    # tolerate either language here (see UploadMultipleField in form.fields)
-    assert (
-        'Dateien dieses Typs werden nicht unterstützt.' in invalid
-        or 'Files of this type are not supported.' in invalid
-    )
+    assert "Dateien dieses Typs werden nicht unterstützt." in invalid
     assert len(os.listdir(client.app.maildir)) == 1
 
     status = anon.get(ticket_status)
