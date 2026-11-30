@@ -162,6 +162,18 @@ def test_tickets(client: Client) -> None:
     assert attachment['Name'] == 'customer.pdf'
     assert base64.b64decode(attachment['Content']) == pdf_content
 
+    # multiple PDFs on a single chat message
+    status.form['text'] = 'Two documents'
+    status.form.set('files', [
+        Upload('first.pdf', pdf_content, 'application/pdf'),
+        Upload('second.pdf', pdf_content, 'application/pdf'),
+    ], -1)
+    status = status.form.submit().follow()
+
+    message_html = get_data_feed_messages(status)[-1]['html']
+    assert 'first.pdf' in message_html
+    assert 'second.pdf' in message_html
+
     ticket_url = ticket_page.request.path
     ticket_page = client.get(ticket_url)
     assert 'customer.pdf' in get_data_feed_messages(ticket_page)[2]['html']
@@ -172,9 +184,9 @@ def test_tickets(client: Client) -> None:
     assert page.pyquery('.pending-tickets').attr('data-count') == '0'
     assert page.pyquery('.closed-tickets').attr('data-count') == '1'
 
-    assert len(os.listdir(client.app.maildir)) == 3
+    assert len(os.listdir(client.app.maildir)) == 4
 
-    message = client.get_email(2)['TextBody']
+    message = client.get_email(3)['TextBody']
 
     assert "Ihre Anfrage wurde abgeschlossen" in message
     assert '/status' in message
@@ -194,12 +206,13 @@ def test_tickets(client: Client) -> None:
     ticket_page = ticket_page.click('Ticket wieder öffnen').follow()
     # ticket timeline
     timeline_messages = get_data_feed_messages(ticket_page)
-    assert len(timeline_messages) == 5
+    assert len(timeline_messages) == 6
     assert 'Ticket eröffnet.' in timeline_messages[0]['html']
     assert 'Ticket angenommen.' in timeline_messages[1]['html']
     assert 'Testmessage' in timeline_messages[2]['html']
-    assert 'Ticket geschlossen.' in timeline_messages[3]['html']
-    assert 'Ticket wieder geöffnet.' in timeline_messages[4]['html']
+    assert 'Two documents' in timeline_messages[3]['html']
+    assert 'Ticket geschlossen.' in timeline_messages[4]['html']
+    assert 'Ticket wieder geöffnet.' in timeline_messages[5]['html']
 
     tickets_page = client.get('/tickets/ALL/pending')
     assert len(tickets_page.pyquery('tr.ticket')) == 1
@@ -209,7 +222,7 @@ def test_tickets(client: Client) -> None:
     assert page.pyquery('.pending-tickets').attr('data-count') == '1'
     assert page.pyquery('.closed-tickets').attr('data-count') == '0'
 
-    message = client.get_email(3)['TextBody']
+    message = client.get_email(4)['TextBody']
 
     assert "Ihre Anfrage wurde wieder " in message
     assert '/status' in message
@@ -224,14 +237,14 @@ def test_tickets(client: Client) -> None:
     assert 'Ticket wieder öffnen' not in archived_ticket
     # ticket timeline
     timeline_messages = get_data_feed_messages(archived_ticket)
-    assert len(timeline_messages) == 7
-    assert 'Ticket archiviert.' in timeline_messages[6]['html']
+    assert len(timeline_messages) == 8
+    assert 'Ticket archiviert.' in timeline_messages[7]['html']
     archived_ticket = archived_ticket.click('Aus dem Archiv holen').follow()
     assert 'aus dem Archiv geholt' in archived_ticket
     # ticket timeline
     timeline_messages = get_data_feed_messages(archived_ticket)
-    assert len(timeline_messages) == 8
-    assert 'Ticket aus dem Archiv geholt.' in timeline_messages[7]['html']
+    assert len(timeline_messages) == 9
+    assert 'Ticket aus dem Archiv geholt.' in timeline_messages[8]['html']
     archived_ticket.click('Ticket archivieren').follow()
 
     # test security
