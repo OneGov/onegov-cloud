@@ -15,13 +15,14 @@ import transaction
 import warnings
 import yaml
 
-from collections import defaultdict
+from collections import defaultdict, Counter
 from functools import partial
 from itertools import chain
 from datetime import date, datetime, time, timedelta
+from fnmatch import fnmatch
 from io import BytesIO
 from libres.modules.errors import (InvalidEmailAddress, AlreadyReservedError,
-                                   TimerangeTooLong)
+                                   ReservationTooLong, TimerangeTooLong)
 from markupsafe import Markup
 from onegov.chat import MessageCollection
 from onegov.core.cli import command_group, pass_group_context, abort
@@ -82,7 +83,7 @@ from onegov.town6.upgrade import migrate_theme_options
 from onegov.user.models import TAN
 from onegov.user import UserCollection, User
 from openpyxl import load_workbook
-from operator import add as add_op
+from operator import add as add_op, attrgetter, itemgetter
 from pathlib import Path
 from sqlalchemy import func, and_, or_
 from sqlalchemy.dialects.postgresql import array
@@ -91,12 +92,13 @@ from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
 
-from typing import IO, Any, TypedDict, TYPE_CHECKING
+from typing import IO, Any, NotRequired, TypedDict, TYPE_CHECKING
 if TYPE_CHECKING:
     from bs4 import Tag
     from collections.abc import (
-        Callable, Collection, Iterator, Sequence)
+        Callable, Collection, Iterable, Iterator, Sequence)
     from depot.fields.upload import UploadedFile
+    from libres.db.models import Reservation
     from libres.db.scheduler import Scheduler
     from onegov.core.cli.core import GroupContext
     from onegov.core.csv import DefaultRow
@@ -111,6 +113,11 @@ if TYPE_CHECKING:
     from onegov.org.models.political_business import (
         PoliticalBusiness
     )
+
+    # A reservation in the database with its resource and its start and end
+    # in the timezone of the resource
+    type ReservationSlot = tuple[
+        Reservation, Resource, tuple[datetime, datetime]]
 
 cli = command_group()
 
@@ -1582,6 +1589,10 @@ class ImportedReservation(TypedDict):
     general: dict[str, Any]
     fields: dict[str, Any]
     dates: list[datetime]
+    # The number of rows of the export the reservation was read from
+    rows: NotRequired[int]
+    # The start and end of each of these rows (not split into days)
+    ranges: NotRequired[list[tuple[datetime, datetime]]]
 
 
 # resource name -> reservation id -> reservation
@@ -1608,6 +1619,9 @@ def reservation_import_options(
             '--error-log', default='import_reservations_errors.log',
             type=click.Path(dir_okay=False),
             help='Log file for warnings and errors.'),
+        click.option(
+            '--default-email', required=True,
+            help='E-mail address used for reservations without one.'),
     )):
         func = option(func)
     return func
@@ -1645,6 +1659,21 @@ def run_logged_reservation_import(
                 fg='cyan')
 
 
+RESERVATION_EXPORT_FIXED_COLUMNS = {0, 3, 6, 8, 22, 37}
+
+# Columns that differ between the rows of the same reservation (order
+# number, dates, times, weekday, number of dates and duration), so they
+# aren't compared when deciding whether to merge rows
+RESERVATION_EXPORT_PER_DATE_COLUMNS = {2, 6, 7, 8, 9, 10, 11, 12}
+
+# Imported reservations with these states are skipped
+IMPORT_SKIPPED_STATES = ('annulliert',)
+
+# Tickets of imported reservations with these states are accepted but not
+# closed
+IMPORT_OPEN_STATES = ('unbestätigt',)
+
+
 def split_reservation_into_days(
     start: datetime,
     end: datetime
@@ -1670,6 +1699,53 @@ def split_reservation_into_days(
     if day_start < end or not dates:
         dates.append(day_start)
         dates.append(end)
+    return dates
+
+
+def select_resources(
+    app: OrgApp,
+    patterns: Iterable[str]
+) -> list[Resource]:
+    """ Returns the resources whose name (as used in the URL) matches one of
+    the given patterns, which may contain wildcards (e.g. "lagerhaus-*").
+    Aborts if a pattern matches no resource. """
+    collection = ResourceCollection(app.libres_context)
+    resources = collection.query().order_by(Resource.title).all()
+    selected: list[Resource] = []
+    for pattern in patterns:
+        matches = [r for r in resources if fnmatch(r.name or '', pattern)]
+        if not matches:
+            abort(f'No resource matches {pattern}')
+        selected.extend(r for r in matches if r not in selected)
+    return [collection.bind(r) for r in selected]
+
+
+class MissingAllocationError(Exception):
+    """ There's no allocation to reserve the given dates on. """
+
+
+def overnight_stay_days(
+    ranges: Iterable[tuple[datetime, datetime]]
+) -> list[datetime]:
+    """ Turns overnight stays (e.g. 1.1. 15:00 - 3.1. 10:00) into whole days
+    from the first day up to the day before the last one (1.1. and 2.1.).
+    A stay starting and ending on the same day is booked on that day.
+
+    Returns a flat list of alternating start and end dates, each covering
+    exactly one whole day.
+    """
+    days: set[date] = set()
+    for start, end in ranges:
+        day = start.date()
+        last = max(end.date(), day + timedelta(days=1))
+        while day < last:
+            days.add(day)
+            day += timedelta(days=1)
+
+    dates = []
+    for day in sorted(days):
+        dates.append(datetime.combine(day, time(0, 0)))
+        dates.append(datetime.combine(day, time.max))
     return dates
 
 
@@ -1706,16 +1782,28 @@ def create_imported_reservations(
     app: OrgApp,
     log: ReservationImportLog,
     reservations: ImportedReservations,
-    skipped_states: Collection[str] = ('annulliert',),
-    open_states: Collection[str] = ('unbestätigt',),
+    skipped_states: Collection[str] = IMPORT_SKIPPED_STATES,
+    open_states: Collection[str] = IMPORT_OPEN_STATES,
+    unmapped_count: int = 0,
+    internal_layer: bool = True,
 ) -> None:
     """ Creates the reservations, their submissions and tickets.
+
+    A reservation is only imported if all its dates can be reserved,
+    otherwise all its dates are rolled back and it is logged as failed.
+
+    By default, the reservations are made on the internal (virtual) layer,
+    with a whole-day allocation created for each date as needed. With
+    ``internal_layer=False`` they are made on the regular allocations
+    (availability periods) instead, which need to exist for each date.
 
     :param reservations: The reservations keyed by the resource name used
         in the database (not the title).
     :param skipped_states: Reservations with these states are skipped.
     :param open_states: Tickets of reservations with these states are
         accepted but not closed.
+    :param unmapped_count: The number of reservations which couldn't be
+        mapped to a resource, they are counted as failed in the summary.
     """
 
     user = UserCollection(request.session).by_username('info@seantis.ch')
@@ -1729,28 +1817,38 @@ def create_imported_reservations(
     # Commit in batches, so a late failure doesn't lose everything
     commit_interval = 500
     imported_count = 0
+    failed_count = unmapped_count
+    skipped_count = 0
 
     for resource_name, resource_reservations in reservations.items():
         resource = resources.by_name(resource_name.lower())
         if not resource:
             log.problem(
-                f'Resource {resource_name} not found in the database'
+                f'Resource {resource_name} not found in the database, '
+                f'{len(resource_reservations)} reservation(s) NOT imported'
             )
+            failed_count += len(resource_reservations)
             continue
+
+        resource_imported = resource_failed = resource_skipped = 0
 
         # Creating reservations
         assert resource.form_class is not None
         resource_id = resource.id
         log.info(f'Importing reservations for {resource.title}')
-        # Reserve on the internal (virtual) layer, which ignores the
-        # regular allocations but still blocks against them
-        scheduler = resource.virtual_scheduler
+        # The internal (virtual) layer ignores the regular allocations but
+        # still blocks against them
+        scheduler = (
+            resource.virtual_scheduler if internal_layer
+            else resource.scheduler
+        )
 
         for id, reservation in resource_reservations.items():
             if reservation['state'] in skipped_states:
                 log.problem(
                     f'{id}: Reservation state is {reservation["state"]}, '
                     f'skipping {resource.title}', fg='yellow')
+                resource_skipped += 1
                 continue
 
             email = str(reservation['general'].get('email'))
@@ -1763,21 +1861,47 @@ def create_imported_reservations(
                 data={'accepted': True}
             )
 
+            # All dates of the reservation are rolled back if one fails,
+            # otherwise the reserved dates would remain without a ticket
+            reservation_savepoint = transaction.savepoint()
+
             # Conflicts
             found_conflict = False
+            failed_dates = 0
             token_uuid: UUID | None = None
             dates = reservation['dates']
             for start, end in zip(dates[::2], dates[1::2]):
                 savepoint = transaction.savepoint()
                 try:
-                    ensure_virtual_allocation(
-                        request.session, start.date(), scheduler,
-                        resource.timezone)
+                    if internal_layer:
+                        ensure_virtual_allocation(
+                            request.session, start.date(), scheduler,
+                            resource.timezone)
+                    elif not request.session.query(
+                        scheduler.allocations_in_range(start, end).exists()
+                    ).scalar():
+                        # libres would silently reserve nothing
+                        raise MissingAllocationError
                     token_uuid = reserve(dates=(start, end))
+                    continue
+                except MissingAllocationError:
+                    savepoint.rollback()
+                    found_conflict = True
+                    log.problem(
+                        f'{id}: No availability period (allocation) in '
+                        f'{resource.title} at {start} - {end}')
                 except InvalidEmailAddress:
                     savepoint.rollback()
+                    found_conflict = True
                     log.problem(f'{id}: {email} is an invalid e-mail '
                                 'address')
+                except ReservationTooLong:
+                    savepoint.rollback()
+                    found_conflict = True
+                    log.problem(
+                        f'{id}: Reservation longer than 24 hours (e.g. on '
+                        f'the day the clocks go back) in {resource.title} '
+                        f'at {start} - {end}')
                 except AlreadyReservedError:
                     savepoint.rollback()
                     found_conflict = True
@@ -1796,8 +1920,15 @@ def create_imported_reservations(
                     log.problem(
                         f'{id}: Error {e!r} reserving {resource.title} '
                         f'at {start} - {end}', fg='red')
+                failed_dates += 1
 
             if found_conflict or token_uuid is None:
+                reservation_savepoint.rollback()
+                log.problem(
+                    f'{id}: Reservation NOT imported for {resource.title} '
+                    f'({failed_dates} of {len(dates) // 2} date(s) failed, '
+                    f'all its dates were rolled back)', fg='red')
+                resource_failed += 1
                 continue
 
             # Filling the form
@@ -1865,6 +1996,7 @@ def create_imported_reservations(
                         f'for {resource.title} at {dates[0]} - '
                         f'{dates[-1]}')
             imported_count += 1
+            resource_imported += 1
 
             if imported_count % commit_interval == 0:
                 transaction.commit()
@@ -1883,11 +2015,22 @@ def create_imported_reservations(
                     break
                 resource = refetched
                 assert resource.form_class is not None
-                scheduler = resource.virtual_scheduler
+                scheduler = (
+                    resource.virtual_scheduler if internal_layer
+                    else resource.scheduler
+                )
 
         transaction.commit()
-        log.info(f'Committed reservations for {resource_name} '
-                 f'({imported_count} in total)')
+        failed_count += resource_failed
+        skipped_count += resource_skipped
+        log.info(f'Committed reservations for {resource_name}: '
+                 f'{resource_imported} imported, {resource_failed} failed, '
+                 f'{resource_skipped} skipped ({imported_count} imported '
+                 f'in total)')
+
+    log.info(f'Import finished: {imported_count} reservation(s) imported, '
+             f'{failed_count} failed, {skipped_count} skipped (state '
+             f'{", ".join(skipped_states)})')
 
 
 class ImportedBlocker(TypedDict):
@@ -1958,6 +2101,201 @@ def print_imported_reservations(reservations: ImportedReservations) -> None:
     click.secho(f'Reservations: {res_show}', fg='green')
 
 
+def normalize_export_detail(value: object) -> str:
+    text = re.sub(r'<br\s*/?>', ' ', str(value or ''), flags=re.IGNORECASE)
+    return ' '.join(text.split())
+
+
+def normalize_resource_name(value: object) -> str:
+    """ Removes leading and trailing whitespace and collapses multiple
+    whitespace characters, so resource names of the export and the mapping
+    match even if their spacing differs. """
+    return ' '.join(str(value).split())
+
+
+def mapped_resource_options(yaml_dict: dict[str, Any]) -> dict[str, Any]:
+    """ The resource_options section of the mapping yaml, keyed by the
+    (normalized) resource name of the export. """
+    return {
+        normalize_resource_name(name): entry
+        for name, entry
+        in (yaml_dict.get('resource_options') or {}).items()
+    }
+
+
+def parse_reservation_export(
+    reservation_file: IO[bytes],
+    option_file: IO[bytes] | None,
+    yaml_dict: dict[str, Any],
+    default_email: str,
+    test_run: bool = False,
+) -> tuple[ImportedReservations, set[str]]:
+    """ Reads the reservations of the export, keyed by the resource name of
+    the export and the shopping cart id (Warenkorb-Nr.).
+
+    Rows with the same shopping cart id are merged into one reservation if
+    all their imported columns match. Rows whose details differ become
+    separate reservations, keyed as "<id> (2)", "<id> (3)", ...
+
+    Returns the reservations and the options not found in the mapping.
+    """
+
+    shared_fields = sorted(
+        (i, key) for i, key in (yaml_dict.get('shared_fields') or {}).items()
+        if i not in RESERVATION_EXPORT_FIXED_COLUMNS
+    )
+    resource_options = mapped_resource_options(yaml_dict)
+    prefilled_fields = yaml_dict.get('prefilled_fields') or {}
+
+    # Rows of the same shopping cart (Warenkorb-Nr.) are only merged into
+    # one reservation if all imported columns match (e-mail, status and
+    # the shared fields of the mapping)
+    detail_columns = sorted(
+        {22, 37, *(i for i, _ in shared_fields)}
+        - RESERVATION_EXPORT_PER_DATE_COLUMNS)
+    row_length = max(
+        *RESERVATION_EXPORT_FIXED_COLUMNS, *detail_columns) + 1
+
+    # A reservation may span multiple (not necessarily consecutive) rows
+    # with the same shopping cart id
+    reservations: ImportedReservations = {}
+    # resource name -> (id, *details) -> reservation key
+    keys: dict[str, dict[tuple[str, ...], str]] = {}
+    # (resource name, order number) -> reservation key, for the options
+    order_keys: dict[tuple[str, str], str] = {}
+    book = load_workbook(reservation_file, read_only=True)
+    for row in iter_export_rows(book['Reservationsdaten']):
+        if not row or row[0] is None:
+            continue
+        if len(row) < row_length:
+            row = (*row, *(None,) * (row_length - len(row)))
+
+        resource_name = normalize_resource_name(row[0])
+        id = str(row[3])
+        resource_reservations = reservations.setdefault(resource_name, {})
+        resource_keys = keys.setdefault(resource_name, {})
+
+        group = (
+            id, *(normalize_export_detail(row[i]) for i in detail_columns))
+        key = resource_keys.get(group)
+        if key is None:
+            if (
+                test_run
+                and len(resource_reservations) >= RESERVATION_TEST_RUN_LIMIT
+            ):
+                continue
+            count = sum(1 for g in resource_keys if g[0] == id)
+            key = id if count == 0 else f'{id} ({count + 1})'
+            resource_keys[group] = key
+            resource_reservations[key] = {
+                'state': '',
+                'general': {},
+                'fields': {},
+                'dates': []
+            }
+
+        reservation = resource_reservations[key]
+        reservation['rows'] = reservation.get('rows', 0) + 1
+        if row[2] is not None:
+            order_keys[resource_name, str(row[2])] = key
+
+        fields = reservation['fields']
+        email = row[22] if row[22] is not None else default_email
+        reservation['general']['email'] = email
+        fields['kontaktangaben_e_mail'] = email
+        reservation['state'] = str(row[37])
+
+        for i, field in shared_fields:
+            if i >= len(row):
+                continue
+            value = str(row[i] or '')
+            current = fields.get(field)
+            if not current:
+                fields[field] = value
+            elif value not in current:
+                separator = ' ' if i in (17, 18) else ', '
+                fields[field] = f'{current}{separator}{value}'
+
+        for field, value in prefilled_fields.items():
+            if fields.get(field) is None:
+                fields[field] = value
+
+        # In a test run, also limit the dates of recurring reservations
+        if (
+            not test_run
+            or len(reservation['dates']) < 2 * RESERVATION_TEST_RUN_LIMIT
+        ):
+            reservation['dates'].extend(
+                split_reservation_into_days(row[6], row[8]))
+            reservation.setdefault('ranges', []).append((row[6], row[8]))
+    book.close()
+
+    options_not_found: set[str] = set()
+    if option_file is None:
+        return reservations, options_not_found
+
+    resource_name = order = id = ''
+    book = load_workbook(option_file, read_only=True)
+    for row in iter_export_rows(book['Reservationen']):
+        if len(row) <= 13:
+            continue
+        if row[0] is not None:
+            resource_name = normalize_resource_name(row[0])
+        if row[1] is not None:
+            order = str(row[1])
+        if row[2] is not None:
+            id = str(row[2])
+
+        # Match by order number, as one shopping cart may have been
+        # split into several reservations
+        key = order_keys.get((resource_name, order), id)
+        option_reservation = reservations.get(resource_name, {}).get(key)
+        if row[13] is None or option_reservation is None:
+            continue
+        option_name = str(row[13]).strip()
+
+        options = (
+            resource_options.get(resource_name) or {}
+        ).get('options') or {}
+        field = options.get(option_name)
+        if field is None:
+            options_not_found.add(f'{resource_name}: {option_name}')
+            continue
+
+        answer = row[14] if len(row) > 14 else None
+        if answer is None:
+            continue
+        if answer in ('Ja', 'Nein'):
+            answer = answer.lower()
+        if option_reservation['fields'].get(field) is None:
+            option_reservation['fields'][field] = answer
+    book.close()
+
+    return reservations, options_not_found
+
+
+def map_export_resources(
+    reservations: ImportedReservations,
+    yaml_dict: dict[str, Any]
+) -> tuple[ImportedReservations, list[str]]:
+    """ Maps the resource names of the export to the ones in the database.
+    Returns the mapped reservations and the export names without mapping.
+    """
+    resource_options = mapped_resource_options(yaml_dict)
+    mapped: ImportedReservations = {}
+    unmapped = []
+    for resource_name, resource_reservations in reservations.items():
+        real_resource_name = (
+            resource_options.get(resource_name) or {}
+        ).get('name')
+        if not real_resource_name:
+            unmapped.append(resource_name)
+            continue
+        mapped.setdefault(real_resource_name, {}).update(
+            resource_reservations)
+    return mapped, unmapped
+
+
 @cli.command(name='import-reservations', context_settings={'singular': True})
 @click.argument('reservation_file', type=click.File('rb'))
 @click.argument('option_file', type=click.File('rb'))
@@ -1971,6 +2309,7 @@ def import_reservations(
     test_run: bool,
     success_log: str,
     error_log: str,
+    default_email: str,
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """ Imports reservations from a Excel file (needs to be .xlsx).
     Creates no resources. Reservations are made as internal reservations,
@@ -1984,17 +2323,84 @@ def import_reservations(
     successful imports and one for warnings and errors.
     """
 
-    fixed_columns = {0, 3, 6, 8, 22, 37}
+    def import_reservations(request: OrgRequest, app: OrgApp) -> None:
+        run_logged_reservation_import(
+            success_log, error_log,
+            lambda log: run_import(request, app, log)
+        )
 
-    # Columns that differ between the rows of the same reservation (order
-    # number, dates, times, weekday, number of dates and duration), so they
-    # aren't compared when deciding whether to merge rows
-    per_date_columns = {2, 6, 7, 8, 9, 10, 11, 12}
+    def run_import(
+        request: OrgRequest,
+        app: OrgApp,
+        log: ReservationImportLog
+    ) -> None:
 
-    def normalize_detail(value: object) -> str:
-        text = re.sub(
-            r'<br\s*/?>', ' ', str(value or ''), flags=re.IGNORECASE)
-        return ' '.join(text.split())
+        yaml_dict = yaml.safe_load(mapping_yaml) or {}
+        reservations, options_not_found = parse_reservation_export(
+            reservation_file, option_file, yaml_dict, default_email,
+            test_run=test_run
+        )
+
+        for option in sorted(options_not_found):
+            log.problem(f'Option not found in the mapping file: {option}',
+                        fg='yellow')
+
+        if dry_run:
+            print_imported_reservations(reservations)
+            return
+
+        mapped, unmapped = map_export_resources(reservations, yaml_dict)
+        unmapped_count = 0
+        for resource_name in unmapped:
+            count = len(reservations[resource_name])
+            unmapped_count += count
+            log.problem(
+                f'Resource {resource_name} not found in the mapping file, '
+                f'{count} reservation(s) NOT imported')
+
+        create_imported_reservations(
+            request, app, log, mapped, unmapped_count=unmapped_count)
+
+    return import_reservations
+
+
+@cli.command(
+    name='import-overnight-reservations',
+    context_settings={'singular': True}
+)
+@click.argument('reservation_file', type=click.File('rb'))
+@click.argument('option_file', type=click.File('rb'))
+@click.argument('mapping_yaml', type=click.File('rb'))
+@click.option('--resource', 'resource_names', multiple=True, required=True,
+              help='Name of the resource (as used in its URL) to import the '
+                   'reservations of, wildcards like "lagerhaus-*" are '
+                   'supported. Can be passed multiple times.')
+@reservation_import_options
+def import_overnight_reservations(
+    reservation_file: IO[bytes],
+    option_file: IO[bytes],
+    mapping_yaml: IO[bytes],
+    resource_names: tuple[str, ...],
+    dry_run: bool,
+    test_run: bool,
+    success_log: str,
+    error_log: str,
+    default_email: str,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """ Imports the reservations of overnight stays (e.g. a camp house) of
+    the given resources from the same files as import-reservations.
+
+    A stay from 15:00 on the first day to 10:00 on the last day becomes a
+    whole-day reservation on each day from the first day up to the day
+    before the last one, the last day isn't reserved.
+
+    The reservations are made on the regular allocations, so the resource
+    needs whole-day availability periods covering all these days. A
+    reservation with a day without allocation fails and is rolled back.
+
+    Output is printed and additionally written to two log files, one for
+    successful imports and one for warnings and errors.
+    """
 
     def import_reservations(request: OrgRequest, app: OrgApp) -> None:
         run_logged_reservation_import(
@@ -2008,161 +2414,435 @@ def import_reservations(
         log: ReservationImportLog
     ) -> None:
 
-        yaml_dict = yaml.safe_load(mapping_yaml)
-        shared_fields = sorted(
-            (i, key) for i, key in yaml_dict.get('shared_fields', {}).items()
-            if i not in fixed_columns
+        yaml_dict = yaml.safe_load(mapping_yaml) or {}
+        reservations, options_not_found = parse_reservation_export(
+            reservation_file, option_file, yaml_dict, default_email,
+            test_run=test_run
         )
-        resource_options = {
-            str(name).strip(): entry
-            for name, entry
-            in (yaml_dict.get('resource_options') or {}).items()
-        }
-        prefilled_fields = yaml_dict.get('prefilled_fields', {})
+        mapped, _unmapped = map_export_resources(reservations, yaml_dict)
 
-        # Rows of the same shopping cart (Warenkorb-Nr.) are only merged into
-        # one reservation if all imported columns match (e-mail, status and
-        # the shared fields of the mapping)
-        detail_columns = sorted(
-            {22, 37, *(i for i, _ in shared_fields)} - per_date_columns)
-        row_length = max(*fixed_columns, *detail_columns) + 1
+        selected: ImportedReservations = {}
+        for pattern in resource_names:
+            matches = [name for name in mapped if fnmatch(name, pattern)]
+            if not matches:
+                abort(f'No reservations for {pattern} found, is it the name '
+                      f'of the resource and mapped in the mapping file?')
+            for name in matches:
+                selected[name] = mapped[name]
 
-        # A reservation may span multiple (not necessarily consecutive) rows
-        # with the same shopping cart id. Rows whose details differ become
-        # separate reservations, keyed as "<id> (2)", "<id> (3)", ...
-        reservations: ImportedReservations = {}
-        # resource name -> (id, *details) -> reservation key
-        keys: dict[str, dict[tuple[str, ...], str]] = {}
-        # (resource name, order number) -> reservation key, for the options
-        order_keys: dict[tuple[str, str], str] = {}
-        book = load_workbook(reservation_file, read_only=True)
-        for row in iter_export_rows(book['Reservationsdaten']):
-            if not row or row[0] is None:
-                continue
-            if len(row) < row_length:
-                row = (*row, *(None,) * (row_length - len(row)))
+        # Only report the missing options of the selected resources
+        export_names = [
+            export_name for export_name, entry
+            in mapped_resource_options(yaml_dict).items()
+            if (entry or {}).get('name') in selected
+        ]
+        for option in sorted(options_not_found):
+            if any(option.startswith(f'{n}: ') for n in export_names):
+                log.problem(
+                    f'Option not found in the mapping file: {option}',
+                    fg='yellow')
 
-            resource_name = str(row[0]).strip()
-            id = str(row[3])
-            resource_reservations = reservations.setdefault(resource_name, {})
-            resource_keys = keys.setdefault(resource_name, {})
-
-            group = (id, *(normalize_detail(row[i]) for i in detail_columns))
-            key = resource_keys.get(group)
-            if key is None:
-                if (
-                    test_run
-                    and len(resource_reservations)
-                    >= RESERVATION_TEST_RUN_LIMIT
-                ):
-                    continue
-                count = sum(1 for g in resource_keys if g[0] == id)
-                key = id if count == 0 else f'{id} ({count + 1})'
-                resource_keys[group] = key
-                resource_reservations[key] = {
-                    'state': '',
-                    'general': {},
-                    'fields': {},
-                    'dates': []
-                }
-
-            reservation = resource_reservations[key]
-            if row[2] is not None:
-                order_keys[resource_name, str(row[2])] = key
-
-            fields = reservation['fields']
-            email = row[22] if row[22] is not None else 'info@seantis.ch'
-            reservation['general']['email'] = email
-            fields['kontaktangaben_e_mail'] = email
-            reservation['state'] = str(row[37])
-
-            for i, key in shared_fields:
-                if i >= len(row):
-                    continue
-                value = str(row[i] or '')
-                current = fields.get(key)
-                if not current:
-                    fields[key] = value
-                elif value not in current:
-                    separator = ' ' if i in (17, 18) else ', '
-                    fields[key] = f'{current}{separator}{value}'
-
-            for key, value in prefilled_fields.items():
-                if fields.get(key) is None:
-                    fields[key] = value
-
-            # In a test run, also limit the dates of recurring reservations
-            if (
-                not test_run
-                or len(reservation['dates']) < 2 * RESERVATION_TEST_RUN_LIMIT
-            ):
-                reservation['dates'].extend(
-                    split_reservation_into_days(row[6], row[8]))
-        book.close()
-
-        options_not_found = set()
-        resource_name = order = id = ''
-        book = load_workbook(option_file, read_only=True)
-        for row in iter_export_rows(book['Reservationen']):
-            if len(row) <= 13:
-                continue
-            if row[0] is not None:
-                resource_name = str(row[0]).strip()
-            if row[1] is not None:
-                order = str(row[1])
-            if row[2] is not None:
-                id = str(row[2])
-
-            # Match by order number, as one shopping cart may have been
-            # split into several reservations
-            key = order_keys.get((resource_name, order), id)
-            option_reservation = reservations.get(resource_name, {}).get(key)
-            if row[13] is None or option_reservation is None:
-                continue
-            option_name = str(row[13]).strip()
-
-            options = (
-                resource_options.get(resource_name) or {}
-            ).get('options') or {}
-            key = options.get(option_name)
-            if key is None:
-                options_not_found.add(f'{resource_name}: {option_name}')
-                continue
-
-            answer = row[14] if len(row) > 14 else None
-            if answer is None:
-                continue
-            if answer in ('Ja', 'Nein'):
-                answer = answer.lower()
-            if option_reservation['fields'].get(key) is None:
-                option_reservation['fields'][key] = answer
-        book.close()
-
-        for option in options_not_found:
-            log.problem(f'Option not found in the mapping file: {option}',
-                        fg='yellow')
+        for resource_reservations in selected.values():
+            for reservation in resource_reservations.values():
+                reservation['dates'] = overnight_stay_days(
+                    reservation.get('ranges', []))
 
         if dry_run:
-            print_imported_reservations(reservations)
+            print_imported_reservations(selected)
             return
 
-        # Map the resource names of the export to the ones in the database
-        mapped: ImportedReservations = {}
-        for resource_name, resource_reservations in reservations.items():
-            real_resource_name = (
-                resource_options.get(resource_name) or {}
-            ).get('name')
-            if not real_resource_name:
-                log.problem(
-                    f'Resource {resource_name} not found in the mapping file'
-                )
-                continue
-            mapped.setdefault(real_resource_name, {}).update(
-                resource_reservations)
-
-        create_imported_reservations(request, app, log, mapped)
+        create_imported_reservations(
+            request, app, log, selected, internal_layer=False)
 
     return import_reservations
+
+
+@cli.command(
+    name='check-imported-reservations',
+    context_settings={'singular': True}
+)
+@click.argument('reservation_file', type=click.File('rb'))
+@click.argument('mapping_yaml', type=click.File('rb'))
+@click.option('--details', is_flag=True, default=False,
+              help='Also compare the e-mail, the reservation status, the '
+                   'ticket and the form data.')
+@click.option('--option-file', type=click.File('rb'), default=None,
+              help='The option export, to also compare the options with '
+                   '--details.')
+@click.option('--default-email', default='',
+              help='The e-mail address the import used for reservations '
+                   'without one, compared with --details.')
+@click.option('--list-unexpected', is_flag=True, default=False,
+              help='List the reservations in the database which are not in '
+                   'the export (only their number is shown otherwise).')
+@click.option('--report', type=click.Path(dir_okay=False), default=None,
+              help='Also write the report to this file.')
+def check_imported_reservations(
+    reservation_file: IO[bytes],
+    mapping_yaml: IO[bytes],
+    details: bool,
+    option_file: IO[bytes] | None,
+    default_email: str,
+    list_unexpected: bool,
+    report: str | None,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """ Checks whether the reservations of an export were imported with
+    import-reservations: Each reservation of the export needs to exist in
+    the mapped resource at the same times, with all its dates belonging to
+    the same reservation (token). Reservations with a skipped state
+    (annulliert) must not exist.
+
+    The export is read the same way as by import-reservations, so the keys
+    ("<id>", "<id> (2)", ...) match the ones of the import logs.
+
+    Nothing is changed in the database.
+
+    onegov-org --select '/onegov_town6/oberaegeri' check-imported-reservations
+        reservations.xlsx mapping.yaml --details --report check.txt
+    """
+
+    lines: list[str] = []
+
+    def out(message: str = '', fg: str | None = None) -> None:
+        click.secho(message, fg=fg)
+        lines.append(message)
+
+    def normalize_value(value: object) -> str:
+        if isinstance(value, (list, tuple, set)):
+            value = ', '.join(sorted(str(v) for v in value))
+        return normalize_export_detail(value)
+
+    def normalize_times(
+        start: datetime,
+        end: datetime
+    ) -> tuple[datetime, datetime]:
+        # The import ends the days of multi-day reservations at 23:59, which
+        # libres rasterizes to the end of the day (00:00 of the next day)
+        if end.time() == time(23, 59):
+            end += timedelta(minutes=1)
+        return start, end
+
+    def fmt(start: datetime, end: datetime) -> str:
+        if start.date() == end.date():
+            return f'{start:%d.%m.%Y %H:%M}-{end:%H:%M}'
+        return f'{start:%d.%m.%Y %H:%M} - {end:%d.%m.%Y %H:%M}'
+
+    def check(request: OrgRequest, app: OrgApp) -> None:
+        from libres.db.models import Reservation
+        from onegov.form import FormSubmission
+        from onegov.ticket import Ticket
+
+        session = request.session
+        yaml_dict = yaml.safe_load(mapping_yaml) or {}
+        reservations, _ = parse_reservation_export(
+            reservation_file,
+            option_file if details else None,
+            yaml_dict,
+            default_email
+        )
+        mapped, unmapped = map_export_resources(reservations, yaml_dict)
+
+        resources = ResourceCollection(app.libres_context).query().all()
+        by_name = {r.name: r for r in resources}
+
+        # Both the regular and the virtual layer belong to the resource
+        owners: dict[UUID, Resource] = {}
+        for any_resource in resources:
+            owners[any_resource.id] = any_resource
+            owners[any_resource.virtual_id] = any_resource
+
+        # by (resource id, start, end), by (resource id, day) and by times
+        exact: dict[
+            tuple[UUID, datetime, datetime], list[ReservationSlot]] = {}
+        by_day: dict[tuple[UUID, date], list[ReservationSlot]] = {}
+        by_times: dict[
+            tuple[datetime, datetime], list[ReservationSlot]] = {}
+        for db_reservation in session.query(Reservation):
+            owner = owners.get(db_reservation.resource)
+            if owner is None:
+                continue
+            times = normalize_times(
+                db_reservation.display_start(
+                    owner.timezone).replace(tzinfo=None),
+                db_reservation.display_end(
+                    owner.timezone).replace(tzinfo=None),
+            )
+            slot = (db_reservation, owner, times)
+            exact.setdefault((owner.id, *times), []).append(slot)
+            by_day.setdefault((owner.id, times[0].date()), []).append(slot)
+            by_times.setdefault(times, []).append(slot)
+
+        # The handler ids (reservation tokens) of all reservation tickets
+        ticket_ids = {
+            handler_id for handler_id, in session.query(
+                Ticket.handler_id).filter(Ticket.handler_code == 'RSV')
+        }
+
+        def export_counts(
+            expected: dict[str, ImportedReservation]
+        ) -> Counter[str]:
+            """ Rows of the export, reservations (one ticket each) and their
+            dates (one entry in the reservations table each) """
+            counts: Counter[str] = Counter()
+            for reservation in expected.values():
+                rows = reservation.get('rows', 0)
+                counts['rows'] += rows
+                if reservation['state'] in IMPORT_SKIPPED_STATES:
+                    counts['skipped'] += 1
+                    counts['skipped_rows'] += rows
+                else:
+                    counts['tickets'] += 1
+                    counts['dates'] += len(reservation['dates']) // 2
+            return counts
+
+        tickets: dict[str, Ticket] = {}
+        submissions: dict[UUID, FormSubmission] = {}
+        if details:
+            tickets = {
+                t.handler_id: t for t in session.query(Ticket).filter(
+                    Ticket.handler_code == 'RSV')
+            }
+            submissions = {
+                s.id: s for s in session.query(FormSubmission).filter(
+                    FormSubmission.id.in_(
+                        session.query(Reservation.token).distinct()))
+            }
+
+        totals: Counter[str] = Counter()
+        used: set[int] = set()
+
+        # Expected over the whole export, including unchecked resources
+        expected_totals: Counter[str] = Counter()
+        for resource_reservations in reservations.values():
+            expected_totals.update(export_counts(resource_reservations))
+
+        for name in unmapped:
+            unchecked = export_counts(reservations[name])
+            out(f'Resource {name} not found in the mapping file, its '
+                f'{len(reservations[name])} reservation(s) '
+                f'({unchecked["rows"]} row(s)) are not checked', fg='red')
+            totals['unchecked'] += len(reservations[name])
+            totals['unchecked_rows'] += unchecked['rows']
+
+        for resource_name, expected in mapped.items():
+            resource = by_name.get(resource_name.lower())
+            out()
+            if resource is None:
+                unchecked = export_counts(expected)
+                out(f'Resource {resource_name} not found in the database, '
+                    f'its {len(expected)} reservation(s) '
+                    f'({unchecked["rows"]} row(s)) are not checked',
+                    fg='red')
+                totals['unchecked'] += len(expected)
+                totals['unchecked_rows'] += unchecked['rows']
+                continue
+
+            out(f'{resource.title} ({resource.name})', fg='cyan')
+            resource_ok = resource_problems = 0
+
+            for key, reservation in expected.items():
+                dates = reservation['dates']
+                pairs = [
+                    normalize_times(start, end)
+                    for start, end in zip(dates[::2], dates[1::2])
+                ]
+                email = str(reservation['general'].get('email') or '')
+                state = reservation['state']
+
+                def candidates(
+                    times: tuple[datetime, datetime],
+                    resource_id: UUID = resource.id,
+                    email: str = email
+                ) -> list[ReservationSlot]:
+                    # Prefer reservations with the same e-mail address
+                    slots = exact.get((resource_id, *times), [])
+                    return [
+                        s for s in slots if s[0].email == email
+                    ] or slots
+
+                if state in IMPORT_SKIPPED_STATES:
+                    existing = [
+                        s for times in pairs for s in candidates(times)
+                        if s[0].email == email
+                    ]
+                    if existing:
+                        out(f'  {key}: state is {state} but '
+                            f'{len(existing)} date(s) exist', fg='yellow')
+                        totals['skipped_but_present'] += 1
+                    else:
+                        totals['skipped'] += 1
+                    continue
+
+                problems: list[str] = []
+                tokens: Counter[UUID] = Counter()
+                for times in pairs:
+                    slots = candidates(times)
+                    # Keep the dates on the token found so far, if possible
+                    slots.sort(key=lambda s: -tokens[s[0].token])
+                    if slots:
+                        db_reservation = slots[0][0]
+                        tokens[db_reservation.token] += 1
+                        used.add(db_reservation.id)
+                        continue
+
+                    message = f'missing {fmt(*times)}'
+                    same_day = by_day.get((resource.id, times[0].date()), [])
+                    if same_day:
+                        found = ', '.join(
+                            f'{fmt(*s[2])} ({s[0].email})'
+                            for s in sorted(same_day, key=itemgetter(2)))
+                        message += f', that day there is {found}'
+                    elsewhere = [
+                        s for s in by_times.get(times, [])
+                        if s[1].id != resource.id and s[0].email == email
+                    ]
+                    if elsewhere:
+                        names = ', '.join(sorted({
+                            s[1].title for s in elsewhere}))
+                        message += f', found in {names} instead'
+                    problems.append(message)
+
+                if len(tokens) > 1:
+                    problems.append(
+                        f'dates are split over {len(tokens)} reservations')
+
+                if details and tokens:
+                    token = tokens.most_common(1)[0][0]
+                    db_reservations = [
+                        s[0] for times in pairs
+                        for s in exact.get((resource.id, *times), [])
+                        if s[0].token == token
+                    ]
+                    db_emails = {r.email for r in db_reservations}
+                    if email and db_emails != {email}:
+                        problems.append(
+                            f'e-mail is {", ".join(sorted(db_emails))} '
+                            f'instead of {email}')
+                    statuses = {r.status for r in db_reservations}
+                    if statuses != {'approved'}:
+                        problems.append(
+                            f'status is {", ".join(sorted(statuses))}')
+
+                    ticket = tickets.get(token.hex)
+                    if ticket is None:
+                        problems.append('no ticket')
+                    elif state in IMPORT_OPEN_STATES:
+                        if ticket.state == 'closed':
+                            problems.append(
+                                f'ticket {ticket.number} is closed, '
+                                f'state is {state}')
+                    elif ticket.state != 'closed':
+                        problems.append(
+                            f'ticket {ticket.number} is {ticket.state}')
+
+                    submission = submissions.get(token)
+                    if submission is None:
+                        problems.append('no form submission')
+                    else:
+                        data = submission.data or {}
+                        for field, value in reservation['fields'].items():
+                            # Fields not in the form aren't stored
+                            if field not in data:
+                                continue
+                            if normalize_value(data[field]) != (
+                                normalize_value(value)
+                            ):
+                                problems.append(
+                                    f'{field} is {data[field]!r} instead '
+                                    f'of {value!r}')
+
+                if problems:
+                    resource_problems += 1
+                    first, last = pairs[0], pairs[-1]
+                    out(f'  {key} ({fmt(first[0], last[1])}, '
+                        f'{len(pairs)} date(s)):', fg='red')
+                    for problem in problems:
+                        out(f'    - {problem}')
+                else:
+                    resource_ok += 1
+
+            # All reservations of this resource in the database and those
+            # which are not in the export
+            db_slots = [
+                slot
+                for (owner_id, _start, _end), slots in exact.items()
+                if owner_id == resource.id
+                for slot in slots
+            ]
+            db_tokens = {slot[0].token for slot in db_slots}
+            db_tickets = sum(1 for t in db_tokens if t.hex in ticket_ids)
+            unexpected: dict[UUID, list[ReservationSlot]] = {}
+            for slot in db_slots:
+                if slot[0].id not in used:
+                    unexpected.setdefault(slot[0].token, []).append(slot)
+
+            counts = export_counts(expected)
+            matches = (
+                db_tickets == counts['tickets']
+                and len(db_slots) == counts['dates']
+            )
+            out(f'  Export:   {counts["rows"]} row(s) -> '
+                f'{counts["tickets"]} ticket(s) and {counts["dates"]} '
+                f'reservation date(s) expected ({counts["skipped"]} '
+                f'annulliert)')
+            out(f'  Database: {db_tickets} ticket(s) and {len(db_slots)} '
+                f'reservation date(s) ({len(db_tokens)} reservation(s))',
+                fg='green' if matches else 'yellow')
+            out(f'  {resource_ok} ok, {resource_problems} with problems, '
+                f'{len(unexpected)} not in the export',
+                fg='green' if not resource_problems else 'yellow')
+
+            totals['rows'] += counts['rows']
+            totals['db_tickets'] += db_tickets
+            totals['db_dates'] += len(db_slots)
+            totals['db_tokens'] += len(db_tokens)
+            if list_unexpected:
+                for token, slots in sorted(
+                    unexpected.items(), key=lambda i: min(s[2] for s in i[1])
+                ):
+                    first_slot = min(slots, key=itemgetter(2))
+                    out(f'    not in export: {fmt(*first_slot[2])} '
+                        f'({len(slots)} date(s), {first_slot[0].email})')
+
+            totals['ok'] += resource_ok
+            totals['problems'] += resource_problems
+            totals['unexpected'] += len(unexpected)
+
+        out()
+        out('Export', fg='cyan')
+        out(f'  {expected_totals["rows"]} row(s) read, {totals["rows"]} '
+            f'checked, {totals["unchecked_rows"]} not checked')
+        out(f'  {expected_totals["tickets"] + expected_totals["skipped"]} '
+            f'reservation(s) after grouping the rows, '
+            f'{expected_totals["skipped"]} of them annulliert '
+            f'({expected_totals["skipped_rows"]} row(s))')
+        out(f'  Expected in the database: {expected_totals["tickets"]} '
+            f'ticket(s) and {expected_totals["dates"]} reservation date(s)')
+        out('Database (checked resources)', fg='cyan')
+        out(f'  {totals["db_tickets"]} ticket(s) and {totals["db_dates"]} '
+            f'reservation date(s) ({totals["db_tokens"]} reservation(s))',
+            fg='green' if (
+                totals['db_tickets'] == expected_totals['tickets']
+                and totals['db_dates'] == expected_totals['dates']
+            ) else 'yellow')
+        out('Result', fg='cyan')
+        out(f'  {totals["ok"]} reservation(s) ok, '
+            f'{totals["problems"]} with problems, '
+            f'{totals["unchecked"]} not checked',
+            fg='green' if not totals['problems'] else 'red')
+        out(f'  {totals["skipped"]} skipped as annulliert, '
+            f'{totals["skipped_but_present"]} annulliert but present')
+        out(f'  {totals["unexpected"]} reservation(s) in the database which '
+            f'are not in the export')
+
+        transaction.abort()
+
+        if report:
+            Path(report).write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            click.secho(f'Report written to {Path(report).resolve()}',
+                        fg='cyan')
+
+    return check
 
 
 @cli.command(
@@ -2197,6 +2877,7 @@ def import_reservations_for_resource(
     test_run: bool,
     success_log: str,
     error_log: str,
+    default_email: str,
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """ Imports reservations for a single resource from a Excel file (needs
     to be .xlsx). Every row is one reservation, or one blocker if the
@@ -2284,7 +2965,7 @@ def import_reservations_for_resource(
 
             email = row[email_column]
             if email is None:
-                email = 'info@seantis.ch'
+                email = default_email
             fields: dict[str, Any] = {email_field: email}
             if row[field_column] is not None:
                 fields[field_name] = row[field_column]
@@ -2313,15 +2994,21 @@ def import_reservations_for_resource(
 @cli.command(name='delete-reservations', context_settings={'singular': True})
 @click.option('--resource', 'resource_names', multiple=True,
               help='Name of the resource (as used in its URL) to delete the '
-                   'reservations of. Can be passed multiple times. Defaults '
-                   'to all resources.')
+                   'reservations of, wildcards like "lagerhaus-*" are '
+                   'supported. Can be passed multiple times. Defaults to all '
+                   'resources.')
 @click.option('--include-blockers', is_flag=True, default=False,
               help='Also delete the blockers of the resources.')
+@click.option('--without-ticket', is_flag=True, default=False,
+              help='Only delete reservations without a ticket, e.g. the '
+                   'leftovers of a failed import. Note that this includes '
+                   "reservations which are currently in a visitor's cart.")
 @click.option('--dry-run', is_flag=True, default=False,
               help='Show what would be deleted without saving.')
 def delete_reservations(
     resource_names: tuple[str, ...],
     include_blockers: bool,
+    without_ticket: bool,
     dry_run: bool
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """ Deletes the reservations of the given resources (or of all resources)
@@ -2331,6 +3018,9 @@ def delete_reservations(
     Allocations are kept. Meant to clean up a local or test instance, e.g.
     before repeating a reservation import.
 
+    With --without-ticket only reservations without a ticket are deleted
+    (and listed), e.g. the leftovers of a failed import.
+
     onegov-org --select '/onegov_town6/oberaegeri' delete-reservations
         --dry-run
     """
@@ -2339,16 +3029,14 @@ def delete_reservations(
         from onegov.org.views.ticket import delete_tickets_and_related_data
         from onegov.ticket import Ticket
 
-        resources = ResourceCollection(app.libres_context)
-        if resource_names:
-            selected = []
-            for name in resource_names:
-                resource = resources.by_name(name)
-                if resource is None:
-                    abort(f'Resource {name} not found')
-                selected.append(resource)
-        else:
-            selected = resources.query().order_by(Resource.title).all()
+        ticketed: set[str] = set()
+        if without_ticket:
+            ticketed = {
+                handler_id for handler_id, in request.session.query(
+                    Ticket.handler_id).filter(Ticket.handler_code == 'RSV')
+            }
+
+        selected = select_resources(app, resource_names or ('*',))
 
         total_reservations = total_blockers = total_tickets = 0
         for resource in selected:
@@ -2359,8 +3047,27 @@ def delete_reservations(
                 resource.get_scheduler(app.libres_context, virtual=True),
             ):
                 reservations = scheduler.managed_reservations().all()
+                if without_ticket:
+                    reservations = [
+                        r for r in reservations
+                        if r.token.hex not in ticketed
+                    ]
                 reservation_count += len(reservations)
                 resource_tokens = {r.token for r in reservations}
+
+                if without_ticket:
+                    for token in sorted(resource_tokens, key=str):
+                        dates = sorted(
+                            (r for r in reservations if r.token == token),
+                            key=attrgetter('start'))
+                        first = dates[0].display_start(resource.timezone)
+                        last = dates[-1].display_end(resource.timezone)
+                        click.echo(
+                            f'{resource.title}: {first:%d.%m.%Y %H:%M} - '
+                            f'{last:%d.%m.%Y %H:%M}, {len(dates)} date(s), '
+                            f'{dates[0].email}, {dates[0].status} '
+                            f'(token {token})')
+
                 for token in resource_tokens:
                     scheduler.remove_reservation(token)
                 tokens |= resource_tokens
@@ -2408,6 +3115,210 @@ def delete_reservations(
             click.echo('Dry run complete. No changes saved.')
 
     return delete
+
+
+@cli.command(name='delete-allocations', context_settings={'singular': True})
+@click.option('--resource', 'resource_names', multiple=True, required=True,
+              help='Name of the resource (as used in its URL) to delete the '
+                   'allocations of, wildcards like "lagerhaus-*" are '
+                   'supported. Can be passed multiple times.')
+@click.option('--include-virtual', is_flag=True, default=False,
+              help='Also delete the allocations of the internal (virtual) '
+                   'layer, which imported reservations use.')
+@click.option('--dry-run', is_flag=True, default=False,
+              help='Show what would be deleted without saving.')
+def delete_allocations(
+    resource_names: tuple[str, ...],
+    include_virtual: bool,
+    dry_run: bool
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """ Deletes the allocations of the given resources, keeping all
+    reservations: Allocations with reservations can't be deleted without
+    their reservations, so they are kept and listed.
+
+    The availability periods (rules) of the resource are kept, editing or
+    extending them creates their allocations again.
+
+    onegov-org --select '/onegov_town6/oberaegeri' delete-allocations
+        --resource lagerhaus-lager --dry-run
+    """
+    from libres.db.models import Allocation
+    from libres.modules.errors import AffectedReservationError
+
+    def delete(request: OrgRequest, app: OrgApp) -> None:
+        selected = select_resources(app, resource_names)
+
+        total_deleted = total_kept = 0
+        for resource in selected:
+            schedulers = [('regular', resource.get_scheduler(
+                app.libres_context))]
+            if include_virtual:
+                schedulers.append(('internal', resource.get_scheduler(
+                    app.libres_context, virtual=True)))
+
+            for layer, scheduler in schedulers:
+                # Mirrors (quota > 1) are deleted with their master
+                masters = scheduler.managed_allocations().filter(
+                    Allocation.resource == scheduler.resource
+                ).order_by(Allocation._start).all()
+
+                deleted = 0
+                kept: list[Allocation] = []
+                for allocation in masters:
+                    try:
+                        scheduler.remove_allocation(allocation.id)
+                        deleted += 1
+                    except AffectedReservationError:
+                        kept.append(allocation)
+
+                click.echo(f'{resource.title} ({layer}): {deleted} '
+                           f'allocation(s) deleted, {len(kept)} kept because '
+                           f'of their reservations')
+                for allocation in kept:
+                    start = allocation.display_start()
+                    end = allocation.display_end()
+                    click.echo(f'  kept {start:%d.%m.%Y %H:%M} - '
+                               f'{end:%d.%m.%Y %H:%M}')
+                total_deleted += deleted
+                total_kept += len(kept)
+
+        click.secho(f'{total_deleted} allocation(s) deleted, {total_kept} '
+                    f'kept because of their reservations', fg='green')
+
+        if dry_run:
+            transaction.abort()
+            click.echo('Dry run complete. No changes saved.')
+
+    return delete
+
+
+@cli.command(name='make-rules-whole-day', context_settings={'singular': True})
+@click.option('--resource', 'resource_names', multiple=True, required=True,
+              help='Name of the resource (as used in its URL) to change the '
+                   'availability periods of, wildcards like "lagerhaus-*" '
+                   'are supported. Can be passed multiple times.')
+@click.option('--dry-run', is_flag=True, default=False,
+              help='Show what would be changed without saving.')
+def make_rules_whole_day(
+    resource_names: tuple[str, ...],
+    dry_run: bool
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """ Changes the availability periods (rules) of the given resources to
+    whole days ("Ganztägig") and recreates their allocations, similar to
+    editing them in the UI: The allocations of a period without
+    reservations are deleted and created again as whole-day allocations,
+    allocations with reservations are kept. Unlike editing in the UI, the
+    automatic extensions of a period are created again as well.
+
+    The times of the periods are cleared, so overnight times (e.g. 15:00 -
+    10:00) don't lead to overlapping whole-day allocations.
+
+    onegov-org --select '/onegov_town6/oberaegeri' make-rules-whole-day
+        --resource 'lagerhaus-*' --dry-run
+    """
+    from libres.db.models import Allocation, ReservedSlot
+    from libres.db.models import Reservation
+    from onegov.org.views.allocation import get_allocation_rule_form_class
+    from sqlalchemy import JSON
+
+    def change_rules(request: OrgRequest, app: OrgApp) -> None:
+        totals: Counter[str] = Counter()
+        for resource in select_resources(app, resource_names):
+            rules = resource.content.get('rules', [])
+            if not rules:
+                click.echo(f'{resource.title}: no availability periods')
+                continue
+
+            form_class = get_allocation_rule_form_class(resource, request)
+            scheduler = resource.scheduler
+
+            # Allocations with reserved slots or reservations are kept
+            slots = scheduler.managed_reserved_slots().with_entities(
+                ReservedSlot.allocation_id)
+            reservations = scheduler.managed_reservations().with_entities(
+                Reservation.target)
+
+            new_rules = []
+            for rule in rules:
+                form = request.get_form(
+                    form_class, csrf_support=False, model=resource)
+                # With an iteration count, apply would only create the next
+                # extension instead of the range of the period itself
+                form.rule = {**rule, 'iteration': 0}
+                title = f'{resource.title}: {rule["title"]}'
+
+                if 'as_whole_day' not in form:
+                    click.echo(f'{title}: no whole-day option, skipped')
+                    new_rules.append(rule)
+                    continue
+                if form['as_whole_day'].data == 'yes':
+                    click.echo(f'{title}: already whole days, skipped')
+                    new_rules.append(rule)
+                    continue
+
+                form['as_whole_day'].data = 'yes'
+                form['start_time'].data = None
+                form['end_time'].data = None
+
+                candidates = scheduler.managed_allocations().filter(
+                    func.json_extract_path_text(
+                        func.cast(Allocation.data, JSON), 'rule'
+                    ) == rule['id']
+                )
+                kept = candidates.filter(or_(
+                    Allocation.id.in_(slots.scalar_subquery()),
+                    Allocation.group.in_(reservations.scalar_subquery())
+                )).count()
+                deleted = candidates.filter(
+                    Allocation.id.notin_(slots.scalar_subquery()),
+                    Allocation.group.notin_(reservations.scalar_subquery())
+                ).delete('fetch')
+
+                # The range of the period itself
+                created = form.apply(resource)
+
+                # The automatic extensions of the period so far, unlike
+                # editing it in the UI, which only creates its range again
+                iteration = rule.get('iteration') or 0
+                if iteration:
+                    form.rule = {**form.rule, 'iteration': iteration}
+                    created += form.apply(resource)
+
+                # Keep the iteration and last run, so the period continues
+                # to be extended as before
+                updated_rule = form.rule
+                updated_rule['iteration'] = iteration
+                updated_rule['last_run'] = rule.get('last_run')
+                new_rules.append(updated_rule)
+
+                message = (f'{title}: {deleted} allocation(s) deleted, '
+                           f'{created} whole-day allocation(s) created')
+                if iteration:
+                    message += (f' (including {iteration} automatic '
+                                f'extension(s))')
+                if kept:
+                    message += (f', {kept} kept because of their '
+                                f'reservations (overlapping days are '
+                                f'skipped)')
+                click.echo(message)
+
+                totals['rules'] += 1
+                totals['deleted'] += deleted
+                totals['created'] += created
+                totals['kept'] += kept
+
+            resource.content['rules'] = new_rules
+
+        click.secho(f'{totals["rules"]} availability period(s) changed, '
+                    f'{totals["deleted"]} allocation(s) deleted, '
+                    f'{totals["created"]} created, {totals["kept"]} kept',
+                    fg='green')
+
+        if dry_run:
+            transaction.abort()
+            click.echo('Dry run complete. No changes saved.')
+
+    return change_rules
 
 
 @cli.command(name='remove-resource-email-field',
