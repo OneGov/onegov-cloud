@@ -3363,6 +3363,329 @@ def make_rules_whole_day(
     return change_rules
 
 
+FREE_ALLOCATION_COLUMNS = (
+    ('Resource', 40),
+    ('Date', 11),
+    ('Weekday', 9),
+    ('Start', 16),
+    ('End', 16),
+    ('Whole day', 10),
+    ('Free spots', 11),
+    ('Quota', 7),
+    ('Pending reservations', 21),
+    ('Availability period', 40),
+)
+FREE_ALLOCATION_WEEKDAYS = ('Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So')
+
+# Excel allows 1'048'576 rows per sheet, including the header
+EXCEL_MAX_DATA_ROWS = 1_048_575
+
+
+def free_allocation_rows(
+    resource: Resource,
+    start: date,
+    end: date | None
+) -> Iterator[tuple[Any, ...]]:
+    """ Yields a row for each free time span of the (regular) allocations of
+    the given resource between start and end (inclusive).
+
+    A time span is free if it isn't reserved or blocked in the resource
+    itself, its internal (virtual) layer or a blocking resource. Pending
+    reservations (submitted, but not yet accepted) don't reserve anything
+    yet, they are counted separately.
+    """
+    from bisect import bisect_right
+    from libres.db.models import Allocation, ReservedSlot
+    from libres.db.models import Reservation
+
+    scheduler = resource.scheduler
+    session = scheduler.session
+    timezone = resource.timezone
+    assert timezone is not None
+
+    range_start = sedate.replace_timezone(
+        datetime.combine(start, time()), timezone)
+    range_end = sedate.replace_timezone(
+        datetime.combine(end + timedelta(days=1), time()), timezone
+    ) if end else None
+
+    def in_range(
+        query: Query[Any],
+        start_column: Any,
+        end_column: Any
+    ) -> Query[Any]:
+        query = query.filter(end_column >= range_start)
+        if range_end is not None:
+            query = query.filter(start_column < range_end)
+        return query
+
+    rule_titles = {
+        rule['id']: rule.get('title', '')
+        for rule in resource.content.get('rules', [])
+    }
+
+    # The taken spots of each slot of the resource (the quota is
+    # implemented using mirrors in the same group)
+    taken: defaultdict[UUID, Counter[datetime]] = defaultdict(Counter)
+    own_slots = in_range(
+        session.query(Allocation.group, ReservedSlot.start)
+        .join(Allocation, ReservedSlot.allocation_id == Allocation.id)
+        .filter(Allocation.mirror_of == scheduler.resource),
+        ReservedSlot.start, ReservedSlot.end
+    )
+    for group, slot_start in own_slots:
+        taken[group][slot_start] += 1
+
+    # The internal layer and blocking resources block the whole time span
+    # of their reserved slots, merged to non-overlapping spans
+    blocked_starts: list[datetime] = []
+    blocked_ends: list[datetime] = []
+    if scheduler.blocking_resources:
+        blocking_slots = in_range(
+            session.query(ReservedSlot.start, ReservedSlot.end)
+            .join(Allocation, ReservedSlot.allocation_id == Allocation.id)
+            .filter(Allocation.mirror_of.in_(scheduler.blocking_resources)),
+            ReservedSlot.start, ReservedSlot.end
+        ).order_by(ReservedSlot.start)
+        for slot_start, slot_end in blocking_slots:
+            if blocked_ends and (
+                slot_start <= blocked_ends[-1] + timedelta(microseconds=1)
+            ):
+                blocked_ends[-1] = max(blocked_ends[-1], slot_end)
+            else:
+                blocked_starts.append(slot_start)
+                blocked_ends.append(slot_end)
+
+    def is_blocked(span_start: datetime, span_end: datetime) -> bool:
+        index = bisect_right(blocked_starts, span_end) - 1
+        return index >= 0 and blocked_ends[index] >= span_start
+
+    # Pending reservations of both layers, by day (UTC)
+    pending: defaultdict[date, list[tuple[int, datetime, datetime]]]
+    pending = defaultdict(list)
+    pending_query = in_range(
+        session.query(Reservation.id, Reservation.start, Reservation.end)
+        .filter(
+            Reservation.resource.in_((resource.id, resource.virtual_id)),
+            Reservation.status == 'pending',
+            Reservation.session_id.is_(None),
+            Reservation.start.isnot(None)
+        ),
+        Reservation.start, Reservation.end
+    )
+    for reservation_id, reservation_start, reservation_end in pending_query:
+        day = reservation_start.date()
+        while day <= reservation_end.date():
+            pending[day].append(
+                (reservation_id, reservation_start, reservation_end))
+            day += timedelta(days=1)
+
+    def count_pending(span_start: datetime, span_end: datetime) -> int:
+        ids: set[int] = set()
+        day = span_start.date()
+        while day <= span_end.date():
+            ids.update(
+                reservation_id
+                for reservation_id, s, e in pending.get(day, ())
+                if s <= span_end and span_start <= e
+            )
+            day += timedelta(days=1)
+        return len(ids)
+
+    def local(value: datetime) -> datetime:
+        return sedate.to_timezone(value, timezone).replace(tzinfo=None)
+
+    masters = in_range(
+        scheduler.managed_allocations().filter(
+            Allocation.resource == scheduler.resource),
+        Allocation._start, Allocation._end
+    ).order_by(Allocation._start)
+
+    for allocation in masters:
+        counts = taken.get(allocation.group, Counter())
+        quota = allocation.quota
+
+        # Consecutive slots with the same number of free spots are merged
+        spans: list[list[Any]] = []
+        for slot_start, slot_end in allocation.all_slots():
+            if is_blocked(slot_start, slot_end):
+                free = 0
+            else:
+                free = max(quota - counts.get(slot_start, 0), 0)
+
+            if spans and spans[-1][2] == free and (
+                spans[-1][1] + timedelta(microseconds=1) == slot_start
+            ):
+                spans[-1][1] = slot_end
+            else:
+                spans.append([slot_start, slot_end, free])
+
+        for span_start, span_end, free in spans:
+            if not free:
+                continue
+
+            display_start = local(span_start)
+            display_end = local(span_end + timedelta(microseconds=1))
+            whole_day = allocation.whole_day and (
+                span_start == allocation.start and span_end == allocation.end
+            )
+            rule = (allocation.data or {}).get('rule')
+            yield (
+                resource.title,
+                display_start.date(),
+                FREE_ALLOCATION_WEEKDAYS[display_start.weekday()],
+                display_start,
+                display_end,
+                'yes' if whole_day else 'no',
+                free,
+                quota,
+                count_pending(span_start, span_end) or '',
+                rule_titles.get(rule, '') if rule else '',
+            )
+
+
+def write_free_allocations_xlsx(
+    path: Path,
+    rows: Iterable[tuple[Any, ...]]
+) -> int:
+    """ Writes the rows of :func:`free_allocation_rows` to an Excel file.
+    Returns the number of rows written. """
+    from xlsxwriter.workbook import Workbook
+
+    workbook = Workbook(str(path), options={'constant_memory': True})
+    header = workbook.add_format({'bold': True})
+    date_format = workbook.add_format({'num_format': 'dd.mm.yyyy'})
+    datetime_format = workbook.add_format({'num_format': 'dd.mm.yyyy hh:mm'})
+    formats = {1: date_format, 3: datetime_format, 4: datetime_format}
+
+    worksheet = workbook.add_worksheet('Free allocations')
+    for column, (title, width) in enumerate(FREE_ALLOCATION_COLUMNS):
+        worksheet.set_column(column, column, width, formats.get(column))
+        worksheet.write(0, column, title, header)
+    worksheet.freeze_panes(1, 0)
+
+    count = 0
+    try:
+        for count, row in enumerate(rows, start=1):
+            if count > EXCEL_MAX_DATA_ROWS:
+                raise click.ClickException(
+                    f'More than {EXCEL_MAX_DATA_ROWS} free time spans, which '
+                    f'is too many for one Excel sheet, use --per-resource or '
+                    f'a shorter date range'
+                )
+            for column, value in enumerate(row):
+                if isinstance(value, datetime):
+                    worksheet.write_datetime(
+                        count, column, value, formats[column])
+                elif isinstance(value, date):
+                    worksheet.write_datetime(
+                        count, column, datetime.combine(value, time()),
+                        formats[column])
+                elif isinstance(value, str):
+                    worksheet.write_string(count, column, value)
+                else:
+                    worksheet.write(count, column, value)
+
+        worksheet.autofilter(0, 0, count, len(FREE_ALLOCATION_COLUMNS) - 1)
+    finally:
+        workbook.close()
+
+    return count
+
+
+@cli.command(name='export-free-allocations',
+             context_settings={'singular': True})
+@click.option('--output', 'output', required=True,
+              type=click.Path(path_type=Path),
+              help='The Excel file to write, or the directory to write one '
+                   'Excel file per resource into (with --per-resource).')
+@click.option('--resource', 'resource_names', multiple=True, default=('*',),
+              help='Name of the resource (as used in its URL) to export, '
+                   'wildcards like "lagerhaus-*" are supported. Can be '
+                   'passed multiple times. Defaults to all resources.')
+@click.option('--start', 'start',
+              type=click.DateTime(formats=('%d.%m.%Y', '%Y-%m-%d')),
+              default=None,
+              help='First day to export (e.g. 01.01.2027), defaults to today.')
+@click.option('--end', 'end',
+              type=click.DateTime(formats=('%d.%m.%Y', '%Y-%m-%d')),
+              default=None,
+              help='Last day to export (e.g. 31.12.2027), defaults to all '
+                   'future allocations.')
+@click.option('--per-resource', is_flag=True, default=False,
+              help='Write one Excel file per resource, named after the '
+                   'resource, into the --output directory.')
+def export_free_allocations(
+    output: Path,
+    resource_names: tuple[str, ...],
+    start: datetime | None,
+    end: datetime | None,
+    per_resource: bool
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """ Exports the free time spans of the allocations (availabilities) of
+    the given resources to Excel, one row per free time span.
+
+    A time span is free if it isn't reserved or blocked, neither in the
+    resource itself, its internal layer (e.g. imported reservations) nor a
+    blocking resource. Partly reservable allocations are split into their
+    free parts. Pending reservations (not yet accepted) don't reserve
+    anything, they are listed in their own column.
+
+    onegov-org --select '/onegov_town6/oberaegeri' export-free-allocations
+        --output free-allocations.xlsx --resource 'lagerhaus-*'
+
+    onegov-org --select '/onegov_town6/oberaegeri' export-free-allocations
+        --output free-allocations --per-resource --end 31.12.2027
+    """
+
+    first_day = start.date() if start else date.today()
+    last_day = end.date() if end else None
+    if last_day and last_day < first_day:
+        abort('--end must not be before --start')
+
+    def export(request: OrgRequest, app: OrgApp) -> None:
+        selected = select_resources(app, resource_names)
+
+        if per_resource:
+            output.mkdir(parents=True, exist_ok=True)
+            total = 0
+            for resource in selected:
+                path = output / f'{resource.name}.xlsx'
+                count = write_free_allocations_xlsx(
+                    path, free_allocation_rows(resource, first_day, last_day))
+                click.echo(f'{resource.title}: {count} free time span(s) '
+                           f'written to {path}')
+                total += count
+        else:
+            if output.is_dir():
+                abort(f'{output} is a directory, pass a file name or use '
+                      f'--per-resource')
+
+            def rows() -> Iterator[tuple[Any, ...]]:
+                for resource in selected:
+                    count = 0
+                    for row in free_allocation_rows(
+                        resource, first_day, last_day
+                    ):
+                        count += 1
+                        yield row
+                    click.echo(f'{resource.title}: {count} free time '
+                               f'span(s)')
+
+            total = write_free_allocations_xlsx(output, rows())
+            click.echo(f'Written to {output}')
+
+        period = f'{first_day:%d.%m.%Y} - ' + (
+            f'{last_day:%d.%m.%Y}' if last_day else 'end')
+        click.secho(f'{total} free time span(s) of {len(selected)} '
+                    f'resource(s) exported ({period})', fg='green')
+
+        # Read only
+        transaction.abort()
+
+    return export
+
+
 @cli.command(name='remove-resource-email-field',
              context_settings={'singular': True})
 @click.option('--resource', 'resource_names', multiple=True,
