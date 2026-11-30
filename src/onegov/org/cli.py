@@ -3271,10 +3271,10 @@ def make_rules_whole_day(
                     click.echo(f'{title}: no whole-day option, skipped')
                     new_rules.append(rule)
                     continue
+                # Periods which are already whole days are created again as
+                # well, e.g. after deleting their allocations
                 if form['as_whole_day'].data == 'yes':
-                    click.echo(f'{title}: already whole days, skipped')
-                    new_rules.append(rule)
-                    continue
+                    title += ' (already whole days)'
 
                 form['as_whole_day'].data = 'yes'
                 form['start_time'].data = None
@@ -3328,6 +3328,28 @@ def make_rules_whole_day(
                 totals['kept'] += kept
 
             resource.content['rules'] = new_rules
+
+            # Allocations of other (e.g. stopped) periods or created by hand
+            # remain and prevent the whole-day allocations on their days
+            rule_ids = [rule['id'] for rule in new_rules]
+            unlinked = scheduler.managed_allocations().filter(
+                Allocation.resource == scheduler.resource,
+                or_(
+                    func.json_extract_path_text(
+                        func.cast(Allocation.data, JSON), 'rule'
+                    ).is_(None),
+                    func.json_extract_path_text(
+                        func.cast(Allocation.data, JSON), 'rule'
+                    ).notin_(rule_ids)
+                )
+            ).count()
+            if unlinked:
+                click.secho(
+                    f'{resource.title}: {unlinked} allocation(s) not '
+                    f'belonging to any of its availability periods remain, '
+                    f'no whole-day allocations are created on their days '
+                    f'(delete-allocations removes them)', fg='yellow')
+                totals['unlinked'] += unlinked
 
         click.secho(f'{totals["rules"]} availability period(s) changed, '
                     f'{totals["deleted"]} allocation(s) deleted, '
