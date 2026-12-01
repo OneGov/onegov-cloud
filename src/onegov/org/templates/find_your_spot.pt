@@ -58,6 +58,7 @@
                                 data-start="${slot.event_start}"
                                 data-end="${slot.event_end}"
                                 data-partly-available="${slot.partly_available}"
+                                data-adjustable-range="${slot.adjustable_range}"
                                 data-whole-day="${slot.whole_day}"
                                 data-quota="${slot.quota}"
                                 data-quota-left="${slot.quota_left}"

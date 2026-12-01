@@ -168,8 +168,10 @@ def reserve_allocation(self: Allocation, request: OrgRequest) -> JSON_ro:
     quota = int(quota_str)
     whole_day = request.params.get('whole_day') == '1'
     consider_blocking = request.params.get('consider_blocking') == '1'
+    adjustable_range = self.partly_available or (self.data or {}).get(
+        'adjustable_reservation_range', False)
 
-    if self.partly_available:
+    if adjustable_range:
         if self.whole_day and whole_day:
             start_time = time(0, 0)
             end_time = time(23, 59)
@@ -267,6 +269,11 @@ def reserve_allocation(self: Allocation, request: OrgRequest) -> JSON_ro:
         return respond_with_error(request, utils.get_libres_error(e, request))
 
     if consider_blocking and scheduler.blocking_names:
+        # for this check we need to expand the range to what was actually
+        # blocked, not just what they wanted to reserve
+        if adjustable_range and not self.partly_available:
+            start, end = self.start, self.end
+
         blocking_resources = resource.blocking_resources()
         # Remove all the temporary reservations that would overlap this one
         for reservation in scheduler.session.query(Reservation).filter(
@@ -2320,7 +2327,9 @@ def add_reservation(
             if not allocation.overlaps(start, end):
                 continue
 
-            if allocation.partly_available:
+            if allocation.partly_available or (
+                allocation.data or {}
+            ).get('adjustable_reservation_range', False):
                 break
 
             if allocation.contains(start, end):

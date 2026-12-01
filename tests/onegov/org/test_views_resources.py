@@ -29,6 +29,7 @@ from onegov.ticket import Ticket, TicketCollection, TicketInvoice
 from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from pathlib import Path
+from sedate import standardize_date
 from sqlalchemy import exc
 from sqlalchemy.orm.session import close_all_sessions
 from tests.onegov.org.common import ticket_message_owners
@@ -564,6 +565,124 @@ def test_find_your_spot(client: Client) -> None:
         '/find-your-spot/reservations?group=Meeting+Rooms'
     ).json
     assert result['reservations'] == []
+
+
+@freeze_time('2020-01-01', tick=True)
+def test_find_your_spot_adjustable_range(client: Client) -> None:
+    client.login_admin()
+
+    resources = client.get('/resources')
+    new = resources.click('Raum')
+    new.form['title'] = 'Meeting Room'
+    new.form['group'] = 'Meeting Rooms'
+    new.form.submit().follow()
+
+    transaction.begin()
+    scheduler = (
+        ResourceCollection(client.app.libres_context)  # type: ignore[union-attr]
+        .by_name('meeting-room')
+        .get_scheduler(client.app.libres_context)
+    )
+    scheduler.allocate(
+        dates=(
+            (datetime(2020, 1, 6, 8), datetime(2020, 1, 6, 12)),
+            (datetime(2020, 1, 7, 8), datetime(2020, 1, 7, 12)),
+        ),
+        partly_available=False,
+        quota=2,
+        quota_limit=2,
+        data={'adjustable_reservation_range': True},
+    )
+    # use up one quota on the first day
+    token = scheduler.reserve(
+        'info@example.org',
+        (datetime(2020, 1, 6, 9), datetime(2020, 1, 6, 10)),
+        quota=1,
+    )
+    scheduler.approve_reservations(token)
+    transaction.commit()
+    close_all_sessions()
+
+    find_your_spot = client.get('/find-your-spot?group=Meeting+Rooms')
+    find_your_spot.form['start'] = '2020-01-06'
+    find_your_spot.form['end'] = '2020-01-07'
+    find_your_spot.form['start_time'] = '09:00'
+    find_your_spot.form['end_time'] = '11:00'
+    result = find_your_spot.form.submit()
+
+    # we get the suggested slots for the target time range as well as
+    # the entire allocation as an adjustable slot, the quota that's left
+    # is shared across all of them, since a reservation blocks the
+    # entire allocation
+    slots = result.pyquery('#row-2020-01-06 .event[data-start]')
+    assert len(slots) == 3
+    assert slots.eq(0).attr('data-start') == '2020-01-06T09:00:00+01:00'
+    assert slots.eq(0).attr('data-end') == '2020-01-06T10:00:00+01:00'
+    assert slots.eq(0).attr('data-adjustable-range') == 'true'
+    assert slots.eq(0).attr('data-quota-left') == '1'
+    assert not slots.eq(0).has_class('event-adjustable')
+    assert slots.eq(1).attr('data-start') == '2020-01-06T10:00:00+01:00'
+    assert slots.eq(1).attr('data-end') == '2020-01-06T11:00:00+01:00'
+    assert slots.eq(1).attr('data-adjustable-range') == 'true'
+    assert slots.eq(1).attr('data-quota-left') == '1'
+    assert not slots.eq(1).has_class('event-adjustable')
+    assert slots.eq(2).attr('data-start') == '2020-01-06T08:00:00+01:00'
+    assert slots.eq(2).attr('data-end') == '2020-01-06T12:00:00+01:00'
+    assert slots.eq(2).attr('data-adjustable-range') == 'true'
+    assert slots.eq(2).attr('data-quota-left') == '1'
+    assert slots.eq(2).has_class('event-adjustable')
+
+    slots = result.pyquery('#row-2020-01-07 .event[data-start]')
+    assert len(slots) == 3
+    assert slots.eq(0).attr('data-start') == '2020-01-07T09:00:00+01:00'
+    assert slots.eq(0).attr('data-end') == '2020-01-07T10:00:00+01:00'
+    assert slots.eq(0).attr('data-adjustable-range') == 'true'
+    assert slots.eq(0).attr('data-quota-left') == '2'
+    assert not slots.eq(0).has_class('event-adjustable')
+    assert slots.eq(1).attr('data-start') == '2020-01-07T10:00:00+01:00'
+    assert slots.eq(1).attr('data-end') == '2020-01-07T11:00:00+01:00'
+    assert slots.eq(1).attr('data-adjustable-range') == 'true'
+    assert slots.eq(1).attr('data-quota-left') == '2'
+    assert not slots.eq(1).has_class('event-adjustable')
+    assert slots.eq(2).attr('data-start') == '2020-01-07T08:00:00+01:00'
+    assert slots.eq(2).attr('data-end') == '2020-01-07T12:00:00+01:00'
+    assert slots.eq(2).attr('data-adjustable-range') == 'true'
+    assert slots.eq(2).attr('data-quota-left') == '2'
+    assert slots.eq(2).has_class('event-adjustable')
+
+    # auto reserve picks the first suggested slot
+    find_your_spot.form['auto_reserve_available_slots'] = 'for_every_day'
+    find_your_spot.form.submit()
+
+    result = client.get(
+        '/find-your-spot/reservations?group=Meeting+Rooms'
+    ).json
+    assert len(result['reservations']) == 2
+    for idx, reservation in enumerate(result['reservations']):
+        assert reservation['resource'] == 'meeting-room'
+        assert reservation['date'].startswith(f'2020-01-0{idx + 6}')
+        assert reservation['time'] == '09:00 - 10:00'
+
+    # once the allocation is fully reserved nothing can be reserved
+    transaction.begin()
+    token = scheduler.reserve(
+        'info@example.org',
+        (datetime(2020, 1, 6, 11), datetime(2020, 1, 6, 12)),
+        quota=1,
+    )
+    scheduler.approve_reservations(token)
+    transaction.commit()
+    close_all_sessions()
+
+    result = find_your_spot.form.submit()
+    slots = result.pyquery('#row-2020-01-06 .event[data-start]')
+    assert len(slots) == 2
+    assert slots.eq(0).attr('data-quota-left') == '0'
+    assert not slots.eq(0).has_class('event-adjustable')
+    assert slots.eq(1).attr('data-quota-left') == '0'
+    assert not slots.eq(1).has_class('event-adjustable')
+    assert 'event-available' not in result.pyquery(
+        '#row-2020-01-06').html()
 
 
 @freeze_time('2020-01-01', tick=True)
@@ -1122,6 +1241,91 @@ def test_allocation_times(client: Client) -> None:
     assert slots.json[1]['end'] == '2015-08-26T00:00:00+02:00'
 
 
+def test_allocation_adjustable_reservation_range(client: Client) -> None:
+    client.login_admin()
+
+    new = client.get('/resources').click('Raum')
+    new.form['title'] = 'Meeting Room'
+    new.form.submit()
+
+    # defaults to not adjustable
+    new = client.get('/resource/meeting-room/new-rule')
+    assert new.form['reservation_range_is_adjustable'].value == 'no'
+    new.form['title'] = 'Not adjustable'
+    new.form['start'] = '2015-08-20'
+    new.form['end'] = '2015-08-20'
+    new.form['start_time'] = '10:00'
+    new.form['end_time'] = '14:00'
+    new.form['is_partly_available'] = 'no'
+    new.form.submit()
+
+    slots = client.get(
+        '/resource/meeting-room/slots?start=2015-08-20&end=2015-08-20'
+    )
+    assert len(slots.json) == 1
+    assert slots.json[0]['partlyAvailable'] is False
+    assert slots.json[0]['adjustableRange'] is False
+
+    new = client.get('/resource/meeting-room/new-rule')
+    new.form['title'] = 'Adjustable'
+    new.form['start'] = '2015-08-21'
+    new.form['end'] = '2015-08-21'
+    new.form['start_time'] = '10:00'
+    new.form['end_time'] = '14:00'
+    new.form['is_partly_available'] = 'no'
+    new.form['reservation_range_is_adjustable'] = 'yes'
+    new.form['per_time_slot'] = '3'
+    new.form.submit()
+
+    slots = client.get(
+        '/resource/meeting-room/slots?start=2015-08-21&end=2015-08-21'
+    )
+    assert len(slots.json) == 1
+    assert slots.json[0]['partlyAvailable'] is False
+    assert slots.json[0]['adjustableRange'] is True
+    assert slots.json[0]['quota'] == 3
+
+    # the rule remembers the setting
+    rules = client.get('/resource/meeting-room/rules')
+    edit = rules.click('Bearbeiten', index=1)
+    assert edit.form['reservation_range_is_adjustable'].value == 'yes'
+
+    # the setting is ignored for partly available allocations
+    new = client.get('/resource/meeting-room/new-rule')
+    new.form['title'] = 'Partly available'
+    new.form['start'] = '2015-08-22'
+    new.form['end'] = '2015-08-22'
+    new.form['start_time'] = '10:00'
+    new.form['end_time'] = '14:00'
+    new.form['is_partly_available'] = 'yes'
+    new.form['reservation_range_is_adjustable'] = 'yes'
+    new.form.submit()
+
+    slots = client.get(
+        '/resource/meeting-room/slots?start=2015-08-22&end=2015-08-22'
+    )
+    assert len(slots.json) == 1
+    assert slots.json[0]['partlyAvailable'] is True
+    assert slots.json[0]['adjustableRange'] is False
+
+    # as well as for whole day allocations
+    new = client.get('/resource/meeting-room/new-rule')
+    new.form['title'] = 'Whole day'
+    new.form['start'] = '2015-08-23'
+    new.form['end'] = '2015-08-23'
+    new.form['as_whole_day'] = 'yes'
+    new.form['is_partly_available'] = 'no'
+    new.form['reservation_range_is_adjustable'] = 'yes'
+    new.form.submit()
+
+    slots = client.get(
+        '/resource/meeting-room/slots?start=2015-08-23&end=2015-08-23'
+    )
+    assert len(slots.json) == 1
+    assert slots.json[0]['wholeDay'] is True
+    assert slots.json[0]['adjustableRange'] is False
+
+
 def test_allocation_visibility(client: Client) -> None:
     client.login_admin()
 
@@ -1566,6 +1770,49 @@ def test_blocker_views(client: Client) -> None:
         f'?csrf-token={client.csrf_token}'
     )
     assert scheduler.managed_blockers().one_or_none() is None
+
+    # legacy blockers on non partly available allocations can only
+    # be adjusted when the reservation range is adjustable
+    transaction.begin()
+    resource = resources.by_name('tageskarte')
+    assert resource is not None
+    scheduler = resource.get_scheduler(client.app.libres_context)
+    allocation, = scheduler.allocate(
+        dates=(datetime(2015, 8, 31, 10), datetime(2015, 8, 31, 14)),
+        partly_available=False,
+    )
+    scheduler.add_blocker(
+        dates=(datetime(2015, 8, 31, 11), datetime(2015, 8, 31, 12)),
+        reason='Cleaning'
+    )
+    transaction.commit()
+
+    def adjust_blocker() -> Any:
+        blocker = scheduler.managed_blockers().one()
+        new_start = blocker.display_start() + timedelta(hours=1)
+        new_end = blocker.display_end() + timedelta(hours=1)
+        return client.post(
+            f'/reservation-blocker/{blocker.resource}/{blocker.id}/adjust'
+            f'?blocker-id={blocker.id}&start={quote(new_start.isoformat())}'
+            f'&end={quote(new_end.isoformat())}'
+            f'&csrf-token={client.csrf_token}'
+        ).json
+
+    assert adjust_blocker() == {
+        'success': False,
+        'message': 'Diese Sperrzeit kann nicht angepasst werden'
+    }
+
+    transaction.begin()
+    allocation = scheduler.allocations_in_range(
+        datetime(2015, 8, 31, 10), datetime(2015, 8, 31, 14)).one()
+    allocation.data = {'adjustable_reservation_range': True}
+    transaction.commit()
+
+    assert adjust_blocker() == {'success': True}
+    blocker = scheduler.managed_blockers().one()
+    assert blocker.display_start().hour == 12
+    assert blocker.display_end().hour == 13
 
 
 @pytest.mark.parametrize(
@@ -2233,6 +2480,149 @@ def test_reserve_adjustment_post_acceptance(
     url = '/resource/konferenzraum/slots?start=2015-08-01&end=2015-08-30'
     slots = client.get(url).json
     assert slots[0]['partitions'] == [[25.0, True], [75.0, False]]
+
+
+@freeze_time('2015-08-28', tick=True)
+def test_reserve_allocation_adjustable_range(client: Client) -> None:
+    # prepate the required data
+    resources = ResourceCollection(client.app.libres_context)
+    resource = resources.by_name('konferenzraum')
+    assert resource is not None
+    scheduler = resource.get_scheduler(client.app.libres_context)
+
+    allocations = scheduler.allocate(
+        dates=(datetime(2015, 8, 28, 10), datetime(2015, 8, 28, 14)),
+        whole_day=False,
+        partly_available=False,
+        quota=2,
+        quota_limit=2,
+        data={'adjustable_reservation_range': True},
+    )
+    reserve = client.bound_reserve(allocations[0])
+    transaction.commit()
+
+    url = '/resource/konferenzraum/slots?start=2015-08-28&end=2015-08-28'
+    slots = client.get(url).json
+    assert len(slots) == 1
+    assert slots[0]['partlyAvailable'] is False
+    assert slots[0]['adjustableRange'] is True
+    assert slots[0]['quotaLeft'] == 2
+
+    # we can't reserve outside the allocation or more than the quota
+    assert reserve('09:00', '12:00').json['success'] is False
+    assert reserve('10:00', '12:00', quota=3).json['success'] is False
+
+    # but we can reserve a shorter time range
+    assert reserve('11:00', '12:00').json == {'success': True}
+
+    # fill out the form
+    formular = client.get('/resource/konferenzraum/form')
+    formular.form['email'] = 'info@example.org'
+
+    ticket = formular.form.submit().follow().form.submit().follow()
+    assert 'RSV-' in ticket.text
+
+    session = client.app.session()
+    reservation = session.query(CustomReservation).one()
+    assert reservation.display_start() == standardize_date(
+        datetime(2015, 8, 28, 11), 'Europe/Zurich')
+    assert reservation.display_end() == standardize_date(
+        datetime(2015, 8, 28, 12), 'Europe/Zurich')
+    assert reservation.is_adjustable
+
+    # open the created ticket
+    client.login_admin()
+
+    ticket = client.get('/tickets/ALL/open').click('Annehmen').follow()
+    assert '11:00' in ticket
+    assert '12:00' in ticket
+    assert 'Anpassen' in ticket
+
+    # try an invalid adjustment
+    adjust = ticket.click('Anpassen', index=0)
+    adjust.form['end_time'] = '14:05'
+    adjust = adjust.form.submit()
+    assert 'Zeitraum liegt ausserhalb' in adjust
+
+    # adjust it (valid this time)
+    adjust.form['start_time'] = '10:30'
+    adjust.form['end_time'] = '13:30'
+    ticket = adjust.form.submit().follow()
+    assert '10:30' in ticket
+    assert '13:30' in ticket
+
+    # accept it
+    ticket = ticket.click('Alle Reservationen annehmen').follow()
+
+    # the reservation blocks the entire allocation, but only one quota
+    slots = client.get(url).json
+    assert slots[0]['quotaLeft'] == 1
+    assert slots[0]['partitions'] == [[100.0, False]]
+
+    # adding a reservation keeps the selected time range
+    add = ticket.click('Reservation hinzufügen', index=0)
+    add.form['date'] = '2015-08-28'
+    add.form['whole_day'] = 'no'
+    add.form['start_time'] = '12:00'
+    add.form['end_time'] = '13:00'
+    ticket = add.form.submit().follow()
+    assert '12:00' in ticket
+    assert '13:00' in ticket
+
+    session.expire_all()
+    reservations = session.query(CustomReservation).order_by(
+        CustomReservation.start).all()
+    assert len(reservations) == 2
+    assert reservations[1].display_start() == standardize_date(
+        datetime(2015, 8, 28, 12), 'Europe/Zurich')
+    assert reservations[1].display_end() == standardize_date(
+        datetime(2015, 8, 28, 13), 'Europe/Zurich')
+
+    # now the allocation is fully reserved
+    slots = client.get(url).json
+    assert slots[0]['quotaLeft'] == 0
+    assert slots[0]['partitions'] == [[100.0, True]]
+
+    # so no other time range can be reserved either
+    client.logout()
+    assert reserve('13:00', '14:00').json['success'] is False
+
+
+@freeze_time('2015-08-28', tick=True)
+def test_reserve_allocation_non_adjustable_range(client: Client) -> None:
+    # prepate the required data
+    resources = ResourceCollection(client.app.libres_context)
+    resource = resources.by_name('konferenzraum')
+    assert resource is not None
+    scheduler = resource.get_scheduler(client.app.libres_context)
+
+    allocations = scheduler.allocate(
+        dates=(datetime(2015, 8, 28, 10), datetime(2015, 8, 28, 14)),
+        whole_day=False,
+        partly_available=False,
+        quota=2,
+        quota_limit=2,
+    )
+    reserve = client.bound_reserve(allocations[0])
+    transaction.commit()
+
+    url = '/resource/konferenzraum/slots?start=2015-08-28&end=2015-08-28'
+    slots = client.get(url).json
+    assert slots[0]['adjustableRange'] is False
+
+    # the selected time range gets ignored
+    assert reserve('11:00', '12:00').json == {'success': True}
+
+    formular = client.get('/resource/konferenzraum/form')
+    formular.form['email'] = 'info@example.org'
+    formular.form.submit().follow().form.submit().follow()
+
+    reservation = client.app.session().query(CustomReservation).one()
+    assert reservation.display_start() == standardize_date(
+        datetime(2015, 8, 28, 10), 'Europe/Zurich')
+    assert reservation.display_end() == standardize_date(
+        datetime(2015, 8, 28, 14), 'Europe/Zurich')
+    assert not reservation.is_adjustable
 
 
 @freeze_time('2015-08-28', tick=True)

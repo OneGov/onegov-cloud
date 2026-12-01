@@ -55,7 +55,8 @@ from typing import cast, Any, NamedTuple, Self, TYPE_CHECKING
 if TYPE_CHECKING:
     from uuid import UUID
     from _typeshed import SupportsRichComparison
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import (
+        Callable, Container, Iterable, Iterator, Mapping)
     from libres.db.models import Reservation as BaseReservation
     from libres.db.scheduler import Scheduler
     from onegov.core.types import JSON_ro, RenderData
@@ -416,6 +417,46 @@ def view_find_your_spot(
             # filter rooms according to the form selection
             rooms = [room for room in rooms if room.id in form.rooms.data]
 
+        def free_slots(
+            allocation: Allocation,
+            start: datetime | None,
+            end: datetime | None,
+            reserved: Container[datetime],
+            blocked: Container[datetime],
+            quota_left: int,
+        ) -> list[tuple[datetime, datetime]]:
+
+            if not allocation.partly_available:
+                # NOTE: For non-partly available allocations with an
+                #       adjustable reservation range `all_slots` always
+                #       yields the entire allocation and `reserved` only
+                #       tells us the fraction of the quota that has been
+                #       used up, so we rely on `quota_left` instead
+                if quota_left < 1:
+                    return []
+
+                start = allocation.start if start is None else max(
+                    start,
+                    allocation.start
+                )
+                end = allocation.end if end is None else min(
+                    end - time.resolution,
+                    allocation.end
+                )
+                return [(start, end)] if start < end else []
+
+            return [
+                slot
+                for slot in allocation.all_slots(start, end)
+                if not any(
+                    s in reserved or s in blocked
+                    for s, __ in rasterizer.iterate_span(
+                        *slot,
+                        rasterizer.MIN_RASTER
+                    )
+                )
+            ]
+
         def spot_infos_for_free_slots(
             resource: Resource,
             allocation: Allocation,
@@ -423,7 +464,8 @@ def view_find_your_spot(
             target_range: timedelta,
             *,
             adjustable: bool = False,
-            availability_threshold: float = 5.0
+            availability_threshold: float = 5.0,
+            quota: int = 1
         ) -> Iterator[utils.FindYourSpotEventInfo]:
 
             # FIXME: The availability calculation should probably be
@@ -444,7 +486,7 @@ def view_find_your_spot(
                             sedate.to_timezone(
                                 slot_end, allocation.timezone)),
                         availability,
-                        1 if availability >= availability_threshold else 0,
+                        quota if availability >= availability_threshold else 0,
                         request,
                         adjustable=adjustable
                     )
@@ -462,7 +504,7 @@ def view_find_your_spot(
                 (sedate.to_timezone(slot_start, allocation.timezone),
                  sedate.to_timezone(slot_end, allocation.timezone)),
                 availability,
-                1 if availability >= availability_threshold else 0,
+                quota if availability >= availability_threshold else 0,
                 request,
                 adjustable=adjustable
             )
@@ -573,20 +615,25 @@ def view_find_your_spot(
                         if availability >= 100.0:
                             availability = 100.0
 
-                    slots.append(utils.FindYourSpotEventInfo(
-                        room,
-                        allocation,
-                        None,
-                        availability if quota_left else 0.0,
-                        quota_left,
-                        request,
-                        adjustable=adjustable
-                    ))
-                    continue
+                    if target_start >= target_end or not (
+                        allocation.data or {}
+                    ).get('adjustable_reservation_range'):
+                        slots.append(utils.FindYourSpotEventInfo(
+                            room,
+                            allocation,
+                            None,
+                            availability if quota_left else 0.0,
+                            quota_left,
+                            request,
+                            adjustable=adjustable
+                        ))
+                        continue
                 elif target_start >= target_end:
                     # this can happen for non-existent times, we
                     # just treat it as not available in this case
                     continue
+                else:
+                    quota_left = 1
 
                 # add single click slots for the correct duration
                 added_slots = 0
@@ -601,20 +648,14 @@ def view_find_your_spot(
 
                     target_slot_end = target_slot_start + duration
 
-                    free = [
-                        slot
-                        for slot in allocation.all_slots(
-                            target_slot_start,
-                            target_slot_end
-                        )
-                        if not any(
-                            s in reserved or s in blocked
-                            for s, __ in rasterizer.iterate_span(
-                                *slot,
-                                rasterizer.MIN_RASTER
-                            )
-                        )
-                    ]
+                    free = free_slots(
+                        allocation,
+                        target_slot_start,
+                        target_slot_end,
+                        reserved,
+                        blocked,
+                        quota_left
+                    )
                     if not free:
                         if (
                             allocation.display_start() <= target_slot_start
@@ -651,7 +692,8 @@ def view_find_your_spot(
                         room,
                         allocation,
                         free,
-                        target_slot_end - target_slot_start
+                        target_slot_end - target_slot_start,
+                        quota=quota_left
                     ))
                     if (
                         len(spot_infos) != 1
@@ -691,21 +733,14 @@ def view_find_your_spot(
                     slots.append(spot_infos[0])
                     added_slots += 1
 
-                free = [
-                    slot
-                    for slot in allocation.all_slots(
-                        target_start,
-                        target_end
-                    )
-                    if not any(
-                        s in reserved or s in blocked
-                        for s, __ in rasterizer.iterate_span(
-                            *slot,
-                            rasterizer.MIN_RASTER
-                        )
-                    )
-                ]
-                if not free:
+                if not free_slots(
+                    allocation,
+                    target_start,
+                    target_end,
+                    reserved,
+                    blocked,
+                    quota_left
+                ):
                     continue
 
                 # add the actual available slots for custom adjustments
@@ -718,19 +753,17 @@ def view_find_your_spot(
                         # span, as long as it overlaps with our target
                         # so people can reserve a slot that's slightly
                         # outside their selected range if they want
-                        [
-                            slot
-                            for slot in allocation.all_slots()
-                            if not any(
-                                s in reserved or s in blocked
-                                for s, __ in rasterizer.iterate_span(
-                                    *slot,
-                                    rasterizer.MIN_RASTER
-                                )
-                            )
-                        ],
+                        free_slots(
+                            allocation,
+                            None,
+                            None,
+                            reserved,
+                            blocked,
+                            quota_left
+                        ),
                         duration,
-                        adjustable=True
+                        adjustable=True,
+                        quota=quota_left
                     )
                     # but let's exclude slots that are way smaller than
                     # our selected duration
