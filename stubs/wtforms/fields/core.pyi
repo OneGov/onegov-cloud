@@ -41,7 +41,7 @@ class Field:
     meta: DefaultMeta
     default: Any | None
     description: str | None
-    render_kw: dict[str, Any]
+    render_kw: dict[str, Any] | None
     filters: Sequence[_Filter]
     flags: Flags
     name: str

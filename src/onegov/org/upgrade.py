@@ -1158,3 +1158,15 @@ def remove_client_chat_tickets_and_settings(context: UpgradeContext) -> None:
 
     if org.meta.get('enable_chat') == 'people_chat':
         org.meta['enable_chat'] = 'disabled'
+
+
+@upgrade_task('Enable directory search on existing directories')
+def enable_directory_search(context: UpgradeContext) -> None:
+    directories = (
+        context.session.query(ExtendedDirectory)
+        .options(undefer(ExtendedDirectory.content))
+    )
+
+    for directory in directories:
+        if directory.enable_search is None:
+            directory.enable_search = True

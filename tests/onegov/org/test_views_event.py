@@ -544,6 +544,10 @@ def test_submit_event(
 
     ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
     assert ticket_nr in ticket_page
+    # the (translated) handler group is shown prominently as a subtitle
+    subtitle = ticket_page.pyquery('.ticket-group-subtitle').text()
+    assert 'Veranstaltung' in subtitle
+    assert 'Event' not in subtitle
     assert "test@example.org" in ticket_page
     assert "My Event" in ticket_page
     assert "My event is exceptional." in ticket_page

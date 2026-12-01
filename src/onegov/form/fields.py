@@ -115,7 +115,7 @@ FIELDS_NO_RENDERED_PLACEHOLDER = (
     'MultiCheckboxField', 'RadioField', 'OrderedMultiCheckboxField',
     'UploadField', 'ChosenSelectField', 'ChosenSelectMultipleField',
     'PreviewField', 'PanelField', 'UploadFileWithORMSupport',
-    'TreeSelectField', 'TreeSelectMultipleField'
+    'TreeSelectField', 'TreeSelectMultipleField', 'FieldTable',
 )
 
 
@@ -1327,6 +1327,7 @@ class PlaceAutocompleteField(StringField):
 
 class FormcodeField(TextAreaField):
 
+    render_kw: dict[str, Any]
     data: ParsedForm | None  # type: ignore[assignment]
     default: ParsedForm | Callable[[], ParsedForm] | None  # type: ignore[assignment]
 
