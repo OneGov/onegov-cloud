@@ -497,7 +497,7 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     parliamentarian_id = MultiCheckboxField(
@@ -619,7 +619,7 @@ class AttendenceEditBulkForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     def get_useful_data(self) -> dict[str, Any]:  # type:ignore[override]
@@ -719,6 +719,7 @@ class AttendencePlenaryBulkEditForm(AttendenceEditBulkForm):
     def on_request(self) -> None:
         super().on_request()
         self.delete_field('commission_id')
+        self.delete_field('abschluss')
 
     def populate_obj(self, obj: Attendence) -> None:  # type: ignore[override]
         obj.duration = hours_to_minutes(self.duration.data)
@@ -758,7 +759,7 @@ class AttendenceAddCommissionForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     def get_useful_data(self) -> dict[str, Any]:  # type:ignore[override]

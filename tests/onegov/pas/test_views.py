@@ -1413,6 +1413,55 @@ def test_abschluss_blocks_bulk_add_only_for_same_commission(
     assert count_after_second == 4
 
 
+def test_commission_abschluss_label(client: Client[TestPasApp]) -> None:
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 12, 31),
+            active=True,
+            closed=False,
+        )
+    )
+    parl = PASParliamentarianCollection(client.app).add(
+        first_name='Test',
+        last_name='Person',
+        email_primary='test.person@example.org',
+    )
+    plenary_id = UUID('00000000-0000-0000-0000-000000000002')
+    session.add(Attendence(
+        id=plenary_id,
+        parliamentarian_id=parl.id,
+        date=datetime.date(2024, 2, 2),
+        duration=60,
+        type='plenary',
+        bulk_edit_id=UUID('00000000-0000-0000-0000-000000000001'),
+    ))
+    transaction.commit()
+    client.login_admin()
+
+    new_label = 'Ganze Kommission für Abrechnungsperiode abschliessen'
+    old_label = 'Als abgeschlossen markieren'
+
+    page = client.get('/attendences/new-commission-bulk')
+    assert new_label in page
+    assert old_label not in page
+
+    page = client.get('/attendences/new-file-study-bulk')
+    assert new_label in page
+
+    page = client.get('/attendences/new')
+    assert old_label in page
+    assert new_label not in page
+
+    page = client.get(
+        f'/attendence/{plenary_id.hex}/edit-plenary-bulk-attendences'
+    )
+    assert 'abschluss' not in page.form.fields
+    assert new_label not in page
+
+
 def test_presidential_allowance_view(client: Client[TestPasApp]) -> None:
     client.login_admin()
 
