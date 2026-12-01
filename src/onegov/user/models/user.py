@@ -363,14 +363,16 @@ class User(Base, TimestampMixin, ORMSearchable):
         return count
 
     def deactivate(self) -> None:
-        """ Deactivates the user and clears the source.
+        """ Deactivates the user, keeping the source intact.
 
-        The source is cleared so the user can be reactivated through the UI;
-        users with a source set (e.g. LDAP) cannot be edited there.
+        The source is deliberately kept so the account stays governed by its
+        external directory (e.g. LDAP/SAML). This prevents it from being
+        turned into a local account that would bypass the directory's login
+        and 2FA. Reactivation happens through the directory itself (the
+        nightly LDAP sync, or a collection's enable branch), never by editing
+        the user locally.
         """
         self.active = False
-        self.source = None
-        self.source_id = None
 
     def change_username(self, new_username: str, app: Framework) -> None:
         """ Changes the username, logging out all active sessions first. """

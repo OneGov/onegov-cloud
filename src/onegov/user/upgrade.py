@@ -402,20 +402,3 @@ def fix_stringified_user_tags(context: UpgradeContext) -> None:
         fixed = _unwrap_tags(tags)
         if fixed != tags:
             user.tags = fixed
-
-
-@upgrade_task('Clear source on deactivated users')
-def clear_source_on_deactivated_users(context: UpgradeContext) -> None:
-    """ Deactivated users used to keep their source set, which hid the edit
-    button and blocked the edit view, so they could not be reactivated
-    through the UI. Clear the source on all inactive users to unstick them.
-    """
-    if not context.has_table('users'):
-        return
-
-    for user in context.session.query(User).filter(
-        User.active == False,
-        User.source.isnot(None)
-    ):
-        user.source = None
-        user.source_id = None
