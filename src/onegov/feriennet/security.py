@@ -309,8 +309,7 @@ def restrict_personal_ticket_views(
     Ensure that only managers may view ticket details.
 
     Since members in feriennet are customers which shouldn't be able to
-    view other customer's private information. Editors are organisers,
-    not managers, they follow their own tickets through the status page.
+    view other customer's private information.
     """
 
     return identity.role == 'admin'
