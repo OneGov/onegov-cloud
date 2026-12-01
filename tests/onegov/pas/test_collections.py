@@ -123,6 +123,89 @@ def test_attendence_collection(session: Session) -> None:
     assert len(filtered.query().all()) == 1
     assert filtered.query().first().type == 'commission'  # type: ignore[union-attr]
 
+
+def test_attendence_collection_sorting(session: Session) -> None:
+    app: Any = DummyApp(session=session)
+    parliamentarians = PASParliamentarianCollection(app)
+    zora = parliamentarians.add(first_name='Zora', last_name='Abt')
+    anna = parliamentarians.add(first_name='Anna', last_name='Zeller')
+    beat = parliamentarians.add(first_name='Beat', last_name='Abt')
+
+    commissions = PASCommissionCollection(session)
+    finance = commissions.add(name='Finanzkommission')
+    budget = commissions.add(name='Budgetkommission')
+
+    attendences = AttendenceCollection(session)
+    attendences.add(
+        date=date(2024, 1, 1), duration=60, type='plenary',
+        parliamentarian_id=anna.id,
+    )
+    attendences.add(
+        date=date(2024, 3, 1), duration=240, type='commission',
+        parliamentarian_id=zora.id, commission_id=finance.id,
+    )
+    attendences.add(
+        date=date(2024, 2, 1), duration=30, type='commission',
+        parliamentarian_id=beat.id, commission_id=budget.id,
+    )
+
+    def dates(collection: AttendenceCollection) -> list[int]:
+        return [a.date.month for a in collection.query()]
+
+    assert dates(attendences) == [3, 2, 1]
+
+    by_date = attendences.for_sort('date')
+    assert (by_date.sort_by, by_date.sort_order) == ('date', 'asc')
+    assert dates(by_date) == [1, 2, 3]
+
+    by_date_desc = by_date.for_sort('date')
+    assert by_date_desc.sort_order == 'desc'
+    assert dates(by_date_desc) == [3, 2, 1]
+    assert by_date_desc.for_sort('date').sort_order == 'asc'
+    assert by_date_desc.for_sort('duration').sort_order == 'asc'
+
+    by_duration = attendences.for_sort('duration')
+    assert [a.duration for a in by_duration.query()] == [30, 60, 240]
+    by_duration = by_duration.for_sort('duration')
+    assert [a.duration for a in by_duration.query()] == [240, 60, 30]
+
+    by_name = attendences.for_sort('parliamentarian')
+    assert [a.parliamentarian.title for a in by_name.query()] == [
+        'Abt Beat', 'Abt Zora', 'Zeller Anna'
+    ]
+    by_name = by_name.for_sort('parliamentarian')
+    assert [a.parliamentarian.title for a in by_name.query()] == [
+        'Zeller Anna', 'Abt Zora', 'Abt Beat'
+    ]
+
+    by_type = attendences.for_sort('type')
+    assert [
+        (a.type, a.commission and a.commission.name)
+        for a in by_type.query()
+    ] == [
+        ('plenary', None),
+        ('commission', 'Budgetkommission'),
+        ('commission', 'Finanzkommission'),
+    ]
+
+    # sorting is kept when filtering and combines with party joins
+    filtered = by_name.for_filter(type='commission')
+    assert filtered.sort_by == 'parliamentarian'
+    assert [a.parliamentarian.title for a in filtered.query()] == [
+        'Abt Zora', 'Abt Beat'
+    ]
+
+    # invalid values are ignored
+    invalid = AttendenceCollection(
+        session, sort_by='drop table', sort_order='sideways'
+    )
+    assert (invalid.sort_by, invalid.sort_order) == (None, None)
+    assert dates(invalid) == [3, 2, 1]
+    invalid = AttendenceCollection(
+        session, sort_by='date', sort_order='sideways'
+    )
+    assert invalid.sort_order == 'asc'
+
 def test_change_collection(session: Session) -> None:
     changes = ChangeCollection(session)
     changes.add(action='add', model='attendence')

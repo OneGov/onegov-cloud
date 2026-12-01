@@ -1866,3 +1866,81 @@ def test_no_data_retention_note(client: Client[TestPasApp]) -> None:
     client.login_admin()
     page = client.get('/data-retention-settings')
     assert not page.pyquery('.callout-admin-notice')
+
+
+def test_attendences_sortable_columns(client: Client[TestPasApp]) -> None:
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 12, 31),
+            active=True,
+            closed=False,
+        )
+    )
+    parliamentarians = PASParliamentarianCollection(client.app)
+    zeller = parliamentarians.add(first_name='Anna', last_name='Zeller')
+    abt = parliamentarians.add(first_name='Beat', last_name='Abt')
+    commission = PASCommissionCollection(session).add(
+        name='Finanzkommission'
+    )
+    session.add_all([
+        Attendence(
+            date=datetime.date(2024, 3, 1), duration=60, type='plenary',
+            parliamentarian_id=zeller.id,
+        ),
+        Attendence(
+            date=datetime.date(2024, 5, 1), duration=240,
+            type='commission', parliamentarian_id=abt.id,
+            commission_id=commission.id,
+        ),
+    ])
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/attendences')
+
+    def names(page: ExtendedResponse) -> list[str]:
+        return [
+            td.text_content().strip()
+            for td in page.pyquery('table.attendences tbody td:nth-child(3)')
+        ]
+
+    def sort(page: ExtendedResponse, key: str) -> ExtendedResponse:
+        href = page.pyquery(f'a.sort-{key}').attr('href')
+        assert f'sort_by={key}' in href
+        return client.get(href)
+
+    assert 'Sitzungsdatum' in page
+    assert 'Parlamentarier:in' in page
+    assert sorted(names(page)) == ['Abt Beat', 'Zeller Anna']
+
+    page = sort(page, 'parliamentarian')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+    assert page.pyquery('a.sort-parliamentarian .fa-sort-up')
+
+    page = sort(page, 'parliamentarian')
+    assert 'sort_order=desc' in page.request.url
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    assert page.pyquery('a.sort-parliamentarian .fa-sort-down')
+
+    page = sort(page, 'date')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    page = sort(page, 'date')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+
+    page = sort(page, 'duration')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+
+    page = sort(page, 'type')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    page = sort(page, 'type')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+
+    # filters keep the chosen sorting
+    filter_href = page.pyquery('.side-panel a:contains("Kommissionssitzung")')
+    assert 'sort_by=type' in filter_href.attr('href')
+    assert 'sort_order=desc' in filter_href.attr('href')
+    page = client.get(filter_href.attr('href'))
+    assert names(page) == ['Abt Beat']

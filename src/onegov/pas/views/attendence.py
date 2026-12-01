@@ -12,6 +12,7 @@ from onegov.core.utils import normalize_for_filename
 from onegov.pdf.fetcher import SafeCSS, SafeHTML
 from onegov.pas import _
 from onegov.pas import PasApp
+from onegov.pas.collections.attendence import SORT_KEYS
 from onegov.pas.collections import (
     AttendenceCollection,
     PASParliamentarianCollection,
@@ -81,11 +82,25 @@ def view_attendences(
         reverse=True,
     )
 
-    attendences_sorted = sorted(
-        attendences,
-        key=lambda a: a.created or a.modified or datetime.min,
-        reverse=True,
-    )
+    if self.sort_by:
+        attendences_sorted = attendences
+    else:
+        attendences_sorted = sorted(
+            attendences,
+            key=lambda a: a.created or a.modified or datetime.min,
+            reverse=True,
+        )
+
+    sort_links = {
+        key: request.link(self.for_sort(key)) for key in SORT_KEYS
+    }
+    sort_icons = {
+        key: (
+            ('fa-sort-up' if self.sort_order == 'asc' else 'fa-sort-down')
+            if self.sort_by == key else 'fa-sort'
+        )
+        for key in SORT_KEYS
+    }
 
     attendence_ids = {str(a.id) for a in attendences_sorted}
     creators: dict[str, str] = {}
@@ -280,6 +295,8 @@ def view_attendences(
             if group[0].id in edit_links
         },
         'can_edit_attendences': bool(edit_links),
+        'sort_links': sort_links,
+        'sort_icons': sort_icons,
         'allowances': allowances,
         'filters': {
             'settlement_run': run_filters,
