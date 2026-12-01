@@ -17,7 +17,7 @@ from typing import Any, Literal, TYPE_CHECKING, Self
 if TYPE_CHECKING:
     from sqlalchemy.orm import Query, Session
     from onegov.pas.request import PasRequest
-    from uuid import UUID  # ruff:ignore[unused-import]
+    from uuid import UUID
 
 
 type SortKey = Literal['date', 'duration', 'parliamentarian', 'type']
@@ -256,6 +256,15 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
         return query.filter(
             (Attendence.parliamentarian_id == parliamentarian_id) |
             (Attendence.commission_id.in_(active_commission_ids))
+        )
+
+    def for_presided_commissions(
+        self,
+        commission_ids: list[UUID]
+    ) -> Query[Attendence]:
+        """Returns attendances booked on the given commissions only."""
+        return self.query().filter(
+            Attendence.commission_id.in_(commission_ids)
         )
 
     def query_for_current_user(

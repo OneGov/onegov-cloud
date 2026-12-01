@@ -42,9 +42,12 @@ from onegov.pas.models.commission_membership import PASCommissionMembership
 from onegov.pas.utils import (
     get_attendance_parliamentarians,
 )
+from onegov.pas.views.abschlussliste import generate_attendences_xlsx
+from onegov.pas.views.settlement_run import XLSX_MIMETYPE
 from onegov.user import User
 from uuid import UUID
 from webob import Response
+from webob.exc import HTTPForbidden
 from webob.exc import HTTPNotFound
 from weasyprint.text.fonts import (  # type: ignore[import-untyped]
     FontConfiguration,
@@ -279,8 +282,25 @@ def view_attendences(
         else:
             edit_links[a.id] = request.link(a)
 
+    export_link = None
+    if request.is_admin or request.has_commission_president_role:
+        export_link = request.link(
+            self.for_filter(
+                settlement_run_id=self.settlement_run_id or 'all',
+                date_from=self.date_from,
+                date_to=self.date_to,
+                type=self.type,
+                parliamentarian_id=self.parliamentarian_id,
+                commission_id=self.commission_id,
+                party_id=self.party_id,
+                plenary_date=self.plenary_date,
+            ),
+            name='xlsx',
+        )
+
     return {
         'add_link': request.link(self, name='new'),
+        'export_link': export_link,
         'layout': layout,
         'attendences': attendences_sorted,
         'creators': creators,
@@ -304,6 +324,51 @@ def view_attendences(
             'plenary_session': plenary_filters,
         },
     }
+
+
+def attendences_for_export(
+    collection: AttendenceCollection,
+    request: PasRequest
+) -> list[Attendence] | None:
+    """Admins export everything, commission presidents only the
+    attendances booked on commissions they currently preside."""
+    if request.is_admin:
+        return collection.query().all()
+    if not request.has_commission_president_role:
+        return None
+    president = request.current_parliamentarian
+    if president is None:
+        return []
+    commission_ids = [
+        membership.commission_id
+        for membership in president.commission_memberships_on(
+            on_date=date.today(), role='president'
+        )
+    ]
+    if not commission_ids:
+        return []
+    return collection.for_presided_commissions(commission_ids).all()
+
+
+@PasApp.view(
+    model=AttendenceCollection,
+    name='xlsx',
+    permission=Private,
+    request_method='GET',
+)
+def view_attendences_xlsx(
+    self: AttendenceCollection,
+    request: PasRequest
+) -> Response:
+    attendences = attendences_for_export(self, request)
+    if attendences is None:
+        raise HTTPForbidden()
+    output = generate_attendences_xlsx(attendences, request)
+    return Response(
+        output.read(),
+        content_type=XLSX_MIMETYPE,
+        content_disposition='attachment; filename="Anwesenheiten.xlsx"',
+    )
 
 
 @PasApp.view(

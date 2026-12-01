@@ -6,6 +6,12 @@
         <div class="grid-x grid-padding-x">
             <div class="medium-8 cell main-content">
                 <p tal:condition="python:len(attendences) == 0" i18n:translate="">No meeting defined yet.</p>
+                <div class="export-button-container" tal:condition="export_link">
+                    <a class="button secondary export-button" href="${export_link}">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                        <span i18n:translate>Export Excel (from filter)</span>
+                    </a>
+                </div>
                 <table tal:condition="python:len(attendences) > 0" class="attendences hover">
                     <thead>
                         <tr>

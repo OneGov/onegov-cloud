@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-12-01 15:07+0100\n"
+"POT-Creation-Date: 2026-12-02 00:38+0100\n"
 "PO-Revision-Date: 2021-03-03 16:24+0100\n"
 "Language-Team: German\n"
 "Language: de_CH\n"
@@ -565,6 +565,12 @@ msgstr "Erfasst durch"
 
 msgid "edited"
 msgstr "bearbeitet"
+
+msgid "Export"
+msgstr "Export"
+
+msgid "Export Excel (from filter)"
+msgstr "Excel Export (mit Filter)"
 
 msgid "Filters"
 msgstr "Filter"
