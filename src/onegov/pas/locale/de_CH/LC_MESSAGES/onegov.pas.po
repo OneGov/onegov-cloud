@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-11-05 16:54+0100\n"
+"POT-Creation-Date: 2026-12-01 23:27+0100\n"
 "PO-Revision-Date: 2021-03-03 16:24+0100\n"
 "Language-Team: German\n"
 "Language: de_CH\n"
@@ -63,6 +63,10 @@ msgstr "Anwesenheitsdatum muss innerhalb eines Abrechnungslaufs liegen."
 
 msgid "No within an active settlement run."
 msgstr "Nicht in einem aktiven Abrechungslauf"
+
+#, python-format
+msgid "left on ${date}"
+msgstr "ausgetreten am ${date}"
 
 msgid "Date"
 msgstr "Datum"

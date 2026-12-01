@@ -1757,6 +1757,12 @@ def test_commission_president_books_former_member_retroactively(
     client.login('zgalice', 'test')
 
     page = client.get('/attendences/new-commission-bulk')
+    assert 'Left Bob (ausgetreten am 26.08.2024)' in page
+    assert 'Joined Carol (' not in page
+    page = client.get('/attendences/new')
+    assert 'Left Bob (ausgetreten am 26.08.2024)' in page
+
+    page = client.get('/attendences/new-commission-bulk')
     page.form['date'] = '2024-08-20'
     page.form['type'] = 'commission'
     page.form['duration'] = '2'
