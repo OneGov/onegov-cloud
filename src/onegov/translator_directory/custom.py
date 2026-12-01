@@ -98,7 +98,8 @@ def get_global_tools(
                         Auth.from_request(
                             request, to=logout_path(request)), name='logout'
                     ),
-                    attrs={'class': 'logout'}
+                    attrs={'class': 'logout'},
+                    icon='log-out'
                 ),
             )
         )
@@ -111,33 +112,39 @@ def get_global_tools(
                 links=(
                     Link(
                         _('Files'), request.class_link(GeneralFileCollection),
-                        attrs={'class': 'files'}
+                        attrs={'class': 'files'},
+                        icon='folder-open'
                     ),
                     Link(
                         _('Settings'), request.link(
                             request.app.org, 'settings'
                         ),
-                        attrs={'class': 'settings'}
+                        attrs={'class': 'settings'},
+                        icon='settings'
                     ),
                     Link(
                         _('Settings translator directory'), request.link(
                             request.app.org, 'directory-settings'
                         ),
-                        attrs={'class': 'settings'}
+                        attrs={'class': 'settings'},
+                        icon='settings'
                     ),
                     Link(
                         _('Users'), request.class_link(UserCollection),
-                        attrs={'class': 'user'}
+                        attrs={'class': 'user'},
+                        icon='user'
                     ),
                     Link(
                         _('User groups'),
                         request.class_link(UserGroupCollection),
                         attrs={'class': 'users'},
+                        icon='users',
                     ),
                     Link(
                         _('Time Reports'),
                         request.class_link(TimeReportCollection),
                         attrs={'class': 'time-reports'},
+                        icon='clock',
                     ),
                 ),
             )
@@ -171,7 +178,8 @@ def get_global_tools(
                         ),
                         attrs={
                             'class': ('my-tickets'),
-                        }
+                        },
+                        icon='inbox'
                     ),
                     Link(
                         _('Open Tickets'),
@@ -184,7 +192,8 @@ def get_global_tools(
                                 'with-count', 'count-alert', 'open-tickets'
                             ),
                             'data-count': str(ticket_count.open)
-                        }
+                        },
+                        icon='circle-dot'
                     ),
                     Link(
                         _('Pending Tickets'),
@@ -195,7 +204,8 @@ def get_global_tools(
                         attrs={
                             'class': ('with-count', 'info', 'pending-tickets'),
                             'data-count': str(ticket_count.pending)
-                        }
+                        },
+                        icon='clock'
                     ),
                     Link(
                         _('Closed Tickets'),
@@ -208,7 +218,8 @@ def get_global_tools(
                                 'with-count', 'secondary', 'closed-tickets'
                             ),
                             'data-count': str(ticket_count.closed),
-                        }
+                        },
+                        icon='circle-check'
                     )
 
                 )
@@ -219,7 +230,8 @@ def get_global_tools(
         yield Link(
             _('Login'), request.link(
                 Auth.from_request_path(request), name='login'
-            ), attrs={'class': 'login'}
+            ), attrs={'class': 'login'},
+            icon='log-in'
         )
 
 

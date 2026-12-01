@@ -1,5 +1,5 @@
 from onegov.core.utils import module_path
-from onegov.town6.theme import TownTheme
+from onegov.town_bs.theme import TownBsTheme
 
 
 # options editable by the user
@@ -8,7 +8,7 @@ user_options = {
 }
 
 
-class TranslatorDirectoryTheme(TownTheme):
+class TranslatorDirectoryTheme(TownBsTheme):
     name = 'onegov.translator_directory.theme'
 
     @property

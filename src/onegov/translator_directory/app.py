@@ -1,9 +1,10 @@
 from onegov.core import utils
 from onegov.gis import Coordinates
 from onegov.translator_directory.initial_content import create_new_organisation
-from onegov.town6 import TownApp
-from onegov.town6.app import get_common_asset as default_common_asset
-from onegov.town6.app import get_i18n_localedirs as get_town_i18n_localedirs
+from onegov.town_bs import TownBsApp
+from onegov.town_bs.app import get_common_asset as default_common_asset
+from onegov.town_bs.app import (
+    get_i18n_localedirs as get_town_bs_i18n_localedirs)
 from onegov.translator_directory.forms.user_group import (
     TranslatorUserGroupForm
 )
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from onegov.gis.models.coordinates import AnyCoordinates
 
 
-class TranslatorDirectoryApp(TownApp):
+class TranslatorDirectoryApp(TownBsApp):
 
     send_ticket_statistics = False
     request_class: type[TranslatorAppRequest[Self]] = TranslatorAppRequest
@@ -146,7 +147,7 @@ def get_usergroup_form_class() -> type:
 @TranslatorDirectoryApp.setting(section='i18n', name='localedirs')
 def get_i18n_localedirs() -> list[str]:
     mine = utils.module_path('onegov.translator_directory', 'locale')
-    return [mine, *get_town_i18n_localedirs()]
+    return [mine, *get_town_bs_i18n_localedirs()]
 
 
 @TranslatorDirectoryApp.webasset_path()

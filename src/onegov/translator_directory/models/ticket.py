@@ -156,7 +156,8 @@ class TranslatorMutationHandler(Handler):
                 url=request.return_here(
                     request.link(self.translator, 'edit')
                 ),
-                attrs={'class': 'edit-link'}
+                attrs={'class': 'edit-link'},
+                icon='pencil'
             ),
             Link(
                 _('Mail templates'),
@@ -164,6 +165,7 @@ class TranslatorMutationHandler(Handler):
                     self.translator, name='mail-templates'
                 ),
                 attrs={'class': 'envelope'},
+                icon='mail',
             )
         ]
 
@@ -175,6 +177,7 @@ class TranslatorMutationHandler(Handler):
                         request.link(self.mutation, 'apply')
                     ),
                     attrs={'class': 'accept-link'},
+                    icon='check',
                 )
             )
 
@@ -653,6 +656,7 @@ class TimeReportHandler(Handler):
                             request.link(self.time_report, 'edit')
                         ),
                         attrs={'class': 'edit-link'},
+                        icon='pencil',
                     )
                 )
 
@@ -663,6 +667,7 @@ class TimeReportHandler(Handler):
                         self.ticket, 'time-report-pdf-for-translator'
                     ),
                     attrs={'class': 'pdf'},
+                    icon='file-text',
                 )
             )
 
@@ -676,6 +681,7 @@ class TimeReportHandler(Handler):
                         text=_('Download QR Bill'),
                         url=request.link(self.ticket, 'qr-bill-pdf'),
                         attrs={'class': 'pdf'},
+                        icon='file-text',
                     )
                 )
 
@@ -684,6 +690,7 @@ class TimeReportHandler(Handler):
                 text=_('View translator'),
                 url=request.return_here(request.link(self.translator)),
                 attrs={'class': TRANSLATOR_FA_ICON},
+                icon='languages',
             )
         )
 
@@ -695,6 +702,7 @@ class TimeReportHandler(Handler):
                             request.link(self.ticket, 'accept-time-report')
                     ),
                     attrs={'class': 'accept-link'},
+                    icon='check',
                     traits=(
                         Intercooler(
                             request_method='POST',
@@ -712,6 +720,7 @@ class TimeReportHandler(Handler):
                         request.link(self.time_report)
                     ),
                     attrs={'class': 'delete-link'},
+                    icon='trash-2',
                     traits=(
                         Confirm(
                             _(
@@ -844,6 +853,7 @@ class AccreditationHandler(Handler):
                         request.link(self.accreditation, 'grant')
                     ),
                     attrs={'class': 'accept-link'},
+                    icon='check',
                 )
             )
 
@@ -854,7 +864,8 @@ class AccreditationHandler(Handler):
                     url=request.return_here(
                         request.link(self.translator, 'edit')
                     ),
-                    attrs={'class': ('edit-link', 'border')}
+                    attrs={'class': ('edit-link', 'border')},
+                    icon='pencil'
                 )
             )
             advanced_links.append(
@@ -868,7 +879,8 @@ class AccreditationHandler(Handler):
                             }
                         )
                     ),
-                    attrs={'class': ('edit-link', 'border')}
+                    attrs={'class': ('edit-link', 'border')},
+                    icon='pencil'
                 )
             )
             links.append(
@@ -878,6 +890,7 @@ class AccreditationHandler(Handler):
                         self.translator, name='mail-templates'
                     ),
                     attrs={'class': 'envelope'},
+                    icon='mail',
                 )
             )
             if self.state is None:
@@ -888,6 +901,7 @@ class AccreditationHandler(Handler):
                             request.link(self.accreditation, 'refuse')
                         ),
                         attrs={'class': 'delete-link'},
+                        icon='trash-2',
                     )
                 )
 

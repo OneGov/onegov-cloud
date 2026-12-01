@@ -149,6 +149,7 @@ class TranslatorLayout(DefaultLayout):
                 _('Add Time Report'),
                 url=self.request.link(self.model, name='add-time-report'),
                 attrs={'class': 'plus'},
+                icon='clock-plus',
             )
         ]
 
@@ -164,7 +165,8 @@ class TranslatorLayout(DefaultLayout):
                             url=self.request.class_link(
                                 TranslatorCollection, name='new'
                             ),
-                            attrs={'class': 'new-person'}
+                            attrs={'class': 'new-person'},
+                            icon='user-plus'
                         ),
                     )
                 ),
@@ -173,7 +175,8 @@ class TranslatorLayout(DefaultLayout):
                     url=self.request.link(
                         self.model, name='edit'
                     ),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 ),
                 Link(
                     _('Delete'),
@@ -181,6 +184,7 @@ class TranslatorLayout(DefaultLayout):
                         self.request.link(self.model)
                     ),
                     attrs={'class': 'delete-link'},
+                    icon='trash-2',
                     traits=(
                         Confirm(
                             _('Do you really want to delete '
@@ -200,14 +204,16 @@ class TranslatorLayout(DefaultLayout):
                 Link(
                     _('Documents'),
                     self.request.link(self.file_collection),
-                    attrs={'class': 'documents'}
+                    attrs={'class': 'documents'},
+                    icon='file'
                 ),
                 Link(
                     _('Mail templates'),
                     url=self.request.link(
                         self.model, name='mail-templates'
                     ),
-                    attrs={'class': 'envelope'}
+                    attrs={'class': 'envelope'},
+                    icon='mail'
                 ),
                 *self.time_tracking_links,
             ]
@@ -218,12 +224,14 @@ class TranslatorLayout(DefaultLayout):
                     url=self.request.link(
                         self.model, name='edit-restricted'
                     ),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 ),
                 Link(
                     _('Report change'),
                     self.request.link(self.model, name='report-change'),
-                    attrs={'class': 'report-change'}
+                    attrs={'class': 'report-change'},
+                    icon='square-pen'
                 ),
                 *self.time_tracking_links,
             ]
@@ -234,13 +242,15 @@ class TranslatorLayout(DefaultLayout):
                 Link(
                     _('Report change'),
                     self.request.link(self.model, name='report-change'),
-                    attrs={'class': 'report-change'}
+                    attrs={'class': 'report-change'},
+                    icon='square-pen'
                 ),
                 Link(
                     _('Confirm current data'),
                     self.request.link(self.model,
                                       name='confirm-current-data'),
-                    attrs={'class': 'accept-link'}
+                    attrs={'class': 'accept-link'},
+                    icon='check'
                 )
             ]
         elif self.request.is_translator:
@@ -248,7 +258,8 @@ class TranslatorLayout(DefaultLayout):
                 Link(
                     _('Report change'),
                     self.request.link(self.model, name='report-change'),
-                    attrs={'class': 'report-change'}
+                    attrs={'class': 'report-change'},
+                    icon='square-pen'
                 )
             ]
         return None
@@ -406,7 +417,8 @@ class TranslatorCollectionLayout(DefaultLayout):
                             url=self.request.class_link(
                                 TranslatorCollection, name='new'
                             ),
-                            attrs={'class': 'new-person'}
+                            attrs={'class': 'new-person'},
+                            icon='user-plus'
                         ),
                     )
                 ),
@@ -414,6 +426,7 @@ class TranslatorCollectionLayout(DefaultLayout):
                     _('Mail to all translators'),
                     url=self.request.app.mailto_link,
                     attrs={'class': 'envelope'},
+                    icon='mail',
                 )
             ]
         elif self.request.is_editor or self.request.is_member:
@@ -497,7 +510,8 @@ class LanguageCollectionLayout(DefaultLayout):
                     url=self.request.class_link(
                         LanguageCollection, name='new'
                     ),
-                    attrs={'class': 'new-language'}
+                    attrs={'class': 'new-language'},
+                    icon='languages'
                 ),
             )
         )] if self.request.is_admin else []
@@ -536,6 +550,7 @@ class EditLanguageLayout(LanguageLayout):
                             self.request.link(self.model)
                         ),
                         attrs={'class': 'delete-link'},
+                        icon='trash-2',
                         traits=(
                             Block(
                                 _("This language is used and can't be "
@@ -552,6 +567,7 @@ class EditLanguageLayout(LanguageLayout):
                         self.request.link(self.model)
                     ),
                     attrs={'class': 'delete-link'},
+                    icon='trash-2',
                     traits=(
                         Confirm(
                             _('Do you really want to delete '
@@ -705,6 +721,7 @@ class TicketLayout(TownTicketLayout):
                 self.request.link(handler.time_report)
             ),
             attrs={'class': ('ticket-button', 'ticket-delete')},
+            icon='trash-2',
             traits=(
                 Confirm(
                     _('Do you really want to delete this time report?'),

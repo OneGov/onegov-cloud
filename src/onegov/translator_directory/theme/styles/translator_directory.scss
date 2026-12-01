@@ -1,49 +1,27 @@
-$mobile-phone-icon: '\f10b';
-$office-icon: '\f1ad';
-$phone-icon: '\f095';
-$new-language-icon: '\f1ab';
 $orange-color: #eda815;
 $dark-orange:  #be860e;
 
-.grid-container {
+// Lucide icons used as pseudo elements
+$lucide-smartphone: "<rect width='14' height='20' x='5' y='2' rx='2' ry='2'/><path d='M12 18h.01'/>";
+$lucide-phone: "<path d='M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384'/>";
+$lucide-building-2: "<path d='M10 12h4'/><path d='M10 8h4'/><path d='M14 21v-3a2 2 0 0 0-4 0v3'/><path d='M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2'/><path d='M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16'/>";
+$lucide-check: "<path d='M20 6 9 17l-5-5'/>";
+
+@mixin translator-icon($paths) {
+    @include lucide-icon($paths);
+    display: inline-block;
+    vertical-align: -.125em;
+}
+
+.container {
     // bump default width globally
-    max-width: 1400px !important;
+    max-width: 1400px;
 }
 
-.grid-container.fluid {
-    max-width: 100% !important;
-}
-
-.time-reports::before { @include icon-bold('\f017'); }
-
-.edit-bar {
-    .create-excel::before { @include icon('\f1c3'); }
-    .documents::before { @include icon-bold('\f15b')}
-    .report-change::before { @include icon-bold('\f044')}
-    .plus::before { @include icon-bold('\f017')}
-    .time::before { @include icon-bold('\f017')}
-    .translator::before { @include icon('\f27a')}
-}
-
-.location-settings {
-    &::before { @include icon('\f041')}
-}
-
-.mobile-phone {
-    &::before { @include icon-bold($mobile-phone-icon); }
-}
-
-.private-phone {
-    &::before { @include icon-bold($phone-icon); }
-}
-
-.office-phone {
-    &::before { @include icon-bold($office-icon); }
-}
-
-.new-language {
-    &::before { @include icon-bold($new-language-icon); }
-}
+.mobile-phone::before { @include translator-icon($lucide-smartphone); }
+.private-phone::before { @include translator-icon($lucide-phone); }
+.office-phone::before { @include translator-icon($lucide-building-2); }
+.check-icon::before { @include translator-icon($lucide-check); }
 
 #search-results-table {
     td > span {
@@ -65,7 +43,6 @@ $dark-orange:  #be860e;
 
 // language color codes
 
-
 .text-orange {
     color: $dark-orange;
 }
@@ -83,8 +60,9 @@ ul.tags {
         margin-bottom: 8px;
 
         &:hover .blank-label {
-            @include primary-color-background;
-            border: 1px solid $primary-color;
+            background-color: $primary;
+            border: 1px solid $primary;
+            color: color-contrast($primary);
         }
     }
 
@@ -99,10 +77,6 @@ ul.tags {
         text-align: left;
     }
 }
-
-// Icons
-.check-icon::before { @include icon-bold('\f00c'); }
-
 
 // Form adjustments
 span.label-text {
@@ -141,15 +115,11 @@ table.translator-documents {
 }
 
 #fieldset-proposed_changes .long-field-help {
-    color: $jumbo;
+    color: $gray-600;
 
     p {
-        color: $jumbo;
+        color: $gray-600;
     }
-}
-
-.field-type-coordinatesfield .long-field-help {
-    // @include panel($callout-panel-bg);
 }
 
 .hints .hint {
@@ -171,7 +141,7 @@ table.translator-documents {
 .translator-directory {
     columns: 2;
 
-    @media #{$large-up} {
+    @include media-breakpoint-up(lg) {
         columns: 3;
     }
 
@@ -185,7 +155,7 @@ table.translator-documents {
     }
 
     dt {
-        border-top: 2px solid $white-smoke;
+        border-top: 2px solid $border-color;
         padding-top: .5rem;
     }
 
