@@ -914,11 +914,13 @@ class Form(BaseForm):
         """
         if hasattr(field, 'long_description'):
             return field.long_description
-        if 'long_description' in (getattr(field, 'render_kw', {}) or {}):
-            return field.render_kw['long_description']
+        if 'long_description' in (
+            render_kw := getattr(field, 'render_kw', {}) or {}
+        ):
+            return render_kw['long_description']
         if not field.description:
             return None
-        desc, is_md = Form.as_maybe_markdown(
+        desc, is_md = self.as_maybe_markdown(
             self.request.translate(field.description)
         )
         if is_md or len(desc) > length_limit:
