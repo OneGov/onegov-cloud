@@ -159,7 +159,7 @@ def deactivate(username: str) -> Callable[[CoreRequest, Framework], None]:
         if not user:
             abort('{} does not exist'.format(username))
 
-        user.active = False
+        user.deactivate()
         user.logout_all_sessions(request.app)
         click.secho('{} was deactivated'.format(username), fg='green')
 

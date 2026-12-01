@@ -362,6 +362,16 @@ class User(Base, TimestampMixin, ORMSearchable):
 
         return count
 
+    def deactivate(self) -> None:
+        """ Deactivates the user and clears the source.
+
+        The source is cleared so the user can be reactivated through the UI;
+        users with a source set (e.g. LDAP) cannot be edited there.
+        """
+        self.active = False
+        self.source = None
+        self.source_id = None
+
     def change_username(self, new_username: str, app: Framework) -> None:
         """ Changes the username, logging out all active sessions first. """
         self.logout_all_sessions(app)

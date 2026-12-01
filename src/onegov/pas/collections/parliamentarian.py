@@ -189,7 +189,7 @@ class PASParliamentarianCollection(
         for user in disable:
             if user:
                 log.info(f'Deactivating user {user.username}')
-                user.active = False
+                user.deactivate()
                 user.logout_all_sessions(self.app)
 
     def sync_user_accounts(self) -> dict[str, Any]:

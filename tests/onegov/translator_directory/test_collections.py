@@ -216,6 +216,11 @@ def test_translator_collection_update(translator_app: TestApp) -> None:
     assert translator_b.user.active
 
     # Add / Deactivate
+    # give user_b a source to make sure deactivation clears it, otherwise
+    # the user could not be reactivated through the UI (OGC-2682)
+    translator_b.user.source = 'ldap'
+    translator_b.user.source_id = 'b'
+    session.flush()
     collection.update_user(translator_a, 'a@a.a')
     collection.update_user(translator_b, None)
     translator_a.email = 'a@a.a'
@@ -229,6 +234,8 @@ def test_translator_collection_update(translator_app: TestApp) -> None:
     assert translator_a.user.active is True
     assert not translator_b.user
     assert not user_b.active
+    assert user_b.source is None
+    assert user_b.source_id is None
 
     # Delete / Reactivate
     user_b.role = 'member'
