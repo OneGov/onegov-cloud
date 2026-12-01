@@ -320,10 +320,22 @@ pre {
     transform: scale(1.1);
 }
 
+// Column-major order: names run top to bottom, then into the next column
 ul#parliamentarian_id {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
+    column-count: 2;
+    column-gap: 1rem;
+
+    li {
+        break-inside: avoid;
+    }
+
+    @include breakpoint(medium) {
+        column-count: 3;
+    }
+
+    @include breakpoint(large) {
+        column-count: 5;
+    }
 }
 
 #parliamentarian_id li.animate-in {

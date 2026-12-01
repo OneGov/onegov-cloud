@@ -611,6 +611,50 @@ def test_bulk_attendence_pdf_sorted_by_last_name(
     assert positions == sorted(positions)
 
 
+def test_plenary_bulk_lists_parliamentarians_by_last_name(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    transaction.begin()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 3, 31),
+            closed=False,
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    for first_name, last_name in (
+        ('Anna', 'Zürcher'),
+        ('Beat', 'Österli'),
+        ('Carla', 'Achermann'),
+        ('Dario', 'Meier'),
+    ):
+        person = people.add(first_name=first_name, last_name=last_name)
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                start=datetime.date(2020, 1, 1),
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    session.flush()
+    transaction.commit()
+
+    page = client.get('/attendences/new-bulk')
+    labels = page.pyquery('ul#parliamentarian_id li label').text().split()
+    names = [' '.join(pair) for pair in zip(labels[::2], labels[1::2])]
+    assert names == [
+        'Achermann Carla',
+        'Meier Dario',
+        'Österli Beat',
+        'Zürcher Anna',
+    ]
+
+
 def test_attendance_blocked_outside_any_settlement_run(
     client: Client[TestPasApp],
 ) -> None:

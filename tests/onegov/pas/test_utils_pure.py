@@ -10,6 +10,7 @@ from onegov.pas.utils import (
     is_active_kantonsrat_member,
     is_kantonsrat_president,
     is_president_for_attendance,
+    last_name_sort_key,
 )
 from types import SimpleNamespace
 
@@ -90,3 +91,21 @@ def test_is_president_for_attendance() -> None:
     commission = _obj(
         type='commission', commission_id='c1', date=date(2021, 6, 1))
     assert is_president_for_attendance(president, commission) is True
+
+
+def test_last_name_sort_key_orders_by_last_name() -> None:
+    people = [
+        _obj(first_name='Anna', last_name='Zürcher'),
+        _obj(first_name='Beat', last_name='Österli'),
+        _obj(first_name='Carla', last_name='meier'),
+        _obj(first_name='Anna', last_name='Meier'),
+        _obj(first_name='Dora', last_name='Achermann'),
+    ]
+    ordered = sorted(people, key=last_name_sort_key)
+    assert [(p.last_name, p.first_name) for p in ordered] == [
+        ('Achermann', 'Dora'),
+        ('Meier', 'Anna'),
+        ('meier', 'Carla'),
+        ('Österli', 'Beat'),
+        ('Zürcher', 'Anna'),
+    ]
