@@ -3364,16 +3364,12 @@ def make_rules_whole_day(
 
 
 FREE_ALLOCATION_COLUMNS = (
-    ('Resource', 40),
-    ('Date', 11),
-    ('Weekday', 9),
-    ('Start', 16),
-    ('End', 16),
-    ('Whole day', 10),
-    ('Free spots', 11),
-    ('Quota', 7),
-    ('Pending reservations', 21),
-    ('Availability period', 40),
+    ('Ressource', 40),
+    ('Datum', 11),
+    ('Wochentag', 11),
+    ('Beginn', 16),
+    ('Ende', 16),
+    ('Verfügbarkeitszeitraum', 40),
 )
 FREE_ALLOCATION_WEEKDAYS = ('Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So')
 
@@ -3392,11 +3388,10 @@ def free_allocation_rows(
     A time span is free if it isn't reserved or blocked in the resource
     itself, its internal (virtual) layer or a blocking resource. Pending
     reservations (submitted, but not yet accepted) don't reserve anything
-    yet, they are counted separately.
+    yet.
     """
     from bisect import bisect_right
     from libres.db.models import Allocation, ReservedSlot
-    from libres.db.models import Reservation
 
     scheduler = resource.scheduler
     session = scheduler.session
@@ -3460,38 +3455,6 @@ def free_allocation_rows(
         index = bisect_right(blocked_starts, span_end) - 1
         return index >= 0 and blocked_ends[index] >= span_start
 
-    # Pending reservations of both layers, by day (UTC)
-    pending: defaultdict[date, list[tuple[int, datetime, datetime]]]
-    pending = defaultdict(list)
-    pending_query = in_range(
-        session.query(Reservation.id, Reservation.start, Reservation.end)
-        .filter(
-            Reservation.resource.in_((resource.id, resource.virtual_id)),
-            Reservation.status == 'pending',
-            Reservation.session_id.is_(None),
-            Reservation.start.isnot(None)
-        ),
-        Reservation.start, Reservation.end
-    )
-    for reservation_id, reservation_start, reservation_end in pending_query:
-        day = reservation_start.date()
-        while day <= reservation_end.date():
-            pending[day].append(
-                (reservation_id, reservation_start, reservation_end))
-            day += timedelta(days=1)
-
-    def count_pending(span_start: datetime, span_end: datetime) -> int:
-        ids: set[int] = set()
-        day = span_start.date()
-        while day <= span_end.date():
-            ids.update(
-                reservation_id
-                for reservation_id, s, e in pending.get(day, ())
-                if s <= span_end and span_start <= e
-            )
-            day += timedelta(days=1)
-        return len(ids)
-
     def local(value: datetime) -> datetime:
         return sedate.to_timezone(value, timezone).replace(tzinfo=None)
 
@@ -3505,13 +3468,12 @@ def free_allocation_rows(
         counts = taken.get(allocation.group, Counter())
         quota = allocation.quota
 
-        # Consecutive slots with the same number of free spots are merged
+        # Consecutive free (or taken) slots are merged
         spans: list[list[Any]] = []
         for slot_start, slot_end in allocation.all_slots():
-            if is_blocked(slot_start, slot_end):
-                free = 0
-            else:
-                free = max(quota - counts.get(slot_start, 0), 0)
+            free = not is_blocked(slot_start, slot_end) and (
+                counts.get(slot_start, 0) < quota
+            )
 
             if spans and spans[-1][2] == free and (
                 spans[-1][1] + timedelta(microseconds=1) == slot_start
@@ -3526,9 +3488,6 @@ def free_allocation_rows(
 
             display_start = local(span_start)
             display_end = local(span_end + timedelta(microseconds=1))
-            whole_day = allocation.whole_day and (
-                span_start == allocation.start and span_end == allocation.end
-            )
             rule = (allocation.data or {}).get('rule')
             yield (
                 resource.title,
@@ -3536,10 +3495,6 @@ def free_allocation_rows(
                 FREE_ALLOCATION_WEEKDAYS[display_start.weekday()],
                 display_start,
                 display_end,
-                'yes' if whole_day else 'no',
-                free,
-                quota,
-                count_pending(span_start, span_end) or '',
                 rule_titles.get(rule, '') if rule else '',
             )
 
@@ -3558,7 +3513,7 @@ def write_free_allocations_xlsx(
     datetime_format = workbook.add_format({'num_format': 'dd.mm.yyyy hh:mm'})
     formats = {1: date_format, 3: datetime_format, 4: datetime_format}
 
-    worksheet = workbook.add_worksheet('Free allocations')
+    worksheet = workbook.add_worksheet('Freie Verfügbarkeiten')
     for column, (title, width) in enumerate(FREE_ALLOCATION_COLUMNS):
         worksheet.set_column(column, column, width, formats.get(column))
         worksheet.write(0, column, title, header)
@@ -3629,7 +3584,7 @@ def export_free_allocations(
     resource itself, its internal layer (e.g. imported reservations) nor a
     blocking resource. Partly reservable allocations are split into their
     free parts. Pending reservations (not yet accepted) don't reserve
-    anything, they are listed in their own column.
+    anything.
 
     onegov-org --select '/onegov_town6/oberaegeri' export-free-allocations
         --output free-allocations.xlsx --resource 'lagerhaus-*'
