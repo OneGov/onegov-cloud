@@ -829,7 +829,10 @@ def join_group(self: GroupInvite, request: FeriennetRequest) -> None:
         a_id for a_id, in request.session.query(Attendee.id)
         .filter_by(username=self.username)
     }
-    if booking.attendee_id not in own_children:
+    if (
+        booking.attendee_id not in own_children
+        or booking.occasion_id != self.occasion.id
+    ):
         request.alert(
             _('Not permitted to join this attendee to the group'))
         return
