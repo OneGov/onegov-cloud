@@ -2763,7 +2763,7 @@ class OccurrencesLayout(DefaultLayout, EventLayoutMixin):
                             self.request.link(self.request.app.org,
                                               'event-settings')
                         ),
-                        attrs={'class': 'edit-link'}
+                        attrs={'class': 'settings-link'}
                     )
 
                 yield Link(
