@@ -183,6 +183,8 @@ class AllocationRuleForm(Form):
         def quota_limit(self) -> int: ...
         @property
         def partly_available(self) -> bool: ...
+        @property
+        def adjustable_reservation_range(self) -> bool: ...
 
         def generate_dates(
             self,
@@ -542,12 +544,23 @@ class AllocationForm(Form, AllocationFormHelpers):
         """ Passed to :meth:`libres.db.scheduler.Scheduler.allocate`. """
         raise NotImplementedError
 
+    # NOTE: This changes how non-partly-available allocations behave in
+    #       the calendar view. If this is `False` (the default) then the
+    #       reservation times always matches the allocation times. If this
+    #       is `True` the reservation can be shorter, but still blocks
+    #       the entire allocation.
+    @property
+    def adjustable_reservation_range(self) -> bool:
+        """ Passed to :meth:`libres.db.scheduler.Scheduler.allocate`. """
+        raise NotImplementedError
+
     # FIXME: This collides with Form.data which is not ideal, we should
     #        probably choose a different name for this
     @property
     def data(self) -> dict[str, Any]:
         """ Passed to :meth:`libres.db.scheduler.Scheduler.allocate`. """
         return {
+            'adjustable_reservation_range': self.adjustable_reservation_range,
             'pricing_method': self.pricing_method.data,
             'price_per_item': self.price_per_item.data,
             'price_per_hour': self.price_per_hour.data,
@@ -623,11 +636,17 @@ class AllocationEditForm(Form, AllocationFormHelpers):
         fieldset=_('Security')
     )
 
+    @property
+    def adjustable_reservation_range(self) -> bool:
+        """ Passed to :meth:`libres.db.scheduler.Scheduler.allocate`. """
+        raise NotImplementedError
+
     # FIXME: same here
     @property
     def data(self) -> dict[str, Any]:
         """ Passed to :meth:`libres.db.scheduler.Scheduler.allocate`. """
         return {
+            'adjustable_reservation_range': self.adjustable_reservation_range,
             'pricing_method': self.pricing_method.data,
             'price_per_item': self.price_per_item.data,
             'price_per_hour': self.price_per_hour.data,
@@ -675,6 +694,7 @@ class DaypassAllocationForm(AllocationForm, Daypasses):
 
     whole_day = True
     partly_available = False
+    adjustable_reservation_range = False
 
     @property
     def quota(self) -> int:
@@ -697,6 +717,7 @@ class DaypassAllocationEditForm(AllocationEditForm, Daypasses):
 
     whole_day = True
     partly_available = False
+    adjustable_reservation_range = False
 
     @property
     def quota(self) -> int:
@@ -765,6 +786,22 @@ class RoomAllocationForm(AllocationForm):
         depends_on=('as_whole_day', 'no')
     )
 
+    reservation_range_is_adjustable = RadioField(
+        label=_('Reservation start/end may differ from allocation start/end'),
+        description=_(
+            'Reservations will still block the entire allocation, '
+            'but the time range the customer selected will be displayed '
+            'in the various management and calendar views.'
+        ),
+        choices=[
+            SelectChoice('yes', _('Yes')),
+            SelectChoice('no', _('No'))
+        ],
+        default='no',
+        fieldset=_('Time'),
+        depends_on=('as_whole_day', 'no', 'is_partly_available', 'no')
+    )
+
     per_time_slot = IntegerField(
         label=_('Reservations per time slot'),
         validators=[
@@ -792,6 +829,14 @@ class RoomAllocationForm(AllocationForm):
             # Hiding a field will still pass the default, we catch it here
             return False
         return self.is_partly_available.data == 'yes'
+
+    @property
+    def adjustable_reservation_range(self) -> bool:
+        if self.whole_day:
+            return False
+        if self.partly_available:
+            return False
+        return self.reservation_range_is_adjustable.data == 'yes'
 
     @property
     def dates(self) -> Sequence[tuple[datetime, datetime]]:
@@ -831,6 +876,7 @@ class DailyItemAllocationForm(AllocationForm, DailyItemFields):
 
     whole_day = True
     partly_available = False
+    adjustable_reservation_range = False
 
     @property
     def quota(self) -> int:
@@ -852,6 +898,7 @@ class DailyItemAllocationForm(AllocationForm, DailyItemFields):
 class DailyItemAllocationEditForm(AllocationEditForm, DailyItemFields):
     whole_day = True
     partly_available = False
+    adjustable_reservation_range = False
 
     @property
     def quota(self) -> int:
@@ -945,6 +992,13 @@ class RoomAllocationEditForm(AllocationEditForm):
     @property
     def partly_available(self) -> bool:
         return self.model.partly_available
+
+    @property
+    def adjustable_reservation_range(self) -> bool:
+        return (self.model.data or {}).get(
+            'adjustable_reservation_range',
+            False
+        )
 
     @property
     def dates(self) -> tuple[datetime, datetime]:

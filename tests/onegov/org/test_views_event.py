@@ -1048,7 +1048,7 @@ def test_event_filter_settings_stale_data(client: Client) -> None:
 
     # the edit bar link returns here after saving
     events = client.get('/events')
-    settings_link = events.pyquery('.edit-bar a.edit-link').attr('href')
+    settings_link = events.pyquery('.edit-bar a.settings-link').attr('href')
     assert settings_link is not None
     assert 'return-to=' in settings_link
 
