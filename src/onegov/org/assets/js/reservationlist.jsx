@@ -722,7 +722,7 @@ var ReservationForm = React.createClass({
         var buttonEnabled = this.isValidState();
         var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
         var showWholeDay = adjustableRange && this.props.wholeDay;
-        var showTimeRange = adjustableRange && (!this.props.wholeDay || !this.state.wholeDay);
+        var showTimeRange = adjustableRange && !(this.props.wholeDay && this.state.wholeDay);
         var hasPreviousTimeToOffer = !_.isEmpty(this.props.previousReservationState) &&
             (
                 this.props.previousReservationState.start !== this.state.start ||

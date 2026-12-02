@@ -496,7 +496,7 @@ rc.internalReserve = function(calendar, url, date, start, end, wholeDay) {
 rc.shouldRenderReservationForm = function(event, previousReservationState) {
     const adjustableRange = event.extendedProps.partlyAvailable || event.extendedProps.adjustableRange;
     const showWholeDay = adjustableRange && event.extendedProps.wholeDay;
-    const showTimeRange = adjustableRange && (!event.extendedProps.wholeDay || !(event.state && event.state.wholeDay));
+    const showTimeRange = adjustableRange && !(event.extendedProps.wholeDay && (event.state && event.state.wholeDay));
     const hasPreviousTimeToOffer = !_.isEmpty(previousReservationState) &&
         (
             previousReservationState.start !== moment(event.start).format('HH:mm') ||
@@ -1268,7 +1268,7 @@ ReservationForm = React.createClass({
         var buttonEnabled = this.isValidState();
         var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
         var showWholeDay = adjustableRange && this.props.wholeDay;
-        var showTimeRange = adjustableRange && (!this.props.wholeDay || !this.state.wholeDay);
+        var showTimeRange = adjustableRange && !(this.props.wholeDay && this.state.wholeDay);
         var hasPreviousTimeToOffer = !_.isEmpty(this.props.previousReservationState) &&
             (
                 this.props.previousReservationState.start !== this.state.start ||

@@ -417,6 +417,11 @@ def view_find_your_spot(
             # filter rooms according to the form selection
             rooms = [room for room in rooms if room.id in form.rooms.data]
 
+        # NOTE: This helper assumes the allocation is either partly available
+        #       or the reservation range is adjustable, since we add a single
+        #       slot and break out of the loop if that isn't the case. It's
+        #       not safe to use this helper with an allocation with a fixed
+        #       range, since it doesn't check for that to do the right thing
         def free_slots(
             allocation: Allocation,
             start: datetime | None,

@@ -1787,18 +1787,15 @@ def test_blocker_views(client: Client) -> None:
     )
     transaction.commit()
 
-    def adjust_blocker() -> Any:
-        blocker = scheduler.managed_blockers().one()
-        new_start = blocker.display_start() + timedelta(hours=1)
-        new_end = blocker.display_end() + timedelta(hours=1)
-        return client.post(
-            f'/reservation-blocker/{blocker.resource}/{blocker.id}/adjust'
-            f'?blocker-id={blocker.id}&start={quote(new_start.isoformat())}'
-            f'&end={quote(new_end.isoformat())}'
-            f'&csrf-token={client.csrf_token}'
-        ).json
-
-    assert adjust_blocker() == {
+    blocker = scheduler.managed_blockers().one()
+    new_start = blocker.display_start() + timedelta(hours=1)
+    new_end = blocker.display_end() + timedelta(hours=1)
+    assert client.post(
+        f'/reservation-blocker/{blocker.resource}/{blocker.id}/adjust'
+        f'?blocker-id={blocker.id}&start={quote(new_start.isoformat())}'
+        f'&end={quote(new_end.isoformat())}'
+        f'&csrf-token={client.csrf_token}'
+    ).json == {
         'success': False,
         'message': 'Diese Sperrzeit kann nicht angepasst werden'
     }
@@ -1809,7 +1806,12 @@ def test_blocker_views(client: Client) -> None:
     allocation.data = {'adjustable_reservation_range': True}
     transaction.commit()
 
-    assert adjust_blocker() == {'success': True}
+    assert client.post(
+        f'/reservation-blocker/{blocker.resource}/{blocker.id}/adjust'
+        f'?blocker-id={blocker.id}&start={quote(new_start.isoformat())}'
+        f'&end={quote(new_end.isoformat())}'
+        f'&csrf-token={client.csrf_token}'
+    ).json == {'success': True}
     blocker = scheduler.managed_blockers().one()
     assert blocker.display_start().hour == 12
     assert blocker.display_end().hour == 13
