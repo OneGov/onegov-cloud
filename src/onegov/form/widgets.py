@@ -310,7 +310,8 @@ class UploadMultipleWidget(FileInput):
                 kwargs.setdefault('required', True)
             input_html = self.render_input(field, **kwargs)
             return simple_template.format(input_html) + Markup('\n').join(
-                Markup('<small class="error">{}</small>').format(error)
+                Markup('<small class="error">{}</small>').format(
+                    field.gettext(error))
                 for error in field.errors
             )
         else:
@@ -322,7 +323,8 @@ class UploadMultipleWidget(FileInput):
                     wrapper_css_class='error' if subfield.errors else '',
                     **kwargs
                 ) + Markup('\n').join(
-                    Markup('<small class="error">{}</small>').format(error)
+                    Markup('<small class="error">{}</small>').format(
+                        field.gettext(error))
                     for error in subfield.errors
                 ) for subfield in field
             )

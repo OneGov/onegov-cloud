@@ -2156,6 +2156,29 @@ def test_view_mail_template(client: Client) -> None:
     assert expected_variables_in_docx == found_variables_in_docx
 
 
+def test_mail_templates_admin_only(client: Client) -> None:
+    data = copy.deepcopy(translator_data)
+    data['email'] = 'translator@example.org'
+    trs_id = TranslatorCollection(client.app).add(**data).id
+    transaction.commit()
+    url = f'/translator/{trs_id}/mail-templates'
+
+    client.login('translator@example.org', 'hunter2')
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_member()
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_editor()
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_admin()
+    client.get(url, status=200)
+
+
 def test_mail_templates_with_hometown_and_ticket_nr(client: Client) -> None:
     session = client.app.session()
     translator_data_copy = copy.deepcopy(translator_data)

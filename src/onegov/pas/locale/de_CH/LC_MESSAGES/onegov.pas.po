@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-11-05 16:54+0100\n"
+"POT-Creation-Date: 2026-12-01 15:07+0100\n"
 "PO-Revision-Date: 2021-03-03 16:24+0100\n"
 "Language-Team: German\n"
 "Language: de_CH\n"
@@ -352,6 +352,17 @@ msgstr "pro 1h"
 msgid "Rate set for ${year} alredy exists"
 msgstr "Sätze für ${year} bereits erfasst"
 
+msgid "Recipients"
+msgstr "Empfänger:innen"
+
+msgid ""
+"All administrators receive an e-mail when an Abschluss is set for a "
+"commission. Deselect administrators who should not receive it."
+msgstr ""
+"Alle Administrator:innen erhalten eine E-Mail, wenn für eine Kommission ein "
+"Abschluss gesetzt wird. Wählen Sie Administrator:innen ab, die diese nicht "
+"erhalten sollen."
+
 msgid "Closed"
 msgstr "Geschlossen"
 
@@ -482,6 +493,9 @@ msgstr "Möchten Sie diesen Satz wirklich löschen?"
 
 msgid "Delete rate set"
 msgstr "Satz löschen"
+
+msgid "Abschluss notifications"
+msgstr "Abschluss-Benachrichtigungen"
 
 msgid "Settlement runs"
 msgstr "Abrechnungsläufe"
@@ -833,6 +847,15 @@ msgid ""
 msgstr ""
 "Keine Kommissionen mit aktiven Mitgliedschaften für diesen "
 "Abrechnungszeitraum gefunden."
+
+msgid ""
+"The following parliamentarians have settlements in this run but no personnel "
+"number or contract number. Their rows in the payroll export (CSV) will be "
+"exported without these numbers."
+msgstr ""
+"Folgende Parlamentarier haben Abrechnungen in diesem Lauf, aber keine "
+"Personalnummer oder Vertragsnummer. Ihre Zeilen im Export KR-Entschädigungen "
+"(CSV) werden ohne diese Nummern exportiert."
 
 msgid "No settlement runs defined yet."
 msgstr "Noch keine Abrechnungsläufe erfasst"

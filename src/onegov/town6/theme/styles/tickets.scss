@@ -940,6 +940,16 @@ button {
 
 }
 
+.ticket-layout .main-title {
+    margin-bottom: 1rem;
+}
+
+h2.ticket-group-subtitle {
+    color: $primary-color;
+    font-weight: $global-weight-bold;
+    margin-bottom: 1rem;
+}
+
 .ticket-notifications {
     float: right;
 

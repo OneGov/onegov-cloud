@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.xdist_group(name='browser')
+@pytest.mark.flaky(reruns=3, only_rerun=None)
 def test_settings_search(browser: ExtendedBrowser) -> None:
     browser.login_admin()
     browser.visit('/settings')

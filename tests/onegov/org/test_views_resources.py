@@ -1655,6 +1655,9 @@ def test_reserve_allocation(
     assert '28. August 2015' in ticket
     assert '4' in ticket
 
+    # the resource title is shown prominently as a ticket subtitle
+    assert 'Tageskarte' in ticket.pyquery('.ticket-group-subtitle').text()
+
     # accept it
     assert 'Alle Reservationen annehmen' in ticket
     ticket = ticket.click('Alle Reservationen annehmen').follow()
@@ -1776,6 +1779,9 @@ def test_internal_reserve(
     assert 'Foobar' in ticket
     assert '28. August 2015' in ticket
     assert '4' in ticket
+
+    # the resource title is shown prominently as a ticket subtitle
+    assert 'Konferenzraum' in ticket.pyquery('.ticket-group-subtitle').text()
 
     # accept it
     assert 'Alle Reservationen annehmen' in ticket
@@ -5664,7 +5670,9 @@ def test_my_reservations_view(client: Client) -> None:
     reservation.data = {**(reservation.data or {}), 'kaba': {'code': KABA}}
     org = client.app.org
     org.meta = {**org.meta, 'kaba_configurations': [{
-        'site_id': 'site', 'api_key': 'key', 'api_secret': 'secret',
+        'site_id': 'site',
+        'client_id': 'client',
+        'client_secret': 'secret',
     }]}
     transaction.commit()
 

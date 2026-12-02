@@ -24,7 +24,7 @@ class MockField(Field):
 
         self.type = type
         self.data = data
-        self.render_kw = None  # type: ignore[assignment]
+        self.render_kw = None
 
         if choices is not None:
             self.choices = choices
