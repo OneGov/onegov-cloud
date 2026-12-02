@@ -578,6 +578,8 @@ def handle_edit_rule(
                 updated_rule['last_run'] = utcnow()  # Reset last_run
                 updated_rule['iteration'] = 0  # Reset iteration count
                 rules[i] = updated_rule
+                # make sure form.apply uses the correct iteration count
+                form.rule = updated_rule
                 break
         self.content['rules'] = rules
 

@@ -315,8 +315,12 @@ class AllocationRuleForm(Form):
             end = self['end'].data + end_offset
 
             if 'start_time' in self:
-                start_time = self['start_time'].data
-                end_time = self['end_time'].data
+                if 'whole_day' in self and self['whole_day'].data == 'yes':
+                    start_time = time()
+                    end_time = time(23, 59, 59, 999999)
+                else:
+                    start_time = self['start_time'].data
+                    end_time = self['end_time'].data
             else:
                 start_time = None
                 end_time = None
