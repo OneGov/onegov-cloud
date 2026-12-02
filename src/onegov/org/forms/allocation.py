@@ -107,6 +107,7 @@ class AllocationFormHelpers:
         end: date | None,
         start_time: time | None = None,
         end_time: time | None = None,
+        whole_day: bool = False,
         weekdays: Iterable[int] | None = None
     ) -> list[tuple[datetime, datetime]]:
         """ Takes the given dates and generates the date tuples.
@@ -136,7 +137,10 @@ class AllocationFormHelpers:
         if start_time is None or end_time is None:
             return [(d, d) for d in dates if not self.is_excluded(d)]
         else:
-            if end_time < start_time:
+            if whole_day:
+                start_time = time()
+                end_time = time(23, 59, 59, 999999)
+            if end_time <= start_time:
                 end_offset = timedelta(days=1)
             else:
                 end_offset = timedelta()
@@ -192,6 +196,7 @@ class AllocationRuleForm(Form):
             end: date | None,
             start_time: time | None = None,
             end_time: time | None = None,
+            whole_day: bool = False,
             weekdays: Iterable[int] | None = None
         ) -> Sequence[tuple[datetime, datetime]]: ...
 
@@ -326,6 +331,7 @@ class AllocationRuleForm(Form):
                 end,
                 start_time=start_time,
                 end_time=end_time,
+                whole_day=self.whole_day,
                 weekdays=self.weekdays
             )
 
@@ -845,6 +851,7 @@ class RoomAllocationForm(AllocationForm):
             self.end.data,
             self.start_time.data,
             self.end_time.data,
+            self.whole_day,
             self.weekdays
         )
 
@@ -968,7 +975,7 @@ class RoomAllocationEditForm(AllocationEditForm):
     )
 
     def ensure_start_before_end(self) -> bool | None:
-        if self.whole_day:
+        if not self.partly_available and self.whole_day:
             return None
 
         assert self.start_time.data is not None
@@ -983,10 +990,14 @@ class RoomAllocationEditForm(AllocationEditForm):
 
     @property
     def quota(self) -> int:
+        if self.partly_available:
+            return 1
         return self.per_time_slot.data  # type:ignore[return-value]
 
     @property
     def whole_day(self) -> bool:
+        if self.partly_available:
+            return False
         return self.as_whole_day.data == 'yes'
 
     @property
@@ -995,6 +1006,10 @@ class RoomAllocationEditForm(AllocationEditForm):
 
     @property
     def adjustable_reservation_range(self) -> bool:
+        if self.whole_day:
+            return False
+        if self.partly_available:
+            return False
         return (self.model.data or {}).get(
             'adjustable_reservation_range',
             False
