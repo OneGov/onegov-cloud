@@ -326,17 +326,12 @@ class AllocationRuleForm(Form):
                 start_time = None
                 end_time = None
 
-            if 'whole_day' in self:
-                whole_day = self['whole_day'].data == 'yes'
-            else:
-                whole_day = True
-
             dates = self.generate_dates(
                 start,
                 end,
                 start_time=start_time,
                 end_time=end_time,
-                whole_day=whole_day,
+                whole_day=self.whole_day,
                 weekdays=self.weekdays
             )
 

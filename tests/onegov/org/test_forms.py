@@ -378,6 +378,27 @@ def test_generate_datetimes() -> None:
             (datetime(2015, 1, 2, 12), datetime(2015, 1, 3))
     ]
 
+    # identical start and end times span 24 hours, rather than
+    # resulting in an allocation with a duration of zero
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 2), time(8, 0), time(8, 0)) == [
+            (datetime(2015, 1, 1, 8), datetime(2015, 1, 2, 8)),
+            (datetime(2015, 1, 2, 8), datetime(2015, 1, 3, 8))
+    ]
+
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 1), time(0, 0), time(0, 0)) == [
+            (datetime(2015, 1, 1), datetime(2015, 1, 2))
+    ]
+
+    # whole day ignores the given times
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 2), time(8, 0), time(8, 0),
+        whole_day=True) == [
+            (datetime(2015, 1, 1), datetime(2015, 1, 1, 23, 59, 59, 999999)),
+            (datetime(2015, 1, 2), datetime(2015, 1, 2, 23, 59, 59, 999999))
+    ]
+
 
 def test_combine_datetime() -> None:
     helper: Any = AllocationFormHelpers()

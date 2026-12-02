@@ -5205,6 +5205,89 @@ def test_allocation_rules_on_rooms(client: Client) -> None:
     assert count_allocations() == 7
 
 
+@pytest.mark.parametrize('start_time,end_time,whole_day,expected', [
+    # regular range on the same day
+    ('08:00', '12:00', False, [
+        (datetime(2019, 1, 1, 8), datetime(2019, 1, 1, 12)),
+        (datetime(2019, 1, 2, 8), datetime(2019, 1, 2, 12)),
+        (datetime(2019, 1, 3, 8), datetime(2019, 1, 3, 12)),
+    ]),
+    # overnight range
+    ('22:00', '02:00', False, [
+        (datetime(2019, 1, 1, 22), datetime(2019, 1, 2, 2)),
+        (datetime(2019, 1, 2, 22), datetime(2019, 1, 3, 2)),
+        (datetime(2019, 1, 3, 22), datetime(2019, 1, 4, 2)),
+    ]),
+    # identical start and end, the end needs to move to the next day,
+    # otherwise we try to create allocations with a duration of zero
+    ('08:00', '08:00', False, [
+        (datetime(2019, 1, 1, 8), datetime(2019, 1, 2, 8)),
+        (datetime(2019, 1, 2, 8), datetime(2019, 1, 3, 8)),
+        (datetime(2019, 1, 3, 8), datetime(2019, 1, 4, 8)),
+    ]),
+    # libres considers allocations from midnight to midnight whole day
+    ('00:00', '00:00', True, [
+        (datetime(2019, 1, 1), datetime(2019, 1, 2)),
+        (datetime(2019, 1, 2), datetime(2019, 1, 3)),
+        (datetime(2019, 1, 3), datetime(2019, 1, 4)),
+    ]),
+])
+@freeze_time('2018-12-31')
+def test_allocation_rules_times_on_rooms(
+    client: Client,
+    start_time: str,
+    end_time: str,
+    whole_day: bool,
+    expected: list[tuple[datetime, datetime]]
+) -> None:
+
+    client.login_admin()
+
+    page = client.get('/resources').click('Raum')
+    page.form['title'] = 'Room'
+    page.form.submit()
+
+    page = (
+        client.get('/resource/room')
+        .click('Verfügbarkeitszeiträume')
+        .click('Verfügbarkeitszeitraum')
+    )
+    page.form['title'] = 'Täglich'
+    page.form['extend'] = 'daily'
+    page.form['start'] = '2019-01-01'
+    page.form['end'] = '2019-01-02'
+    page.form['as_whole_day'] = 'no'
+    page.form['start_time'] = start_time
+    page.form['end_time'] = end_time
+    page.form['is_partly_available'] = 'no'
+    page = page.form.submit().follow()
+    assert 'Verfügbarkeitszeitraum aktiv, 2 Verfügbarkeiten erstellt' in page
+
+    # the extension needs to generate the same kind of allocation
+    with freeze_time('2019-01-02 22:00:00'):
+        client.get('/resource/room/process-rules')
+
+    resources = ResourceCollection(client.app.libres_context)
+    resource = resources.by_name('room')
+    assert resource is not None
+    scheduler = resource.get_scheduler(client.app.libres_context)
+    allocations = (
+        scheduler.managed_allocations()
+        .order_by(ResourceAllocation._start)
+        .all()
+    )
+    assert [
+        (
+            allocation.display_start().replace(tzinfo=None),
+            allocation.display_end().replace(tzinfo=None)
+        )
+        for allocation in allocations
+    ] == expected
+    assert all(
+        allocation.whole_day is whole_day for allocation in allocations
+    )
+
+
 @freeze_time('2018-12-31')
 def test_allocation_rules_edit(client: Client) -> None:
     client.login_admin()
