@@ -819,6 +819,18 @@ class RoomAllocationForm(AllocationForm):
 
     quota_limit = 1
 
+    def ensure_start_before_end(self) -> bool | None:
+        if self.whole_day:
+            return None
+
+        assert self.start_time.data is not None
+        assert self.end_time.data is not None
+        if self.start_time.data >= self.end_time.data:
+            assert isinstance(self.start_time.errors, list)
+            self.start_time.errors.append(_('Start time before end time'))
+            return False
+        return None
+
     @property
     def quota(self) -> int:
         return self.per_time_slot.data  # type:ignore[return-value]
@@ -972,7 +984,7 @@ class RoomAllocationEditForm(AllocationEditForm):
     )
 
     def ensure_start_before_end(self) -> bool | None:
-        if self.whole_day:
+        if not self.partly_available and self.whole_day:
             return None
 
         assert self.start_time.data is not None
@@ -987,10 +999,14 @@ class RoomAllocationEditForm(AllocationEditForm):
 
     @property
     def quota(self) -> int:
+        if self.partly_available:
+            return 1
         return self.per_time_slot.data  # type:ignore[return-value]
 
     @property
     def whole_day(self) -> bool:
+        if self.partly_available:
+            return False
         return self.as_whole_day.data == 'yes'
 
     @property
@@ -999,6 +1015,10 @@ class RoomAllocationEditForm(AllocationEditForm):
 
     @property
     def adjustable_reservation_range(self) -> bool:
+        if self.whole_day:
+            return False
+        if self.partly_available:
+            return False
         return (self.model.data or {}).get(
             'adjustable_reservation_range',
             False
