@@ -45,7 +45,7 @@ dependencies = [
     "lazy-object-proxy",
     "ldap3",
     "legacy-cgi",
-    "libres>=1.5.1",
+    "libres>=1.5.2",
     "lingua-language-detector",
     "lxml",
     "markupsafe",
