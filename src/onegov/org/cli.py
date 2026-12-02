@@ -1615,6 +1615,8 @@ class ImportedReservation(TypedDict):
     rows: NotRequired[int]
     # The start and end of each of these rows (not split into days)
     ranges: NotRequired[list[tuple[datetime, datetime]]]
+    # The distinct comments of these rows, added as a ticket note
+    notes: NotRequired[list[str]]
 
 
 # resource name -> reservation id -> reservation
@@ -1682,6 +1684,10 @@ def run_logged_reservation_import(
 
 
 RESERVATION_EXPORT_FIXED_COLUMNS = {0, 3, 6, 8, 22, 37}
+
+# Column with the comment of the manager (Kommentar Objekt-Verwalter),
+# which is added as a note to the ticket of the reservation
+RESERVATION_EXPORT_NOTE_COLUMN = 57
 
 # Columns that differ between the rows of the same reservation (order
 # number, dates, times, weekday, number of dates and duration), so they
@@ -2011,6 +2017,13 @@ def create_imported_reservations(
                     handler_code='RSV', handler_id=token_uuid.hex
                 )
                 ticket.accept_ticket(user)
+                if reservation.get('notes'):
+                    TicketNote.create(
+                        ticket,
+                        request,
+                        '\n\n'.join(reservation['notes']),
+                        owner=user.username,
+                    )
                 if reservation['state'] not in open_states:
                     ticket.close_ticket()
 
@@ -2176,7 +2189,8 @@ def parse_reservation_export(
         {22, 37, *(i for i, _ in shared_fields)}
         - RESERVATION_EXPORT_PER_DATE_COLUMNS)
     row_length = max(
-        *RESERVATION_EXPORT_FIXED_COLUMNS, *detail_columns) + 1
+        *RESERVATION_EXPORT_FIXED_COLUMNS, RESERVATION_EXPORT_NOTE_COLUMN,
+        *detail_columns) + 1
 
     # A reservation may span multiple (not necessarily consecutive) rows
     # with the same shopping cart id
@@ -2226,6 +2240,11 @@ def parse_reservation_export(
         reservation['general']['email'] = email
         fields['kontaktangaben_e_mail'] = email
         reservation['state'] = str(row[37])
+
+        note = str(row[RESERVATION_EXPORT_NOTE_COLUMN] or '').strip()
+        notes = reservation.setdefault('notes', [])
+        if note and note not in notes:
+            notes.append(note)
 
         for i, field in shared_fields:
             if i >= len(row):
@@ -5039,59 +5058,91 @@ def resource_field_ids(
     return entries, shared
 
 
-@cli.command(name='get-shared-fields')
-def get_shared_fields(
+@cli.command(name='get-empty-mapping-file')
+def get_empty_mapping_file(
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """
-    Lists the form fields shared by at least 50% of the resources with a
-    form. Resources without a form are ignored.
+    Prints an empty mapping yaml for import-reservations.
 
-    onegov-org --select '/foo/bar' get-shared-fields
+    The form fields shared by at least 50% of the resources with a form are
+    listed under shared_fields, all other fields under the options of their
+    resource in resource_options. Resources without a form are ignored.
+
+    The Excel column numbers and option names cannot be known here and have
+    to be filled in by hand. The resource titles are used as resource names,
+    which may have to be adjusted to match the names in the export.
+
+    onegov-org --select '/foo/bar' get-empty-mapping-file > mapping.yaml
     """
 
-    def list_shared_fields(request: OrgRequest, app: OrgApp) -> None:
-        _, shared = resource_field_ids(app)
+    def quote(value: str) -> str:
+        return "'{}'".format(value.replace("'", "''"))
 
-        if not shared:
-            click.secho('No shared fields found', fg='yellow')
-            return
-
-        for id in shared:
-            click.echo(f'  : {id}')
-
-    return list_shared_fields
-
-
-@cli.command(name='get-unique-fields')
-def get_unique_fields(
-) -> Callable[[OrgRequest, OrgApp], None]:
-    """
-    Lists all resources with a form, together with their form fields which
-    are not shared by at least 50% of the resources with a form (see
-    get-shared-fields). Resources without a form are ignored.
-
-    onegov-org --select '/foo/bar' get-unique-fields
-    """
-
-    def list_unique_fields(request: OrgRequest, app: OrgApp) -> None:
+    def print_empty_mapping_file(request: OrgRequest, app: OrgApp) -> None:
         entries, shared = resource_field_ids(app)
         shared_ids = set(shared)
 
         if not entries:
-            click.secho('No resources with a form found', fg='yellow')
+            click.secho('No resources with a form found', fg='yellow',
+                        err=True)
             return
 
+        click.echo(
+            '# Defines which column in the Excel file corresponds to which '
+            'field in the form\n'
+            '# (Excel column number starts with 0)\n'
+            '#\n'
+            '# Example:\n'
+            '# Excel column number: Form field name\n'
+            '#\n'
+            '# If the information for one form field is in multiple columns, '
+            'you can list\n'
+            '# them separately with the same field name\n'
+            '# Example:\n'
+            '# 22: kontaktangaben_telefon\n'
+            '# 23: kontaktangaben_telefon\n'
+            '#\n'
+            '# The field names need to be the same as in the form\n'
+            '# Remove the fields which are not in the Excel file'
+        )
+        click.echo('shared_fields:')
+        for id in shared:
+            click.echo(f'  : {id}')
+
+        click.echo(
+            '\n'
+            '# Fields which are filled in with the given value for every '
+            'reservation\n'
+            '# Example:\n'
+            '# einverstandniserklarung_benutzungsordnung:\n'
+            '#   - Ich akzeptiere die Benutzungsordnung\n'
+            'prefilled_fields:\n'
+            '\n'
+            '# OPTIONS FILE\n'
+            '# Maps the resource names of the export to the resources and '
+            'the option\n'
+            '# names of the option file to the form fields of the resource\n'
+            '# Example:\n'
+            "# 'Resource name in the export':\n"
+            '#   name: resource-name\n'
+            '#\n'
+            '#   options:\n'
+            "#     'Option name in the option file': form_field_name"
+        )
+        click.echo('resource_options:')
         for title, name, ids in entries:
-            click.echo(f"  '{title}':")
-            click.echo(f'    name: {name}')
+            click.echo(f'  {quote(title)}:')
+            click.echo(f'    name: {name or ""}')
 
             unique = [id for id in ids if id not in shared_ids]
             if unique:
-                click.echo('    fields:')
+                click.echo('')
+                click.echo('    options:')
                 for id in unique:
                     click.echo(f'      : {id}')
+            click.echo('')
 
-    return list_unique_fields
+    return print_empty_mapping_file
 
 
 @cli.command(name='check-formcode')
