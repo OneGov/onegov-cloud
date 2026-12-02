@@ -275,11 +275,20 @@ def test_room_adjustable_reservation_range() -> None:
 
     # the edit form retains the setting of the allocation
     edit_form = RoomAllocationEditForm()
-    edit_form.model = Bunch(data={'adjustable_reservation_range': True})
+    model: Any = Bunch(
+        data={'adjustable_reservation_range': True},
+        partly_available=False,
+        whole_day=False,
+        display_start=lambda: datetime(2015, 8, 4, 12),
+        display_end=lambda: datetime(2015, 8, 4, 16),
+        quota=1
+    )
+    edit_form.model = model
+    edit_form.apply_model(model)
     assert edit_form.adjustable_reservation_range is True
     assert edit_form.data['adjustable_reservation_range'] is True
 
-    edit_form.model = Bunch(data=None)
+    edit_form.model = Bunch(data=None, partly_available=False)
     assert edit_form.adjustable_reservation_range is False
 
 
@@ -388,6 +397,7 @@ def test_combine_datetime() -> None:
 def test_edit_room_allocation_form() -> None:
 
     form = RoomAllocationEditForm()
+    form.model = Bunch(partly_available=False)
     form.apply_dates(datetime(2015, 1, 1, 12, 0), datetime(2015, 1, 1, 18, 0))
 
     assert form.date.data == date(2015, 1, 1)
@@ -429,6 +439,7 @@ def test_edit_room_allocation_form_whole_day() -> None:
         ('end_time', '08:00'),
         ('pricing_method', 'inherit')
     ]))
+    form.model = Bunch(partly_available=False)
     assert form.per_time_slot.data == 1
     form.request = Bunch(translate=lambda txt: txt, include=lambda src: None)  # type: ignore[assignment]
     assert not form.validate()
@@ -445,6 +456,7 @@ def test_edit_room_allocation_form_whole_day() -> None:
         ('end_time', '08:00'),
         ('pricing_method', 'inherit')
     ]))
+    form.model = Bunch(partly_available=False)
 
     assert form.validate()
     assert not form.errors

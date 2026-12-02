@@ -107,6 +107,7 @@ class AllocationFormHelpers:
         end: date | None,
         start_time: time | None = None,
         end_time: time | None = None,
+        whole_day: bool = False,
         weekdays: Iterable[int] | None = None
     ) -> list[tuple[datetime, datetime]]:
         """ Takes the given dates and generates the date tuples.
@@ -136,7 +137,10 @@ class AllocationFormHelpers:
         if start_time is None or end_time is None:
             return [(d, d) for d in dates if not self.is_excluded(d)]
         else:
-            if end_time < start_time:
+            if whole_day:
+                start_time = time()
+                end_time = time(23, 59, 59, 999999)
+            if end_time <= start_time:
                 end_offset = timedelta(days=1)
             else:
                 end_offset = timedelta()
@@ -192,6 +196,7 @@ class AllocationRuleForm(Form):
             end: date | None,
             start_time: time | None = None,
             end_time: time | None = None,
+            whole_day: bool = False,
             weekdays: Iterable[int] | None = None
         ) -> Sequence[tuple[datetime, datetime]]: ...
 
@@ -315,21 +320,23 @@ class AllocationRuleForm(Form):
             end = self['end'].data + end_offset
 
             if 'start_time' in self:
-                if 'whole_day' in self and self['whole_day'].data == 'yes':
-                    start_time = time()
-                    end_time = time(23, 59, 59, 999999)
-                else:
-                    start_time = self['start_time'].data
-                    end_time = self['end_time'].data
+                start_time = self['start_time'].data
+                end_time = self['end_time'].data
             else:
                 start_time = None
                 end_time = None
+
+            if 'whole_day' in self:
+                whole_day = self['whole_day'].data == 'yes'
+            else:
+                whole_day = True
 
             dates = self.generate_dates(
                 start,
                 end,
                 start_time=start_time,
                 end_time=end_time,
+                whole_day=whole_day,
                 weekdays=self.weekdays
             )
 
@@ -819,18 +826,6 @@ class RoomAllocationForm(AllocationForm):
 
     quota_limit = 1
 
-    def ensure_start_before_end(self) -> bool | None:
-        if self.whole_day:
-            return None
-
-        assert self.start_time.data is not None
-        assert self.end_time.data is not None
-        if self.start_time.data >= self.end_time.data:
-            assert isinstance(self.start_time.errors, list)
-            self.start_time.errors.append(_('Start time before end time'))
-            return False
-        return None
-
     @property
     def quota(self) -> int:
         return self.per_time_slot.data  # type:ignore[return-value]
@@ -861,6 +856,7 @@ class RoomAllocationForm(AllocationForm):
             self.end.data,
             self.start_time.data,
             self.end_time.data,
+            self.whole_day,
             self.weekdays
         )
 
