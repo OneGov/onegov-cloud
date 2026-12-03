@@ -1,7 +1,7 @@
 """ The settings view, defining things like the logo or color of the org. """
 from wtforms.fields import BooleanField, IntegerField
 
-from onegov.core.security import Secret
+from onegov.core.security import Private, Secret
 from onegov.form import Form, merge_forms, move_fields
 from onegov.org import _
 from onegov.org.elements import Link
@@ -204,7 +204,7 @@ def town_handle_footer_settings(
     permission=Secret, form=DataRetentionPolicyForm,
     setting=_('Data Retention Policy'), icon='far fa-trash', order=60,
 )
-def town_handle_ticket_data_deletion_settings(
+def town_handle_ticket_data_retention_settings(
     self: Organisation,
     request: TownRequest,
     form: DataRetentionPolicyForm
@@ -220,6 +220,18 @@ def town_handle_ticket_data_deletion_settings(
         self, request, form, _('Data Retention Policy'),
         SettingsLayout(self, request),
     )
+
+
+@TownApp.view(
+    model=Organisation, name='dismiss-data-retention-note',
+    permission=Private, request_method='POST'
+)
+def town_dismiss_data_retention_note(
+    self: Organisation,
+    request: TownRequest,
+) -> None:
+    request.assert_valid_csrf_token()
+    request.browser_session['dismissed_data_retention_note'] = True
 
 
 @TownApp.setting_form(

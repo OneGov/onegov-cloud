@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from onegov.org.exceptions import MTANAccessLimitExceeded
     from onegov.org.models import Organisation
     from onegov.town6.request import TownRequest
+    from onegov.user import User
 
 
 class TownApp(OrgApp, FoundationApp):
@@ -42,6 +43,13 @@ class TownApp(OrgApp, FoundationApp):
     @property
     def font_family(self) -> str | None:
         return self.theme_options.get('body-font-family-ui')
+
+    def on_login(
+        self,
+        request: TownRequest,  # type:ignore[override]
+        user: User,
+    ) -> None:
+        request.browser_session.pop('dismissed_data_retention_note', None)
 
 
 @TownApp.webasset_path()

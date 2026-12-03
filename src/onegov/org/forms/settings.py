@@ -2199,6 +2199,7 @@ class DataRetentionPolicyForm(Form):
 
     auto_archive_timespan = RadioField(
         label=_('Duration from opening a ticket to its automatic archival'),
+        fieldset=_('Tickets'),
         validators=[InputRequired()],
         default=0,
         coerce=int,
@@ -2206,7 +2207,11 @@ class DataRetentionPolicyForm(Form):
     )
 
     auto_delete_timespan = RadioField(
-        label=_('Duration from archived state until deleted automatically'),
+        label=_(
+            'Duration from the archived state of a ticket until deleted '
+            'automatically'
+        ),
+        fieldset=_('Tickets'),
         validators=[InputRequired()],
         default=0,
         coerce=int,
@@ -2218,6 +2223,11 @@ class DataRetentionPolicyForm(Form):
             'Duration from audit trail entry creation '
             'until deleted automatically'
         ),
+        description=_(
+            'The audit trail records changes to content and users, '
+            'including who made them and when.'
+        ),
+        fieldset=_('Audit Trail'),
         validators=[InputRequired()],
         default=0,
         coerce=int,
