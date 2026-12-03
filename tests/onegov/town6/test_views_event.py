@@ -310,7 +310,8 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
 
     page = client.get('/events')
 
-    # filter link: href routes through the (intercooler) filters sub-view
+    # filter link: the filter url lives only in ic-get-from (intercooler);
+    # the href never exposes it, so crawlers can't follow the url explosion
     anchors = page.pyquery(
         '.occurrences-filter-tags a, '
         '.occurrences-filter-ranges a, '
@@ -320,7 +321,7 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
     assert page.pyquery('.filter-periods a')  # keyword filters rendered
     for anchor in anchors:
         url = anchor.attrib['ic-get-from']
-        assert anchor.attrib['href'] == url
+        assert anchor.attrib['href'] == '#'
         assert '/events/filters?' in url
 
         # non-XHR (bot / no JavaScript): bounced to the bare collection
