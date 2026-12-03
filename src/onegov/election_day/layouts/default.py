@@ -48,6 +48,7 @@ class DefaultLayout(ChameleonLayout):
     def __init__(self, model: Any, request: ElectionDayRequest) -> None:
         super().__init__(model, request)
 
+        self.request.include('bootstrap')
         self.request.include('common')
         self.request.include('chosen')
         self.request.include('custom')

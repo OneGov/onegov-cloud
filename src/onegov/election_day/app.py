@@ -4,7 +4,7 @@ from dectate import directive
 from more.content_security import NONE
 from more.content_security import SELF
 from more.content_security.core import content_security_policy_tween_factory
-from onegov.core import Framework
+from onegov.bootstrap.integration import BootstrapApp
 from onegov.core import utils
 from onegov.core.filestorage import FilestorageFile
 from onegov.core.framework import current_language_tween_factory
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from onegov.election_day.models import Municipality
 
 
-class ElectionDayApp(Framework, FormApp, UserApp, DepotApp):
+class ElectionDayApp(BootstrapApp, FormApp, UserApp, DepotApp):
     """ The election day application. Include this in your onegov.yml to serve
     it with onegov-server.
 
@@ -107,7 +107,7 @@ class ElectionDayApp(Framework, FormApp, UserApp, DepotApp):
         Note how you need to add apostrophes around the definition!
         """
 
-        return {'primary-color': color}
+        return {'primary-color-ui': color}
 
     @property
     def pages_cache(self) -> RedisCacheRegion:
@@ -375,7 +375,6 @@ def get_common_asset() -> Iterator[str]:
     yield 'tablesaw-init.js'
 
     # other frameworks
-    yield 'foundation.js'
     yield 'underscore.js'
     yield 'iframeResizer.contentWindow.js'
 

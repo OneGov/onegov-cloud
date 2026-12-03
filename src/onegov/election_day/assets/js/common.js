@@ -1,6 +1,3 @@
-// initialize all foundation functions
-$(document).foundation();
-
 // collapse tables whising to be collapsible
 $('.collapsible.collapsed tbody tr:not(.sticky-row):not(.more)').hide();
 $('.collapsible.collapsed tfoot tr:not(.more)').hide();
@@ -33,7 +30,3 @@ $('select.redirect-dropdown option[data-redirect]').on("click", function() {
 $('select.redirect-dropdown').on("change", function() {
     this.options[this.selectedIndex].click();
 });
-
-// force all dropdowns to be rendered in the direction specified in the
-// options of said dropdown (so if we say align:left, *always* align left)
-Foundation.libs.dropdown.small = function() { return false; };
