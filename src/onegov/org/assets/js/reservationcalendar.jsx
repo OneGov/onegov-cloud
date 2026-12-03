@@ -494,8 +494,9 @@ rc.internalReserve = function(calendar, url, date, start, end, wholeDay) {
 
 // eslint-disable-next-line complexity
 rc.shouldRenderReservationForm = function(event, previousReservationState) {
-    const showWholeDay = event.extendedProps.partlyAvailable && event.extendedProps.wholeDay;
-    const showTimeRange = event.extendedProps.partlyAvailable && (!event.extendedProps.wholeDay || !(event.state && event.state.wholeDay));
+    const adjustableRange = event.extendedProps.partlyAvailable || event.extendedProps.adjustableRange;
+    const showWholeDay = adjustableRange && event.extendedProps.wholeDay;
+    const showTimeRange = adjustableRange && !(event.extendedProps.wholeDay && (event.state && event.state.wholeDay));
     const hasPreviousTimeToOffer = !_.isEmpty(previousReservationState) &&
         (
             previousReservationState.start !== moment(event.start).format('HH:mm') ||
@@ -1252,21 +1253,22 @@ ReservationForm = React.createClass({
         return quota > 0 && quota <= this.props.quotaLeft;
     },
     isValidState: function() {
-        if (this.props.partlyAvailable) {
-            if (this.props.wholeDay && this.state.wholeDay) {
-                return true;
-            } else {
-                return this.isValidStart(this.state.start) && this.isValidEnd(this.state.end);
-            }
-        } else {
-            return this.isValidQuota(this.state.quota);
+        var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
+        var result = true;
+        if (adjustableRange && !(this.props.wholeDay && this.state.wholeDay)) {
+            result = this.isValidStart(this.state.start) && this.isValidEnd(this.state.end);
         }
+        if (!this.props.partlyAvailable) {
+            result = result && this.isValidQuota(this.state.quota);
+        }
+        return result;
     },
     // eslint-disable-next-line complexity
     render: function() {
         var buttonEnabled = this.isValidState();
-        var showWholeDay = this.props.partlyAvailable && this.props.wholeDay;
-        var showTimeRange = this.props.partlyAvailable && (!this.props.wholeDay || !this.state.wholeDay);
+        var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
+        var showWholeDay = adjustableRange && this.props.wholeDay;
+        var showTimeRange = adjustableRange && !(this.props.wholeDay && this.state.wholeDay);
         var hasPreviousTimeToOffer = !_.isEmpty(this.props.previousReservationState) &&
             (
                 this.props.previousReservationState.start !== this.state.start ||
@@ -1365,6 +1367,7 @@ ReservationForm.render = function(element, event, previousReservationState, onSu
     ReactDOM.render(
         <ReservationForm
             partlyAvailable={event.extendedProps.partlyAvailable}
+            adjustableRange={event.extendedProps.adjustableRange}
             quota={event.extendedProps.quota}
             quotaLeft={event.extendedProps.quotaLeft}
             start={moment(event.start)}
@@ -1383,6 +1386,7 @@ ReservationForm.renderInternal = function(element, start, end, previousReservati
     ReactDOM.render(
         <ReservationForm
             partlyAvailable
+            adjustableRange
             quota={1}
             quotaLeft={1}
             start={moment(start)}

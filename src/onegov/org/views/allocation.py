@@ -508,6 +508,17 @@ def handle_edit_rule(
     layout = layout or AllocationRulesLayout(self, request)
 
     rule_id = rule_id_from_request(request)
+    existing_rule = next(
+        (
+            rule
+            for rule in self.content.get('rules', [])
+            if rule['id'] == rule_id
+        ),
+        None,
+    )
+    if existing_rule is None:
+        request.message(_('Availability period not found'), 'warning')
+        return request.redirect(request.link(self, name='rules'))
 
     if form.submitted(request):
 
@@ -604,18 +615,6 @@ def handle_edit_rule(
         return request.redirect(request.link(self, name='rules'))
 
     # Pre-populate the form with existing rule data
-    existing_rule = next(
-        (
-            rule
-            for rule in self.content.get('rules', [])
-            if rule['id'] == rule_id
-        ),
-        None,
-    )
-    if existing_rule is None:
-        request.message(_('Availability period not found'), 'warning')
-        return request.redirect(request.link(self, name='rules'))
-
     form.rule = existing_rule
 
     layout.edit_mode = True

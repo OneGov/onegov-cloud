@@ -73,6 +73,7 @@ def test_daypass_single_date() -> None:
     assert form.quota == 4
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'inherit',
         'price_per_hour': 0.0,
@@ -123,6 +124,7 @@ def test_room_single_date() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'inherit',
         'price_per_hour': 0.0,
@@ -143,6 +145,7 @@ def test_room_whole_day() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'inherit',
         'price_per_hour': 0.0,
@@ -164,6 +167,7 @@ def test_room_access() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'private',
         'pricing_method': 'inherit',
         'price_per_hour': 0.0,
@@ -185,6 +189,7 @@ def test_room_pricing_method_free() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'free',
         'price_per_hour': 0.0,
@@ -208,6 +213,7 @@ def test_room_pricing_method_per_hour() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'per_hour',
         'price_per_hour': 30.0,
@@ -231,12 +237,59 @@ def test_room_pricing_method_per_item() -> None:
     assert form.quota == 1
     assert form.quota_limit == 1
     assert form.data == {
+        'adjustable_reservation_range': False,
         'access': 'public',
         'pricing_method': 'per_item',
         'price_per_hour': 0.0,
         'price_per_item': 50.0,
         'currency': 'USD',
     }
+
+
+def test_room_adjustable_reservation_range() -> None:
+    form = RoomAllocationForm(data={
+        'as_whole_day': 'no',
+        'is_partly_available': 'no',
+        'reservation_range_is_adjustable': 'yes',
+    })
+    assert form.adjustable_reservation_range is True
+    assert form.data['adjustable_reservation_range'] is True
+
+    # ignored for partly available allocations
+    form = RoomAllocationForm(data={
+        'as_whole_day': 'no',
+        'is_partly_available': 'yes',
+        'reservation_range_is_adjustable': 'yes',
+    })
+    assert form.adjustable_reservation_range is False
+    assert form.data['adjustable_reservation_range'] is False
+
+    # and for whole day allocations
+    form = RoomAllocationForm(data={
+        'as_whole_day': 'yes',
+        'is_partly_available': 'no',
+        'reservation_range_is_adjustable': 'yes',
+    })
+    assert form.adjustable_reservation_range is False
+    assert form.data['adjustable_reservation_range'] is False
+
+    # the edit form retains the setting of the allocation
+    edit_form = RoomAllocationEditForm()
+    model: Any = Bunch(
+        data={'adjustable_reservation_range': True},
+        partly_available=False,
+        whole_day=False,
+        display_start=lambda: datetime(2015, 8, 4, 12),
+        display_end=lambda: datetime(2015, 8, 4, 16),
+        quota=1
+    )
+    edit_form.model = model
+    edit_form.apply_model(model)
+    assert edit_form.adjustable_reservation_range is True
+    assert edit_form.data['adjustable_reservation_range'] is True
+
+    edit_form.model = Bunch(data=None, partly_available=False)
+    assert edit_form.adjustable_reservation_range is False
 
 
 def test_room_multiple_dates() -> None:
@@ -325,6 +378,27 @@ def test_generate_datetimes() -> None:
             (datetime(2015, 1, 2, 12), datetime(2015, 1, 3))
     ]
 
+    # identical start and end times span 24 hours, rather than
+    # resulting in an allocation with a duration of zero
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 2), time(8, 0), time(8, 0)) == [
+            (datetime(2015, 1, 1, 8), datetime(2015, 1, 2, 8)),
+            (datetime(2015, 1, 2, 8), datetime(2015, 1, 3, 8))
+    ]
+
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 1), time(0, 0), time(0, 0)) == [
+            (datetime(2015, 1, 1), datetime(2015, 1, 2))
+    ]
+
+    # whole day ignores the given times
+    assert helper.generate_dates(
+        date(2015, 1, 1), date(2015, 1, 2), time(8, 0), time(8, 0),
+        whole_day=True) == [
+            (datetime(2015, 1, 1), datetime(2015, 1, 1, 23, 59, 59, 999999)),
+            (datetime(2015, 1, 2), datetime(2015, 1, 2, 23, 59, 59, 999999))
+    ]
+
 
 def test_combine_datetime() -> None:
     helper: Any = AllocationFormHelpers()
@@ -344,6 +418,7 @@ def test_combine_datetime() -> None:
 def test_edit_room_allocation_form() -> None:
 
     form = RoomAllocationEditForm()
+    form.model = Bunch(partly_available=False)
     form.apply_dates(datetime(2015, 1, 1, 12, 0), datetime(2015, 1, 1, 18, 0))
 
     assert form.date.data == date(2015, 1, 1)
@@ -385,6 +460,7 @@ def test_edit_room_allocation_form_whole_day() -> None:
         ('end_time', '08:00'),
         ('pricing_method', 'inherit')
     ]))
+    form.model = Bunch(partly_available=False)
     assert form.per_time_slot.data == 1
     form.request = Bunch(translate=lambda txt: txt, include=lambda src: None)  # type: ignore[assignment]
     assert not form.validate()
@@ -401,6 +477,7 @@ def test_edit_room_allocation_form_whole_day() -> None:
         ('end_time', '08:00'),
         ('pricing_method', 'inherit')
     ]))
+    form.model = Bunch(partly_available=False)
 
     assert form.validate()
     assert not form.errors

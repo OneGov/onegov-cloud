@@ -20,6 +20,7 @@ from onegov.pas.models import SettlementRun
 from onegov.user import UserCollection
 from uuid import UUID
 from webtest import Upload
+from webtest.forms import Checkbox
 
 
 from typing import Any, TYPE_CHECKING
@@ -1419,10 +1420,10 @@ def test_presidential_allowance_view(client: Client[TestPasApp]) -> None:
     assert 'CHF 20000' in result
 
 
-def test_abschluss_email_uses_commission_name(
-    client: Client[TestPasApp],
-) -> None:
-    client.login_admin()
+def set_abschluss_for_new_commission(client: Client[TestPasApp]) -> None:
+    """Sets up a commission with a member and sets Abschluss via the UI,
+    which triggers the Abschluss notification. Expects a logged in admin.
+    """
     settings = client.get('/').follow().click('PAS Einstellungen')
     add_rate_set(settings, [])
 
@@ -1484,9 +1485,68 @@ def test_abschluss_email_uses_commission_name(
     page.form['abschluss'] = True
     page.form.submit().follow()
 
+
+def test_abschluss_email_uses_commission_name(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    set_abschluss_for_new_commission(client)
+
     email = client.get_email(0)
     assert email['Subject'] == ('PAS: Abschluss gesetzt für Finanzkommission')
     assert 'Finanzkommission' in email['HtmlBody']
+
+
+def recipient_checkboxes(page: ExtendedResponse) -> dict[str, Checkbox]:
+    checkboxes = {}
+    for field in page.form.fields['recipients']:
+        assert isinstance(field, Checkbox)
+        value = page.pyquery(f'#{field.id}').attr('value')
+        assert isinstance(value, str)
+        checkboxes[value] = field
+    return checkboxes
+
+
+def test_abschluss_email_not_to_opted_out_admins(
+    client: Client[TestPasApp],
+) -> None:
+    session = client.app.session()
+    second_admin = UserCollection(session).add(
+        'second-admin@example.org', 'hunter2', 'admin'
+    )
+    second_admin_id = second_admin.id.hex
+    transaction.commit()
+
+    client.login_admin()
+    settings = client.get('/').follow().click('PAS Einstellungen')
+    page = settings.click('Abschluss-Benachrichtigungen')
+    recipients = recipient_checkboxes(page)
+    assert len(recipients) == 2
+    assert all(checkbox.checked for checkbox in recipients.values())
+
+    recipients[second_admin_id].checked = False
+    page.form.submit().follow()
+
+    page = settings.click('Abschluss-Benachrichtigungen')
+    checked = {
+        value
+        for value, checkbox in recipient_checkboxes(page).items()
+        if checkbox.checked
+    }
+    assert len(checked) == 1
+    assert second_admin_id not in checked
+
+    UserCollection(client.app.session()).add(
+        'late-admin@example.org', 'hunter2', 'admin'
+    )
+    transaction.commit()
+
+    set_abschluss_for_new_commission(client)
+
+    email = client.get_email(0)
+    assert 'admin@example.org' in email['To']
+    assert 'late-admin@example.org' in email['To']
+    assert 'second-admin@example.org' not in email['To']
 
 
 def test_parliamentarian_pdf_zip_download(

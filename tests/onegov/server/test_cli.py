@@ -1,17 +1,18 @@
 import niquests
+import os
 import port_for
 import pytest
 import time
 
-from onegov.server.cli import WsgiProcess, WsgiServer
+from onegov.server.cli import GunicornApplication, WsgiProcess, WsgiServer
 from wsgiref.simple_server import demo_app
-from multiprocessing import get_start_method, set_start_method
+from multiprocessing import get_start_method, set_start_method, Process
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
-    from _typeshed.wsgi import WSGIApplication
-    from collections.abc import Iterator
+    from _typeshed.wsgi import StartResponse, WSGIApplication, WSGIEnvironment
+    from collections.abc import Iterable, Iterator
 
 
 @pytest.fixture
@@ -82,3 +83,62 @@ def test_wsgi_server(use_spawn_process: None) -> None:
     assert "Hello world!" in response.text
 
     server.stop()
+
+
+def pid_app(
+    environ: WSGIEnvironment,
+    start_response: StartResponse
+) -> Iterable[bytes]:
+    start_response('200 OK', [('Content-Type', 'text/plain')])
+    return [str(os.getpid()).encode('ascii')]
+
+
+def pid_app_factory() -> WSGIApplication:
+    return pid_app
+
+
+def run_gunicorn(port: int, workers: int) -> None:
+    GunicornApplication(
+        pid_app_factory,
+        '127.0.0.1',
+        port,
+        workers=workers,
+        reuse_port=True,
+    ).run()
+
+
+def test_gunicorn_multiple_workers(use_spawn_process: None) -> None:
+    port = port_for.select_random()
+
+    process = Process(target=run_gunicorn, args=(port, 3))
+    process.start()
+
+    try:
+        pids: set[str] = set()
+        deadline = time.monotonic() + 30
+        while len(pids) < 3 and time.monotonic() < deadline:
+            try:
+                # use a new connection each time, so the requests get
+                # distributed between the workers
+                response = niquests.get(
+                    f'http://127.0.0.1:{port}',
+                    headers={'Connection': 'close'},
+                    timeout=10
+                )
+            except niquests.ConnectionError:
+                # the workers may not be listening yet
+                time.sleep(0.1)
+                continue
+
+            assert response.status_code == 200
+            assert response.text is not None
+            pids.add(response.text)
+
+        # every request was handled by a worker, not the arbiter
+        assert str(process.pid) not in pids
+        assert len(pids) == 3
+    finally:
+        process.terminate()
+        process.join(10)
+
+    assert process.exitcode == 0
