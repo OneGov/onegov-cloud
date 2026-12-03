@@ -14,6 +14,7 @@ from onegov.pas.collections import PASCommissionCollection
 from onegov.pas.collections import PASParliamentarianCollection
 from onegov.pas.utils import get_attendance_parliamentarians
 from onegov.pas.utils import get_attendance_settlement_run
+from onegov.pas.utils import periods_overlap
 from onegov.pas.custom import AttendenceCollection
 from onegov.pas.models import PASCommission, PASCommissionMembership
 from onegov.pas.models import SettlementRun
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection
     from onegov.core.request import CoreRequest
     from onegov.pas.models import Attendence
+    from onegov.pas.models import PASParliamentarian
     from onegov.pas.request import PasRequest
     from typing import Any
     from uuid import UUID
@@ -66,6 +68,74 @@ class SettlementRunBoundMixin:
         settlement_run = get_attendance_settlement_run(self.request)
         if settlement_run is not None:
             self.date.data = settlement_run.start
+
+
+def booking_window(request: CoreRequest) -> tuple[date, date]:
+    """Members of this period can be booked, the membership on the meeting
+    date itself is checked on submit.
+
+    """
+    run = get_attendance_settlement_run(request)
+    if run is None:
+        today = date.today()
+        return today, today
+    return run.start, run.end
+
+
+def led_commission_members(
+    request: CoreRequest,
+    president: PASParliamentarian,
+) -> dict[UUID, list[PASCommissionMembership]]:
+    """Memberships within the booking window in the commissions the
+    president currently leads, grouped by member.
+
+    """
+    led_commission_ids = {
+        presidency.commission_id
+        for presidency in president.commission_memberships_on(
+            on_date=date.today(),
+            role='president',
+        )
+    }
+    if not led_commission_ids:
+        return {}
+
+    start, end = booking_window(request)
+    query = request.session.query(PASCommissionMembership).filter(
+        PASCommissionMembership.commission_id.in_(led_commission_ids),
+        PASCommissionMembership.parliamentarian_id != president.id,
+    )
+    members: dict[UUID, list[PASCommissionMembership]] = {}
+    for membership in query:
+        if periods_overlap(membership.start, membership.end, start, end):
+            members.setdefault(membership.parliamentarian_id, []).append(
+                membership
+            )
+    return members
+
+
+def member_title(
+    request: CoreRequest,
+    memberships: list[PASCommissionMembership],
+) -> str:
+    """Former members can still be booked for meetings before their exit,
+    the exit date in the title makes them stand out.
+
+    """
+    title = memberships[0].parliamentarian.title
+    today = date.today()
+    if any(membership.is_active_on(today) for membership in memberships):
+        return title
+    ends = [m.end for m in memberships if m.end is not None]
+    if not ends:
+        return title
+    left = request.translate(
+        _(
+            'left on ${date}',
+            mapping={'date': max(ends).strftime('%d.%m.%Y')},
+        )
+    )
+    return f'{title} ({left})'
 
 
 def hours_to_minutes(hours: Decimal | None) -> Decimal:
@@ -171,7 +241,7 @@ class AttendenceForm(Form, SettlementRunBoundMixin):
             role='president',
         )
         target_memberships = target_parl.commission_memberships_on(
-            on_date=today,
+            on_date=self.date.data or today,
         )
         for presidency in presidencies:
             if any(
@@ -282,29 +352,16 @@ class AttendenceForm(Form, SettlementRunBoundMixin):
                     parliamentarian.title,
                 )]
 
-                today = date.today()
-                presidencies = user.parliamentarian.commission_memberships_on(  # type: ignore[attr-defined]
-                    on_date=today,
-                    role='president',
-                )
-                seen = {parliamentarian.id}
-                for presidency in presidencies:
-                    memberships = self.request.session.query(
-                        PASCommissionMembership
-                    ).filter_by(commission_id=presidency.commission_id)
-                    for membership in memberships:
-                        if (
-                            membership.is_active_on(today)
-                            and membership.parliamentarian_id
-                            != user.parliamentarian.id  # type: ignore[attr-defined]
-                        ):
-                            member = membership.parliamentarian
-                            if member.id in seen:
-                                continue
-                            seen.add(member.id)
-                            choices.append(
-                                SelectChoice(member.id.hex, member.title)
-                            )
+                for members in led_commission_members(
+                    self.request, parliamentarian
+                ).values():
+                    member = members[0].parliamentarian
+                    choices.append(
+                        SelectChoice(
+                            member.id.hex,
+                            member_title(self.request, members),
+                        )
+                    )
 
                 self.parliamentarian_id.choices = choices
             else:
@@ -384,30 +441,16 @@ class AttendenceAddForm(AttendenceForm):
                     parliamentarian.title
                 )]
 
-                # Add commission members
-                today = date.today()
-                presidencies = user.parliamentarian.commission_memberships_on(  # type: ignore[attr-defined]
-                    on_date=today,
-                    role='president',
-                )
-                seen = {parliamentarian.id}
-                for presidency in presidencies:
-                    memberships = self.request.session.query(
-                        PASCommissionMembership
-                    ).filter_by(commission_id=presidency.commission_id)
-                    for membership in memberships:
-                        if (
-                            membership.is_active_on(today)
-                            and membership.parliamentarian_id
-                            != user.parliamentarian.id  # type: ignore[attr-defined]
-                        ):
-                            member = membership.parliamentarian
-                            if member.id in seen:
-                                continue
-                            seen.add(member.id)
-                            choices.append(
-                                SelectChoice(member.id.hex, member.title)
-                            )
+                for members in led_commission_members(
+                    self.request, parliamentarian
+                ).values():
+                    member = members[0].parliamentarian
+                    choices.append(
+                        SelectChoice(
+                            member.id.hex,
+                            member_title(self.request, members),
+                        )
+                    )
 
                 self.parliamentarian_id.choices = choices
             else:
@@ -515,6 +558,7 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
         self.set_default_value_to_settlement_run_start()
         commissions = PASCommissionCollection(self.request.session).query()
         parliamentarians = get_attendance_parliamentarians(self.request)
+        titles = {p.id: p.title for p in parliamentarians}
 
         if (
             hasattr(self.request.identity, 'role')
@@ -539,19 +583,20 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
                 commissions = commissions.filter(
                     PASCommission.id.in_(led_commission_ids)
                 )
-                member_ids = {
-                    membership.parliamentarian_id
-                    for membership in self.request.session.query(
-                        PASCommissionMembership
-                    )
-                    if membership.commission_id in led_commission_ids
-                    and membership.is_active_on(today)
-                }
+                members = led_commission_members(
+                    self.request, user.parliamentarian  # type: ignore[attr-defined]
+                )
                 parliamentarians = [
                     parliamentarian
                     for parliamentarian in parliamentarians
-                    if parliamentarian.id in member_ids
+                    if parliamentarian.id in members
+                    or parliamentarian.id == user.parliamentarian.id  # type: ignore[attr-defined]
                 ]
+                for member_id, memberships in members.items():
+                    if member_id in titles:
+                        titles[member_id] = member_title(
+                            self.request, memberships
+                        )
             else:
                 commissions = commissions.filter(PASCommission.id.in_([]))
                 parliamentarians = []
@@ -561,8 +606,7 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
             for commission in commissions
         ]
         self.parliamentarian_id.choices = [
-            SelectChoice(p.id.hex, p.title)
-            for p in parliamentarians
+            SelectChoice(p.id.hex, titles[p.id]) for p in parliamentarians
         ]
 
         self.request.warn_no_parliamentarian()  # type: ignore[attr-defined]

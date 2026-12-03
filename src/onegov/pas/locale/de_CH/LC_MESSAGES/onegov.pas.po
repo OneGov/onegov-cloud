@@ -64,6 +64,10 @@ msgstr "Anwesenheitsdatum muss innerhalb eines Abrechnungslaufs liegen."
 msgid "No within an active settlement run."
 msgstr "Nicht in einem aktiven Abrechungslauf"
 
+#, python-format
+msgid "left on ${date}"
+msgstr "ausgetreten am ${date}"
+
 msgid "Date"
 msgstr "Datum"
 

@@ -58,6 +58,21 @@ def is_active_kantonsrat_member(
     )
 
 
+def periods_overlap(
+    start_a: date | None,
+    end_a: date | None,
+    start_b: date | None,
+    end_b: date | None,
+) -> bool:
+    """Whether two possibly open ended date ranges have any day in common."""
+
+    if start_a and end_b and start_a > end_b:
+        return False
+    if start_b and end_a and start_b > end_a:
+        return False
+    return True
+
+
 def get_attendance_settlement_run(
     request: CoreRequest,
 ) -> SettlementRun | None:
