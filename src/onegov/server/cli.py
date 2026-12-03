@@ -139,7 +139,16 @@ class GunicornApplication(BaseApplication):
 
     # NOTE: gunicorn uses a slightly different definition for WSGIEnvironment
     def load(self) -> WSGIApplication:  # type:ignore[override]
-        return self.app_factory()
+        app = self.app_factory()
+        # HACK: With bjoern unhandled exceptions get printed to stdout without
+        #       going through Python's own logging system, gunicorn on the
+        #       other hand does go through it, we wan't errors to show up
+        #       unconditionally, but the application's logging configuration
+        #       can turn it off, so we re-enable it here statically.
+        #       Maybe we should just update our configurations, but for now
+        #       this is quick and dirty fix
+        logging.getLogger('gunicorn.error').disabled = False
+        return app
 
 
 @click.command()

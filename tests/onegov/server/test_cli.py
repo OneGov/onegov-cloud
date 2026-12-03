@@ -1,3 +1,4 @@
+import logging
 import niquests
 import os
 import port_for
@@ -105,6 +106,29 @@ def run_gunicorn(port: int, workers: int) -> None:
         workers=workers,
         reuse_port=True,
     ).run()
+
+
+def test_gunicorn_load_reenables_error_logger() -> None:
+    error_log = logging.getLogger('gunicorn.error')
+
+    def logger_disabling_app_factory() -> WSGIApplication:
+        # HACK: So we avoid messing with pytests loggin setup
+        #       we manually disable the log that could be disabled
+        #       by one of our applications.
+        error_log.disabled = True
+        return demo_app
+
+    application = GunicornApplication(
+        logger_disabling_app_factory,
+        '127.0.0.1',
+        port_for.select_random()
+    )
+
+    try:
+        assert application.load() is demo_app
+        assert not error_log.disabled
+    finally:
+        error_log.disabled = False
 
 
 def test_gunicorn_multiple_workers(use_spawn_process: None) -> None:
