@@ -55,6 +55,7 @@ from onegov.newsletter.collection import RecipientCollection
 from onegov.org import log, _
 from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
+from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
 from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
 from onegov.org.models.file import ImageFileCollection
@@ -75,8 +76,8 @@ from onegov.org.models import (
 )
 from onegov.page.collection import PageCollection
 from onegov.page.restore import PageRestore
-from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.reservation import Reservation, ResourceCollection
+from onegov.ticket import Ticket, TicketCollection
 from onegov.org.horw_laws import import_records as import_horw_law_records
 from onegov.town6.upgrade import migrate_homepage_structure_for_town6
 from onegov.town6.upgrade import migrate_theme_options
@@ -85,9 +86,11 @@ from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from operator import add as add_op
 from pathlib import Path
-from sqlalchemy import func, and_, or_
+from sedate import utcnow
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.exc import StatementError
+from sqlalchemy.orm import undefer
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -103,7 +106,6 @@ if TYPE_CHECKING:
     from onegov.core.upgrade import UpgradeContext
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
-    from onegov.ticket import Ticket
     from sqlalchemy.orm import Query, Session
 
     from translationstring import TranslationString
@@ -3072,11 +3074,16 @@ def list_resources(
 
     onegov-org --select '/foo/bar' list-resources
     """
+    first_header = True
 
     def list_all_resources(request: OrgRequest, app: OrgApp) -> None:
+        nonlocal first_header
         resources = ResourceCollection(app.libres_context)
 
-        click.echo('\n----------------------------------------')
+        if first_header:
+            first_header = False
+        else:
+            click.echo('\n----------------------------------------')
         click.secho(f'Resources of {request.app.org.name}', fg='blue')
         type = None
         for res in resources.ordered_by_type():
@@ -3296,3 +3303,325 @@ def migrate_homepage_structure_to_bootstrap(
         click.secho(f'{app.schema}: Homepage structure migrated', fg='green')
 
     return migrate
+
+
+@cli.command('import-from-ogi-scraper')
+@click.argument('file', type=click.Path(exists=True))
+@click.option('--dry-run', is_flag=True, default=False)
+def import_directory_from_ogi_scraper(
+    file: str,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    r""" Imports a directory from a self-describing ogi-scraper JSON export.
+
+    The file carries both the directory spec and its entries::
+
+        {
+          "directory": {
+            "title": "Vereine",
+            "structure": "Name *= ___\\n...",       # onegov formcode
+            "configuration": { ... },                # DirectoryConfiguration
+            "fields": { "<field_id>": "<record_key>", ... }
+          },
+          "entries": [ { ...record... }, ... ]
+        }
+
+    The scraper is the source that knows the target shape, so this command
+    needs no per-directory knowledge. The directory is created if missing and
+    entries are matched by name and updated in place, so the import is
+    idempotent.
+
+    Example:
+
+        onegov-town6 --select /onegov_town6/malters \\
+            import-from-ogi-scraper vereinsliste.json
+
+    """
+
+    def _import(request: OrgRequest, app: OrgApp) -> None:
+        with open(file, encoding='utf-8') as f:
+            payload = json.load(f)
+
+        if not isinstance(payload, dict) or 'directory' not in payload:
+            click.secho(
+                'Expected a self-describing export with a "directory" spec '
+                'and "entries" (this file is not importable as a directory).',
+                fg='red')
+            return
+
+        spec = payload['directory']
+        entries = payload.get('entries', [])
+        title = spec['title']
+        mapping = spec.get('fields', {})
+
+        session = app.session()
+        directories: DirectoryCollection[Any] = DirectoryCollection(
+            session, type='extended')
+
+        configuration = DirectoryConfiguration(**spec.get('configuration', {}))
+        directory = directories.by_name(normalize_for_url(title))
+        if directory is None:
+            directory = directories.add(
+                title=title,
+                structure=spec['structure'],
+                configuration=configuration,
+            )
+            click.secho(f'Created directory {title!r}', fg='green')
+        else:
+            # keep structure and configuration in sync with the spec
+            directory.structure = spec['structure']
+            directory.configuration = configuration
+            click.secho(f'Using existing directory {title!r}', fg='yellow')
+
+        field_ids = [f.id for f in directory.basic_fields]
+        file_field_ids = [f.id for f in directory.file_fields]
+        existing = {entry.name: entry for entry in directory.entries}
+        # image paths in the export are relative to the json file's directory
+        base_dir = os.path.dirname(os.path.abspath(file))
+
+        def file_value(rec: dict[str, Any], fid: str) -> Any:
+            """A Bunch(file, filename) for an image field, or {} if none."""
+            rel = rec.get(mapping.get(fid, ''), '')
+            if not rel:
+                return {}
+            path = os.path.join(base_dir, rel)
+            if not os.path.exists(path):
+                click.secho(f'  missing image {rel}', fg='red')
+                return {}
+            return Bunch(data=object(), file=open(path, 'rb'),
+                         filename=os.path.basename(path))
+
+        created = 0
+        updated = 0
+        skipped = 0
+        for rec in entries:
+            values: dict[str, Any] = {fid: '' for fid in field_ids}
+            for fid, key in mapping.items():
+                if fid in values:
+                    values[fid] = rec.get(key) or ''
+            for fid in file_field_ids:
+                values[fid] = file_value(rec, fid)
+
+            entry_title = directory.configuration.extract_title(values)
+            if not entry_title:
+                skipped += 1
+                continue
+
+            entry = existing.get(normalize_for_url(entry_title))
+            if entry is None:
+                directory.add(values)
+                created += 1
+            else:
+                directory.update(entry, values)
+                updated += 1
+
+        if dry_run:
+            transaction.abort()
+            click.secho(
+                f'Dry run: would create {created} and update {updated} '
+                f'entry/entries ({skipped} skipped)', fg='yellow')
+        else:
+            click.secho(
+                f'Imported {created} new and updated {updated} entry/entries '
+                f'({skipped} skipped)', fg='green')
+
+    return _import
+
+
+@cli.command(name='import-ris')
+@click.argument(
+    'path',
+    type=click.Path(
+        exists=True,
+        file_okay=False,
+        resolve_path=True,
+        path_type=Path,
+    ),
+)
+@click.option('--dry-run', is_flag=True, help='Validate without writes.')
+def import_ris(
+    path: Path,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Import a complete OGI RIS download, including local documents.
+
+    Runs the same imports as the individual RIS commands, in dependency
+    order, committing each stage and batches of 100 businesses. Repeat
+    the command to resume.
+    Run org upgrades first. This command performs no HTTP requests.
+    """
+    try:
+        archive = OGIArchive(path)
+    except (ValueError, KeyError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+
+    def import_archive(request: OrgRequest, app: OrgApp) -> None:
+        if dry_run:
+            counts = {
+                name: len(pages) for name, pages in archive.pages.items()
+            }
+            click.echo(f'OGI validated (no changes): {counts}')
+            return
+        totals: dict[str, int] = {}
+        for section in SECTIONS:
+            batches: list[set[str] | None] = [None]
+            if section == 'political-business':
+                ids = sorted(archive.pages[section])
+                batches = [
+                    set(ids[offset : offset + 100])
+                    for offset in range(0, len(ids), 100)
+                ]
+            for batch in batches:
+                counts = archive.importer(app.session()).run(section, batch)
+                transaction.commit()
+                for key, count in counts.items():
+                    if key != 'unavailable_documents':
+                        totals[key] = totals.get(key, 0) + count
+                click.echo(f'OGI {section} imported: {counts}')
+        totals['unavailable_documents'] = len(archive.unavailable)
+        click.echo(f'OGI RIS imported: {totals}')
+
+    return import_archive
+
+
+@cli.command(name='recreate-future-kaba-authorizations')
+def recreate_future_kaba_authorizations(
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """
+    Recreates future dormakaba authorizations for each resource
+
+    onegov-org --select '/foo/bar' recreate-future-kaba-authorizations
+    """
+    from onegov.org.views.reservation import format_reservation_date
+
+    first_header = True
+
+    def recreate_kaba_authorizations(
+        request: OrgRequest,
+        app: OrgApp
+    ) -> None:
+        nonlocal first_header
+        printed_header = False
+        resources = ResourceCollection(app.libres_context)
+        for resource in resources.ordered_by_type():
+            resource.bind_to_libres_context(app.libres_context)
+            clients = KabaClient.from_resource(resource, request.app)
+            if not clients:
+                continue
+
+            components: dict[str, list[str]] = {}
+            for site_id, component in resource.kaba_components:  # type: ignore[attr-defined]
+                components.setdefault(site_id, []).append(component)
+
+            if not components:
+                continue
+
+            # get all future reservations and tickets
+            query: Query[tuple[Reservation, Ticket]]
+            query = resource.reservations_with_tickets_query(  # type:ignore[attr-defined]
+                start=utcnow(),
+                exclude_pending=True,
+                only_managed=True
+            ).with_entities(Reservation, Ticket).options(
+                undefer(Reservation.data),
+                undefer(Ticket.handler_data)
+            )
+            created = 0
+            failed_revocations = 0
+            failed_creations = 0
+            key_codes_for_ticket: dict[UUID, str] = {}
+            for reservation, ticket in query:
+                data = reservation.data
+                if data is None:
+                    data = reservation.data = {}
+
+                if 'key_code' in ticket.handler_data:
+                    code = ticket.handler_data['key_code']
+                    key_codes_for_ticket[ticket.id] = code
+                elif ticket.id in key_codes_for_ticket:
+                    code = key_codes_for_ticket[ticket.id]
+                else:
+                    tag_meta = data.get('ticket_tag_meta', {})
+                    code = tag_meta.get('Kaba Code', KabaClient.random_code())
+                    ticket.handler_data['key_code'] = code
+                    key_codes_for_ticket[ticket.id] = code
+
+                lead_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lead_time',
+                        request.app.org.default_key_code_lead_time
+                    )
+                )
+                lag_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lag_time',
+                        request.app.org.default_key_code_lag_time
+                    )
+                )
+                start = reservation.display_start() - lead_delta
+                end = reservation.display_end() + lag_delta
+                formatted = format_reservation_date(reservation, request)
+                name = f'{ticket.number} ({resource.title}, {formatted})'
+                kaba = data.get('kaba') or {}
+                old_auth_ids = kaba.get('auth_ids', {})
+                auth_ids = {}
+                for site_id, group in components.items():
+                    try:
+                        # if there is an old visit, revoke it
+                        old_auth_id = old_auth_ids.get(site_id)
+                        if old_auth_id and start > utcnow():
+                            try:
+                                clients[site_id].revoke_pin_access(old_auth_id)
+                            except (KeyError, KabaApiError):
+                                failed_revocations += 1
+
+                        if start > utcnow():
+                            auth_ids[site_id] = clients[
+                                site_id
+                            ].create_pin_access(
+                                code=code,
+                                name=name,
+                                message='Managed through OneGov Cloud',
+                                start=start,
+                                end=end,
+                                components=group,
+                            )
+                    except (KeyError, KabaApiError):
+                        failed_creations += 1
+                    else:
+                        created += 1
+                        data['kaba'] = {
+                            'code': code,
+                            'auth_ids': auth_ids,
+                        }
+
+            if not printed_header and (created or failed_creations):
+                printed_header = True
+                if first_header:
+                    first_header = False
+                else:
+                    click.echo('\n----------------------------------------')
+                click.secho(
+                    f'Recreating visits of {request.app.org.name}',
+                    fg='blue'
+                )
+            if created:
+                click.secho(
+                    f'Successfully recreated {created} authorizations '
+                    f'for {resource.title}.',
+                    fg='green'
+                )
+            if failed_creations:
+                click.secho(
+                    f'Failed to recreate {failed_creations} authorizations '
+                    f'for {resource.title}.',
+                    fg='yellow' if created > failed_creations else 'red'
+                )
+            if failed_revocations:
+                click.secho(
+                    f'Failed to revoke {failed_revocations} old '
+                    f'authorizations for {resource.title}.',
+                    fg='yellow'
+                )
+
+    return recreate_kaba_authorizations

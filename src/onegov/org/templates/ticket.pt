@@ -3,6 +3,7 @@
         ${title}
     </tal:b>
     <tal:b metal:fill-slot="content" tal:define="is_manager request.is_manager_for_model(ticket)">
+        <h2 tal:define="group python: handler.group or ticket.group" class="ticket-group-subtitle">${group}</h2>
         <div class="row">
 
             <!--! note that the following snippet is DUPLICATED below, because when
@@ -206,7 +207,7 @@
 
                     <div class="field-display-block">
                         <div class="field-display-label" i18n:translate>Group</div>
-                        <div class="field-display-data ticket-group" tal:define="group handler.group|ticket.group">
+                        <div class="field-display-data ticket-group" tal:define="group python: handler.group or ticket.group">
                             <a tal:condition="exists:handler/resource" href="${request.link(handler.resource)}">${group}</a>
                             <span tal:condition="not:exists:handler/resource">${group}</span>
                         </div>
