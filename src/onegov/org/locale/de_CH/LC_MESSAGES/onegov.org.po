@@ -8691,8 +8691,8 @@ msgstr "Ein Konto wurde für Sie erstellt"
 msgid "The user was created successfully"
 msgstr "Der Benutzer wurde erfolgreich erstellt"
 
-msgid "Data minimisation is disabled while closed tickets still exist."
-msgstr "Die Datensparsamkeit ist deaktiviert, obwohl noch geschlossene Tickets vorhanden sind."
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "Die Datensparsamkeit ist noch nicht eingerichtet. Um personenbezogene Daten möglichst gering zu halten, überprüfen Sie bitte Ihre"
 
 msgid "Data retention settings"
 msgstr "Einstellungen zur Datensparsamkeit"

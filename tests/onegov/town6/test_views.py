@@ -148,6 +148,85 @@ def test_announcement(client: Client) -> None:
            ) in page
 
 
+# locale-independent marker: the deep-link to the retention settings
+def _has_retention_note(page: object) -> bool:
+    return bool(page.pyquery(
+        '.callout.warning a[href$="/data-retention-settings"]'
+    ))
+
+
+def _create_closed_ticket(client: Client) -> None:
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+    import transaction
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title', group='Group',
+        email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+
+def test_data_retention_note(client: Client) -> None:
+    # no tickets yet -> no note
+    client.login_admin()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+    # a closed ticket exists and retention is disabled (default) -> note
+    _create_closed_ticket(client)
+    assert _has_retention_note(client.get('/'))
+    assert _has_retention_note(client.get('/events'))
+
+    # only admins see it
+    client.logout()
+    client.login_editor()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+    # enabling the retention policy hides the note again
+    client.logout()
+    client.login_admin()
+    settings = client.get('/data-retention-settings')
+    settings.form['auto_archive_timespan'] = '365'
+    settings.form['auto_delete_timespan'] = '365'
+    settings.form['audit_trail_delete_timespan'] = '365'
+    settings.form.submit().maybe_follow()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+
+def test_data_retention_note_dismiss(client: Client) -> None:
+    def dismiss_url(page: object) -> str:
+        return page.pyquery('.callout.warning .close-button').attr(
+            'ic-post-to'
+        )
+
+    _create_closed_ticket(client)
+
+    # admin logs in -> note appears
+    client.login_admin()
+    page = client.get('/')
+    assert _has_retention_note(page)
+
+    # navigating to another backend view -> still appears
+    assert _has_retention_note(client.get('/usermanagement'))
+
+    # dismissing it hides the note for the rest of the session
+    client.post(dismiss_url(page))
+    assert not _has_retention_note(client.get('/'))
+
+    # logging out and back in shows it again (dismissal is per-session)
+    client.logout()
+    client.login_admin()
+    assert _has_retention_note(client.get('/'))
+
+
 def test_search_in_header(client_with_fts: Client) -> None:
     page = client_with_fts.get("/")
     assert "Suchbegriff" in page

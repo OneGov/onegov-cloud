@@ -8700,8 +8700,8 @@ msgstr "Un compte a été créé pour vous"
 msgid "The user was created successfully"
 msgstr "L'utilisateur a bien été créé"
 
-msgid "Data minimisation is disabled while closed tickets still exist."
-msgstr "La politique de conservation des données est désactivée alors que des tickets clos existent encore."
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "La minimisation des données n'est pas encore configurée. Pour limiter les données personnelles, veuillez vérifier vos"
 
 msgid "Data retention settings"
 msgstr "Paramètres de conservation des données"

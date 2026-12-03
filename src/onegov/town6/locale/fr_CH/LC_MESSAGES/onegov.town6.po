@@ -3226,5 +3226,8 @@ msgstr "Nouveau commentaire"
 #~ msgid "Parties"
 #~ msgstr "Partis"
 
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "La minimisation des données n'est pas encore configurée. Pour limiter les données personnelles, veuillez vérifier vos"
+
 msgid "Data retention settings"
 msgstr "Paramètres de conservation des données"
