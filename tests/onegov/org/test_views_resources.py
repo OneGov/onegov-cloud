@@ -2707,6 +2707,77 @@ def test_reserve_allocation_adjustment_invoice_change(client: Client) -> None:
 
 
 @freeze_time('2015-08-28', tick=True)
+def test_reserve_allocation_adjustment_keeps_form_invoice_items(
+    client: Client
+) -> None:
+    # Regression test: Refreshing the invoice from an unrelated form
+    # submission (like the adjustment form) used to pick up request.POST
+    # as formdata for the reservation form, which cleared multi-checkbox
+    # fields and dropped their invoice items.
+    resources = ResourceCollection(client.app.libres_context)
+    resource = resources.by_name('tageskarte')
+    assert resource is not None
+    resource.pricing_method = 'per_hour'
+    resource.price_per_hour = 10.00
+    resource.extras_pricing_method = 'one_off'
+    resource.payment_method = 'manual'
+    resource.definition = textwrap.dedent("""
+        Extras =
+            [ ] Beamer (5 CHF)
+            [ ] Coffee (7 CHF)
+        Catering =
+            (x) Lunch (20 CHF)
+            ( ) None
+    """)
+    scheduler = resource.get_scheduler(client.app.libres_context)
+
+    allocations = scheduler.allocate(
+        dates=(datetime(2015, 8, 28, 10), datetime(2015, 8, 28, 14)),
+        whole_day=False,
+        partly_available=True,
+    )
+
+    reserve = client.bound_reserve(allocations[0])
+    transaction.commit()
+
+    assert reserve('10:00', '12:00').json == {'success': True}
+
+    formular = client.get('/resource/tageskarte/form')
+    formular.form['email'] = 'info@example.org'
+    formular.form['extras'] = ['Beamer', 'Coffee']
+    formular.form['catering'] = 'Lunch'
+    ticket = formular.form.submit().follow().form.submit().follow()
+    assert 'RSV-' in ticket.text
+
+    def invoice_items() -> dict[str | None, Decimal]:
+        session = client.app.session()
+        session.expire_all()
+        invoice = session.query(TicketInvoice).one()
+        return {item.family: item.amount for item in invoice.items}
+
+    assert invoice_items() == {
+        None: Decimal('20.00'),
+        'price-extras': Decimal('12.00'),
+        'price-catering': Decimal('20.00'),
+    }
+
+    client.login_admin()
+    ticket = client.get('/tickets/ALL/open').click('Annehmen').follow()
+
+    adjust = ticket.click('Anpassen', index=0)
+    adjust.form['start_time'] = '10:00'
+    adjust.form['end_time'] = '11:00'
+    ticket = adjust.form.submit().follow()
+    assert '42.00' in ticket
+
+    assert invoice_items() == {
+        None: Decimal('10.00'),
+        'price-extras': Decimal('12.00'),
+        'price-catering': Decimal('20.00'),
+    }
+
+
+@freeze_time('2015-08-28', tick=True)
 def test_reject_one_reservation_does_not_break_sibling_adjust(
     client: Client,
 ) -> None:
