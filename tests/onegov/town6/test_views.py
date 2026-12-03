@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .conftest import Client
+    from tests.shared.client import ExtendedResponse
 
 
 def test_view_permissions() -> None:
@@ -149,7 +150,7 @@ def test_announcement(client: Client) -> None:
 
 
 # locale-independent marker: the deep-link to the retention settings
-def _has_retention_note(page: object) -> bool:
+def _has_retention_note(page: 'ExtendedResponse') -> bool:
     return bool(page.pyquery(
         '.callout.warning a[href$="/data-retention-settings"]'
     ))
@@ -202,7 +203,7 @@ def test_data_retention_note(client: Client) -> None:
 
 
 def test_data_retention_note_dismiss(client: Client) -> None:
-    def dismiss_url(page: object) -> str:
+    def dismiss_url(page: 'ExtendedResponse') -> str:
         return page.pyquery('.callout.warning .close-button').attr(
             'ic-post-to'
         )

@@ -193,6 +193,11 @@ class Layout(ChameleonLayout, OpenGraphMixin):
         if not self.request.is_admin:
             return False
 
+        # only the base org and town apps surface this note; derived apps
+        # opt out via the class attribute
+        if not self.app.show_data_retention_note_hint:
+            return False
+
         if self.request.browser_session.get('dismissed_data_retention_note'):
             return False
 
