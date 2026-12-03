@@ -4,6 +4,7 @@ import click
 import html
 import isodate
 import json
+import os
 import pytz
 import re
 import shutil
@@ -25,7 +26,7 @@ from onegov.core.cli import command_group, pass_group_context, abort
 from onegov.core.crypto import random_token
 from onegov.core.custom import json as custom_json
 from onegov.core.orm.utils import QueryChain
-from onegov.core.utils import Bunch
+from onegov.core.utils import Bunch, normalize_for_url
 from onegov.directory import (
     Directory,
     DirectoryEntry,
@@ -33,6 +34,7 @@ from onegov.directory import (
     DirectoryArchive,
 )
 from onegov.directory.models.directory import DirectoryFile
+from onegov.directory.types import DirectoryConfiguration
 from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
@@ -51,6 +53,7 @@ from onegov.newsletter.collection import RecipientCollection
 from onegov.org import log, _
 from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
+from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
 from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
 from onegov.org.models.file import ImageFileCollection
@@ -71,8 +74,8 @@ from onegov.org.models import (
 )
 from onegov.page.collection import PageCollection
 from onegov.page.restore import PageRestore
-from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.reservation import Reservation, ResourceCollection
+from onegov.ticket import Ticket, TicketCollection
 from onegov.org.horw_laws import import_records as import_horw_law_records
 from onegov.town6.upgrade import migrate_homepage_structure_for_town6
 from onegov.town6.upgrade import migrate_theme_options
@@ -81,9 +84,11 @@ from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from operator import add as add_op
 from pathlib import Path
-from sqlalchemy import func, and_, or_
+from sedate import utcnow
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.exc import StatementError
+from sqlalchemy.orm import undefer
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -98,7 +103,6 @@ if TYPE_CHECKING:
     from onegov.core.upgrade import UpgradeContext
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
-    from onegov.ticket import Ticket
     from sqlalchemy.orm import Query, Session
 
     from translationstring import TranslationString
@@ -688,6 +692,8 @@ def close_ticket(ticket: Ticket, user: User, request: OrgRequest) -> None:
               help='Only add event is they are published on remote')
 @click.option('--delete-orphaned-tickets', is_flag=True)
 @click.option('--include-imported', is_flag=True, default=False)
+@click.option('--include-imported-source', multiple=True,
+              help='Include imported events with this source prefix')
 @click.option('--cross-namespace', is_flag=True, default=False)
 def fetch(
     group_context: GroupContext,
@@ -699,6 +705,7 @@ def fetch(
     published_only: bool,
     delete_orphaned_tickets: bool,
     include_imported: bool,
+    include_imported_source: Sequence[str],
     cross_namespace: bool
 ) -> Callable[[OrgRequest, OrgApp], None]:
     r""" Fetches events from other instances.
@@ -747,6 +754,13 @@ def fetch(
         By default skip events that have a source attribute, which means they
         have been imported. If the flag is set, imported events will be
         included in the fetch transfer.
+
+    - ``--include-imported-source ical-``
+
+        Includes only those imported events whose source starts with the
+        given prefix, e.g. events imported from an iCal feed. May be passed
+        multiple times. Use separate fetch calls to only apply this to some
+        of the sources.
 
     - ``--cross-namespace``
 
@@ -804,6 +818,7 @@ def fetch(
                 if prefixed in schemas:
                     # source refers to an entity in the app's own namespace
                     remote_schema = prefixed
+                    source_key = key
                 elif key in schemas:
                     # source is already a full <namespace>-<entity> schema
                     if not cross_namespace:
@@ -812,6 +827,7 @@ def fetch(
                             '--cross-namespace to fetch from another namespace'
                         )
                     remote_schema = key
+                    source_key = key.split('-', 1)[1]
                 else:
                     abort(f'No schema found for source {key!r}')
                 local_schema = app.session_manager.current_schema
@@ -826,7 +842,13 @@ def fetch(
                     query = query.filter(
                         or_(
                             Event.meta['source'].astext.is_(None),
-                            Event.meta['source'].astext == ''
+                            Event.meta['source'].astext == '',
+                            *(
+                                Event.meta['source'].astext.startswith(
+                                    prefix, autoescape=True
+                                )
+                                for prefix in include_imported_source
+                            )
                         )
                     )
                 if tag:
@@ -841,7 +863,7 @@ def fetch(
 
                 def remote_events(
                     query: Query[Event] = query,
-                    key: str = key
+                    source_key: str = source_key
                 ) -> Iterator[EventImportItem]:
 
                     for event_ in query:
@@ -857,7 +879,7 @@ def fetch(
                                 content=event_.content,
                                 location=event_.location,
                                 tags=event_.tags,
-                                source=f'fetch-{key}-{event_.name}',
+                                source=f'fetch-{source_key}-{event_.name}',
                                 coordinates=event_.coordinates,
                                 organizer=event_.organizer,
                                 organizer_email=event_.organizer_email,
@@ -908,7 +930,7 @@ def fetch(
                 with app.session_manager.disable_change_signals():
                     added, updated, purged = local_events.from_import(
                         remote_events(),
-                        to_purge=[f'fetch-{key}'],
+                        to_purge=[f'fetch-{source_key}'],
                         publish_immediately=False,
                         valid_state_transfers=valid_state_transfers,
                         published_only=published_only,
@@ -1867,11 +1889,13 @@ def import_news(
             image_counter = 0
             article_number = article_name.split('.')[0]
 
-            article_date = datetime.strptime(article_name.split('_')[0],
-                                             '%Y-%m-%d')
             publication_start = datetime.strptime(
                         news_item['metadata']['published'],
                         '%Y-%m-%dT%H:%M:%S')
+            # the --start/--end-date filter uses the article's own publication
+            # date from its metadata, not the filename, so plain ``<id>.json``
+            # files (as the scraper writes them) work too
+            article_date = publication_start
             publication_start = publication_start.replace(
                         tzinfo=pytz.UTC)
 
@@ -2694,11 +2718,16 @@ def list_resources(
 
     onegov-org --select '/foo/bar' list-resources
     """
+    first_header = True
 
     def list_all_resources(request: OrgRequest, app: OrgApp) -> None:
+        nonlocal first_header
         resources = ResourceCollection(app.libres_context)
 
-        click.echo('\n----------------------------------------')
+        if first_header:
+            first_header = False
+        else:
+            click.echo('\n----------------------------------------')
         click.secho(f'Resources of {request.app.org.name}', fg='blue')
         type = None
         for res in resources.ordered_by_type():
@@ -2850,6 +2879,129 @@ def migrate_agency(
     return migrate_to_new_agency
 
 
+@cli.command('import-from-ogi-scraper')
+@click.argument('file', type=click.Path(exists=True))
+@click.option('--dry-run', is_flag=True, default=False)
+def import_directory_from_ogi_scraper(
+    file: str,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    r""" Imports a directory from a self-describing ogi-scraper JSON export.
+
+    The file carries both the directory spec and its entries::
+
+        {
+          "directory": {
+            "title": "Vereine",
+            "structure": "Name *= ___\\n...",       # onegov formcode
+            "configuration": { ... },                # DirectoryConfiguration
+            "fields": { "<field_id>": "<record_key>", ... }
+          },
+          "entries": [ { ...record... }, ... ]
+        }
+
+    The scraper is the source that knows the target shape, so this command
+    needs no per-directory knowledge. The directory is created if missing and
+    entries are matched by name and updated in place, so the import is
+    idempotent.
+
+    Example:
+
+        onegov-town6 --select /onegov_town6/malters \\
+            import-from-ogi-scraper vereinsliste.json
+
+    """
+
+    def _import(request: OrgRequest, app: OrgApp) -> None:
+        with open(file, encoding='utf-8') as f:
+            payload = json.load(f)
+
+        if not isinstance(payload, dict) or 'directory' not in payload:
+            click.secho(
+                'Expected a self-describing export with a "directory" spec '
+                'and "entries" (this file is not importable as a directory).',
+                fg='red')
+            return
+
+        spec = payload['directory']
+        entries = payload.get('entries', [])
+        title = spec['title']
+        mapping = spec.get('fields', {})
+
+        session = app.session()
+        directories: DirectoryCollection[Any] = DirectoryCollection(
+            session, type='extended')
+
+        configuration = DirectoryConfiguration(**spec.get('configuration', {}))
+        directory = directories.by_name(normalize_for_url(title))
+        if directory is None:
+            directory = directories.add(
+                title=title,
+                structure=spec['structure'],
+                configuration=configuration,
+            )
+            click.secho(f'Created directory {title!r}', fg='green')
+        else:
+            # keep structure and configuration in sync with the spec
+            directory.structure = spec['structure']
+            directory.configuration = configuration
+            click.secho(f'Using existing directory {title!r}', fg='yellow')
+
+        field_ids = [f.id for f in directory.basic_fields]
+        file_field_ids = [f.id for f in directory.file_fields]
+        existing = {entry.name: entry for entry in directory.entries}
+        # image paths in the export are relative to the json file's directory
+        base_dir = os.path.dirname(os.path.abspath(file))
+
+        def file_value(rec: dict[str, Any], fid: str) -> Any:
+            """A Bunch(file, filename) for an image field, or {} if none."""
+            rel = rec.get(mapping.get(fid, ''), '')
+            if not rel:
+                return {}
+            path = os.path.join(base_dir, rel)
+            if not os.path.exists(path):
+                click.secho(f'  missing image {rel}', fg='red')
+                return {}
+            return Bunch(data=object(), file=open(path, 'rb'),
+                         filename=os.path.basename(path))
+
+        created = 0
+        updated = 0
+        skipped = 0
+        for rec in entries:
+            values: dict[str, Any] = {fid: '' for fid in field_ids}
+            for fid, key in mapping.items():
+                if fid in values:
+                    values[fid] = rec.get(key) or ''
+            for fid in file_field_ids:
+                values[fid] = file_value(rec, fid)
+
+            entry_title = directory.configuration.extract_title(values)
+            if not entry_title:
+                skipped += 1
+                continue
+
+            entry = existing.get(normalize_for_url(entry_title))
+            if entry is None:
+                directory.add(values)
+                created += 1
+            else:
+                directory.update(entry, values)
+                updated += 1
+
+        if dry_run:
+            transaction.abort()
+            click.secho(
+                f'Dry run: would create {created} and update {updated} '
+                f'entry/entries ({skipped} skipped)', fg='yellow')
+        else:
+            click.secho(
+                f'Imported {created} new and updated {updated} entry/entries '
+                f'({skipped} skipped)', fg='green')
+
+    return _import
+
+
 @cli.command(name='import-ris')
 @click.argument(
     'path',
@@ -2904,3 +3056,146 @@ def import_ris(
         click.echo(f'OGI RIS imported: {totals}')
 
     return import_archive
+
+
+@cli.command(name='recreate-future-kaba-authorizations')
+def recreate_future_kaba_authorizations(
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """
+    Recreates future dormakaba authorizations for each resource
+
+    onegov-org --select '/foo/bar' recreate-future-kaba-authorizations
+    """
+    from onegov.org.views.reservation import format_reservation_date
+
+    first_header = True
+
+    def recreate_kaba_authorizations(
+        request: OrgRequest,
+        app: OrgApp
+    ) -> None:
+        nonlocal first_header
+        printed_header = False
+        resources = ResourceCollection(app.libres_context)
+        for resource in resources.ordered_by_type():
+            resource.bind_to_libres_context(app.libres_context)
+            clients = KabaClient.from_resource(resource, request.app)
+            if not clients:
+                continue
+
+            components: dict[str, list[str]] = {}
+            for site_id, component in resource.kaba_components:  # type: ignore[attr-defined]
+                components.setdefault(site_id, []).append(component)
+
+            if not components:
+                continue
+
+            # get all future reservations and tickets
+            query: Query[tuple[Reservation, Ticket]]
+            query = resource.reservations_with_tickets_query(  # type:ignore[attr-defined]
+                start=utcnow(),
+                exclude_pending=True,
+                only_managed=True
+            ).with_entities(Reservation, Ticket).options(
+                undefer(Reservation.data),
+                undefer(Ticket.handler_data)
+            )
+            created = 0
+            failed_revocations = 0
+            failed_creations = 0
+            key_codes_for_ticket: dict[UUID, str] = {}
+            for reservation, ticket in query:
+                data = reservation.data
+                if data is None:
+                    data = reservation.data = {}
+
+                if 'key_code' in ticket.handler_data:
+                    code = ticket.handler_data['key_code']
+                    key_codes_for_ticket[ticket.id] = code
+                elif ticket.id in key_codes_for_ticket:
+                    code = key_codes_for_ticket[ticket.id]
+                else:
+                    tag_meta = data.get('ticket_tag_meta', {})
+                    code = tag_meta.get('Kaba Code', KabaClient.random_code())
+                    ticket.handler_data['key_code'] = code
+                    key_codes_for_ticket[ticket.id] = code
+
+                lead_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lead_time',
+                        request.app.org.default_key_code_lead_time
+                    )
+                )
+                lag_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lag_time',
+                        request.app.org.default_key_code_lag_time
+                    )
+                )
+                start = reservation.display_start() - lead_delta
+                end = reservation.display_end() + lag_delta
+                formatted = format_reservation_date(reservation, request)
+                name = f'{ticket.number} ({resource.title}, {formatted})'
+                kaba = data.get('kaba') or {}
+                old_auth_ids = kaba.get('auth_ids', {})
+                auth_ids = {}
+                for site_id, group in components.items():
+                    try:
+                        # if there is an old visit, revoke it
+                        old_auth_id = old_auth_ids.get(site_id)
+                        if old_auth_id and start > utcnow():
+                            try:
+                                clients[site_id].revoke_pin_access(old_auth_id)
+                            except (KeyError, KabaApiError):
+                                failed_revocations += 1
+
+                        if start > utcnow():
+                            auth_ids[site_id] = clients[
+                                site_id
+                            ].create_pin_access(
+                                code=code,
+                                name=name,
+                                message='Managed through OneGov Cloud',
+                                start=start,
+                                end=end,
+                                components=group,
+                            )
+                    except (KeyError, KabaApiError):
+                        failed_creations += 1
+                    else:
+                        created += 1
+                        data['kaba'] = {
+                            'code': code,
+                            'auth_ids': auth_ids,
+                        }
+
+            if not printed_header and (created or failed_creations):
+                printed_header = True
+                if first_header:
+                    first_header = False
+                else:
+                    click.echo('\n----------------------------------------')
+                click.secho(
+                    f'Recreating visits of {request.app.org.name}',
+                    fg='blue'
+                )
+            if created:
+                click.secho(
+                    f'Successfully recreated {created} authorizations '
+                    f'for {resource.title}.',
+                    fg='green'
+                )
+            if failed_creations:
+                click.secho(
+                    f'Failed to recreate {failed_creations} authorizations '
+                    f'for {resource.title}.',
+                    fg='yellow' if created > failed_creations else 'red'
+                )
+            if failed_revocations:
+                click.secho(
+                    f'Failed to revoke {failed_revocations} old '
+                    f'authorizations for {resource.title}.',
+                    fg='yellow'
+                )
+
+    return recreate_kaba_authorizations

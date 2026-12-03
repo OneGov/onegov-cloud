@@ -5,8 +5,11 @@ from datetime import date
 from decimal import Decimal
 from io import BytesIO
 from io import StringIO
+from onegov.pas.collections import PASParliamentarianCollection
+from onegov.pas.collections.commission import PASCommissionCollection
 from onegov.pas.models import (
     Attendence,
+    PASCommissionMembership,
     PASParliamentarian,
     PASParliamentarianRole,
     Party,
@@ -14,10 +17,11 @@ from onegov.pas.models import (
 )
 from onegov.pas.models.commission import PASCommission
 from onegov.pas.models.settlement_run import SettlementRun
+from onegov.user import UserCollection
 from openpyxl import load_workbook
 
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from tests.shared import Client
     from .conftest import TestPasApp
@@ -232,3 +236,213 @@ def test_export_xlsx(client: Client[TestPasApp]) -> None:
         (Decimal(str(row[8])) for row in control_rows),
         Decimal('0'),
     )
+
+
+def test_settlement_run_warns_about_missing_payroll_numbers(
+    client: Client[TestPasApp],
+) -> None:
+
+    client.login_admin()
+    session = client.app.session()
+
+    transaction.begin()
+    complete = PASParliamentarian(
+        first_name='Peter',
+        last_name='Komplett',
+        gender='male',
+        personnel_number='PN123',
+        contract_number='C123',
+    )
+    incomplete = PASParliamentarian(
+        first_name='Petra',
+        last_name='Unvollständig',
+        gender='female',
+        personnel_number='PN456',
+    )
+    unpaid = PASParliamentarian(
+        first_name='Paul',
+        last_name='Ohnesitzung',
+        gender='male',
+    )
+    session.add_all([complete, incomplete, unpaid])
+    session.add_all(
+        [
+            PASParliamentarianRole(
+                parliamentarian=p, role='member', start=date(2024, 1, 1)
+            )
+            for p in (complete, incomplete, unpaid)
+        ]
+    )
+    session.add_all(
+        [
+            Attendence(
+                parliamentarian=p,
+                date=date(2024, 1, 10),
+                duration=205,
+                type='plenary',
+            )
+            for p in (complete, incomplete)
+        ]
+    )
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=date(2024, 1, 1),
+            end=date(2024, 3, 31),
+            active=True,
+        )
+    )
+    transaction.commit()
+
+    settl_id = (
+        session.query(SettlementRun).with_entities(SettlementRun.id).scalar()
+    )
+    page = client.get(f'/settlement-run/{settl_id}')
+
+    warning = page.pyquery('#panel-excel-exports .missing-payroll-numbers')
+    assert 'Personalnummer oder Vertragsnummer' in warning.text()
+    assert [a.text for a in warning.find('a')] == ['Unvollständig Petra']
+    assert not page.pyquery('#panel-pdf-exports .missing-payroll-numbers')
+
+
+def test_attendences_xlsx_export_commission_president(
+    client: Client[TestPasApp],
+) -> None:
+    session = client.app.session()
+    session.add_all([
+        SettlementRun(
+            name='2024',
+            start=date(2024, 1, 1),
+            end=date(2024, 12, 31),
+            active=True,
+            closed=False,
+        ),
+        SettlementRun(
+            name='2023',
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+            active=False,
+            closed=True,
+        ),
+    ])
+    people = PASParliamentarianCollection(client.app)
+    president = people.add(
+        first_name='Alice',
+        last_name='President',
+        email_primary='alice@example.org',
+        zg_username='zgalice',
+    )
+    member = people.add(
+        first_name='Bob',
+        last_name='Member',
+        email_primary='bob@example.org',
+        zg_username='zgbob',
+    )
+    commissions = PASCommissionCollection(session)
+    own = commissions.add(name='Finanzkommission')
+    other = commissions.add(name='Bildungskommission')
+    for person in (president, member):
+        for commission in (own, other):
+            session.add(
+                PASCommissionMembership(
+                    parliamentarian_id=person.id,
+                    commission_id=commission.id,
+                    role=(
+                        'president'
+                        if person == president and commission == own
+                        else 'member'
+                    ),
+                )
+            )
+
+    def attend(
+        person: PASParliamentarian,
+        commission: PASCommission | None,
+        day: date,
+        duration: str = '120',
+    ) -> None:
+        session.add(
+            Attendence(
+                parliamentarian=person,
+                commission=commission,
+                date=day,
+                duration=Decimal(duration),
+                type='commission' if commission else 'plenary',
+            )
+        )
+
+    attend(member, own, date(2024, 6, 1), '90')
+    attend(president, own, date(2024, 6, 1), '90')
+    attend(member, other, date(2024, 6, 2))
+    attend(president, other, date(2024, 6, 2))
+    attend(president, None, date(2024, 6, 3))
+    attend(member, own, date(2023, 6, 1))
+
+    for username, role in (
+        ('zgalice', 'commission_president'),
+        ('zgbob', 'parliamentarian'),
+    ):
+        user = UserCollection(session).by_username(username)
+        assert user is not None
+        user.role = role
+        user.password = 'test'
+        user.active = True
+    own_id = own.id.hex
+    other_id = other.id.hex
+    transaction.commit()
+
+    def rows(url: str) -> list[tuple[Any, ...]]:
+        response = client.get(url)
+        assert response.content_type == (
+            'application/vnd.openxmlformats-officedocument'
+            '.spreadsheetml.sheet'
+        )
+        sheet = load_workbook(BytesIO(response.body)).active
+        assert sheet is not None
+        return list(sheet.iter_rows(values_only=True))
+
+    client.login('zgalice', 'test')
+    page = client.get('/attendences')
+    response = page.click(r'Excel Export \(mit Filter\)')
+    sheet = load_workbook(BytesIO(response.body)).active
+    assert sheet is not None
+    data = list(sheet.iter_rows(values_only=True))
+    assert data[0] == (
+        'Datum', 'Person', 'Partei', 'Wahlkreis', 'Art der Buchung',
+        'Kommissionsname', 'Dauer (h)', 'Wert', 'Abschluss',
+    )
+    assert data[1:] == [
+        ('01.06.2024', 'Member Bob', None, None, 'Kommissionssitzung',
+         'Finanzkommission', 1.5, 1.5, 'Nein'),
+        ('01.06.2024', 'President Alice', None, None,
+         'Kommissionssitzung', 'Finanzkommission', 1.5, 1.5, 'Nein'),
+    ]
+
+    # all runs include older bookings, but never other commissions
+    names = {row[5] for row in rows(
+        '/attendences/xlsx?settlement_run_id=all'
+    )[1:]}
+    assert names == {'Finanzkommission'}
+    assert len(rows('/attendences/xlsx?settlement_run_id=all')) == 4
+    assert rows(
+        f'/attendences/xlsx?settlement_run_id=all&commission_id={other_id}'
+    ) == [data[0]]
+    assert len(rows(
+        f'/attendences/xlsx?settlement_run_id=all&commission_id={own_id}'
+    )) == 4
+    assert rows('/attendences/xlsx?type=plenary') == [data[0]]
+
+    client.logout()
+    client.login('zgbob', 'test')
+    page = client.get('/attendences')
+    assert 'Excel-Export' not in page
+    client.get('/attendences/xlsx', status=403)
+
+    client.logout()
+    client.login_admin()
+    page = client.get('/attendences')
+    response = page.click(r'Excel Export \(mit Filter\)')
+    sheet = load_workbook(BytesIO(response.body)).active
+    assert sheet is not None
+    assert len(list(sheet.iter_rows(values_only=True))) == 6
+    assert len(rows('/attendences/xlsx?settlement_run_id=all')) == 7

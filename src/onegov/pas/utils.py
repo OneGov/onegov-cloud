@@ -16,6 +16,7 @@ from onegov.pas.models.presidential_allowance import (
 )
 from onegov.pas.collections import PASParliamentarianCollection
 from sqlalchemy.orm import selectinload
+from unidecode import unidecode
 from uuid import UUID
 from webob.exc import HTTPBadRequest
 
@@ -110,15 +111,30 @@ def get_attendance_parliamentarians(
         .options(selectinload(PASParliamentarian.roles))
         .all()
     )
-    return [
-        parliamentarian
-        for parliamentarian in parliamentarians
-        if is_active_kantonsrat_member(
-            parliamentarian,
-            run.start,
-            run.end,
-        )
-    ]
+    return sorted(
+        (
+            parliamentarian
+            for parliamentarian in parliamentarians
+            if is_active_kantonsrat_member(
+                parliamentarian,
+                run.start,
+                run.end,
+            )
+        ),
+        key=last_name_sort_key,
+    )
+
+
+def last_name_sort_key(
+    parliamentarian: PASParliamentarian | Parliamentarian,
+) -> tuple[str, str]:
+    """Alphabetical by last name, independent of the database collation
+    (umlauts sort like their base letter, case is ignored).
+    """
+    return (
+        unidecode(parliamentarian.last_name or '').casefold(),
+        unidecode(parliamentarian.first_name or '').casefold(),
+    )
 
 
 CLEX_URL = 'https://zg-compwork.clex.ch/frontend/people'

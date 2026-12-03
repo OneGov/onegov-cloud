@@ -101,7 +101,7 @@ main {
 }
 
 .content {
-    padding-bottom: 3rem;
+    padding-bottom: 2rem;
 }
 
 article {
@@ -432,6 +432,11 @@ footer {
 .callout {
     border: 0;
     margin: 1rem 0 !important;
+}
+
+.callout-admin-notice.callout {
+    margin: 0 0 .5rem !important;
+    padding: .5rem 2rem .5rem 1rem;
 }
 
 
@@ -791,8 +796,12 @@ $pageref-color-hover: $iron;
             i.fa,
             i.fas,
             i.far {
-                margin-top: .15rem;
+                margin-top: .35rem;
                 margin-right: .3rem;
+            }
+
+            i.fa-chevron-up {
+                margin-top: .25rem;
             }
 
             a.no-chevron .list-title::after {

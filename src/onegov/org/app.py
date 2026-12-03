@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     from onegov.pay import Price
     from onegov.ticket import Ticket
     from onegov.ticket.collection import TicketCount
+    from onegov.user import User
     from reg.types import KeyLookup
 
 
@@ -63,6 +64,10 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
 
     serve_static_files = True
     request_class: type[OrgRequest[Self]] = OrgRequest
+
+    #: whether the admin note about a missing data retention policy is shown;
+    #: limited to the base org and town apps, derived apps opt out
+    show_data_retention_note_hint: bool = True
 
     #: org directives
     homepage_widget = directive(directives.HomepageWidgetAction)
@@ -131,6 +136,15 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
         self.enable_user_registration = enable_user_registration
         self.enable_yubikey = enable_yubikey
         self.disable_password_reset = disable_password_reset
+
+    def on_login(
+        self,
+        request: OrgRequest,  # type:ignore[override]
+        user: User,
+    ) -> None:
+        super().on_login(request, user)
+        # a fresh session should see the data retention note again
+        request.browser_session.pop('dismissed_data_retention_note', None)
 
     def configure_plausible_api_token(
         self,
@@ -787,6 +801,11 @@ def get_webasset_output() -> str:
 def get_sortable_asset() -> Iterator[str]:
     yield 'sortable.js'
     yield 'sortable_custom.js'
+
+
+@OrgApp.webasset('inline-search')
+def get_inline_search_asset() -> Iterator[str]:
+    yield 'inline-search.js'
 
 
 @OrgApp.webasset('fullcalendar')

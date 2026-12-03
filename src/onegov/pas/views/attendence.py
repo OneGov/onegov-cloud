@@ -9,8 +9,10 @@ from onegov.core.security import Private
 from onegov.core.templates import render_template
 from onegov.core.utils import module_path
 from onegov.core.utils import normalize_for_filename
+from onegov.pdf.fetcher import SafeCSS, SafeHTML
 from onegov.pas import _
 from onegov.pas import PasApp
+from onegov.pas.collections.attendence import SORT_KEYS
 from onegov.pas.collections import (
     AttendenceCollection,
     PASParliamentarianCollection,
@@ -32,6 +34,7 @@ from onegov.pas.layouts import AttendenceCollectionLayout
 from onegov.pas.layouts import AttendenceLayout
 from onegov.pas.models import Attendence
 from onegov.pas.models import Change
+from onegov.pas.models import PASParliamentarian
 from onegov.pas.models import PresidentialAllowance
 from onegov.pas.models import SettlementRun
 from onegov.pas.models.attendence import TYPES
@@ -39,10 +42,12 @@ from onegov.pas.models.commission_membership import PASCommissionMembership
 from onegov.pas.utils import (
     get_attendance_parliamentarians,
 )
+from onegov.pas.views.abschlussliste import generate_attendences_xlsx
+from onegov.pas.views.settlement_run import XLSX_MIMETYPE
 from onegov.user import User
-from weasyprint import CSS, HTML  # type: ignore[import-untyped]
 from uuid import UUID
 from webob import Response
+from webob.exc import HTTPForbidden
 from webob.exc import HTTPNotFound
 from weasyprint.text.fonts import (  # type: ignore[import-untyped]
     FontConfiguration,
@@ -80,11 +85,25 @@ def view_attendences(
         reverse=True,
     )
 
-    attendences_sorted = sorted(
-        attendences,
-        key=lambda a: a.created or a.modified or datetime.min,
-        reverse=True,
-    )
+    if self.sort_by:
+        attendences_sorted = attendences
+    else:
+        attendences_sorted = sorted(
+            attendences,
+            key=lambda a: a.created or a.modified or datetime.min,
+            reverse=True,
+        )
+
+    sort_links = {
+        key: request.link(self.for_sort(key)) for key in SORT_KEYS
+    }
+    sort_icons = {
+        key: (
+            ('fa-sort-up' if self.sort_order == 'asc' else 'fa-sort-down')
+            if self.sort_by == key else 'fa-sort'
+        )
+        for key in SORT_KEYS
+    }
 
     attendence_ids = {str(a.id) for a in attendences_sorted}
     creators: dict[str, str] = {}
@@ -263,8 +282,25 @@ def view_attendences(
         else:
             edit_links[a.id] = request.link(a)
 
+    export_link = None
+    if request.is_admin or request.has_commission_president_role:
+        export_link = request.link(
+            self.for_filter(
+                settlement_run_id=self.settlement_run_id or 'all',
+                date_from=self.date_from,
+                date_to=self.date_to,
+                type=self.type,
+                parliamentarian_id=self.parliamentarian_id,
+                commission_id=self.commission_id,
+                party_id=self.party_id,
+                plenary_date=self.plenary_date,
+            ),
+            name='xlsx',
+        )
+
     return {
         'add_link': request.link(self, name='new'),
+        'export_link': export_link,
         'layout': layout,
         'attendences': attendences_sorted,
         'creators': creators,
@@ -279,6 +315,8 @@ def view_attendences(
             if group[0].id in edit_links
         },
         'can_edit_attendences': bool(edit_links),
+        'sort_links': sort_links,
+        'sort_icons': sort_icons,
         'allowances': allowances,
         'filters': {
             'settlement_run': run_filters,
@@ -286,6 +324,51 @@ def view_attendences(
             'plenary_session': plenary_filters,
         },
     }
+
+
+def attendences_for_export(
+    collection: AttendenceCollection,
+    request: PasRequest
+) -> list[Attendence] | None:
+    """Admins export everything, commission presidents only the
+    attendances booked on commissions they currently preside."""
+    if request.is_admin:
+        return collection.query().all()
+    if not request.has_commission_president_role:
+        return None
+    president = request.current_parliamentarian
+    if president is None:
+        return []
+    commission_ids = [
+        membership.commission_id
+        for membership in president.commission_memberships_on(
+            on_date=date.today(), role='president'
+        )
+    ]
+    if not commission_ids:
+        return []
+    return collection.for_presided_commissions(commission_ids).all()
+
+
+@PasApp.view(
+    model=AttendenceCollection,
+    name='xlsx',
+    permission=Private,
+    request_method='GET',
+)
+def view_attendences_xlsx(
+    self: AttendenceCollection,
+    request: PasRequest
+) -> Response:
+    attendences = attendences_for_export(self, request)
+    if attendences is None:
+        raise HTTPForbidden()
+    output = generate_attendences_xlsx(attendences, request)
+    return Response(
+        output.read(),
+        content_type=XLSX_MIMETYPE,
+        content_disposition='attachment; filename="Anwesenheiten.xlsx"',
+    )
 
 
 @PasApp.view(
@@ -307,7 +390,11 @@ def view_bulk_attendence_pdf(
             Attendence.bulk_edit_id == self.bulk_edit_id,
             Attendence.type == self.type,
         )
-        .order_by(Attendence.parliamentarian_id)
+        .join(Attendence.parliamentarian)
+        .order_by(
+            PASParliamentarian.last_name,
+            PASParliamentarian.first_name,
+        )
         .all()
     )
     date_label = self.date.strftime('%d.%m.%Y')
@@ -327,19 +414,20 @@ def view_bulk_attendence_pdf(
         'onegov.pas', 'views/templates/bulk_attendence_pdf.css'
     )
     with open(css_path) as css_file:
-        css = CSS(string=css_file.read())
+        css = SafeCSS(string=css_file.read())
     logo_path = module_path('onegov.agency', 'static/logos/canton-zg-bw.svg')
-    logo_css = CSS(
+    logo_url = f'file://{logo_path}'
+    logo_css = SafeCSS(
         string=f"""
         @page {{
             @top-left {{
-                content: url('file://{logo_path}');
+                content: url('{logo_url}');
                 width: 3cm;
             }}
         }}
     """
     )
-    pdf = HTML(string=str(html)).write_pdf(
+    pdf = SafeHTML(string=str(html), allowed_urls=[logo_url]).write_pdf(
         stylesheets=[css, logo_css],
         font_config=font_config,
     )
@@ -900,7 +988,6 @@ def add_plenary_attendence(self: AttendenceCollection,
                 }
 
         data = form.get_useful_data()
-        # Remove static field; choices are set dynamically via JS
         if parl_ids := data.pop('parliamentarian_id', None):
             bulk_edit_id = uuid.uuid4()
             for parliamentarian_id in parl_ids:

@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 class WinterthurApp(OrgApp):
 
+    show_data_retention_note_hint = False
     serve_static_files = True
 
     frame_ancestors = {
@@ -267,11 +268,6 @@ def get_js_path() -> str:
 @WinterthurApp.webasset_output()
 def get_webasset_output() -> str:
     return 'assets/bundles'
-
-
-@WinterthurApp.webasset('inline-search')
-def get_inline_search_asset() -> Iterator[str]:
-    yield 'inline-search.js'
 
 
 @WinterthurApp.webasset('street-search')

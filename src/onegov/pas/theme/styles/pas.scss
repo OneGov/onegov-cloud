@@ -58,8 +58,15 @@ table.attendences {
         white-space: normal;
     }
 
+    .sort-link {
+        color: inherit;
+        overflow-wrap: normal;
+
+        .fa { opacity: .6; }
+    }
+
     th:nth-child(1),
-    td:nth-child(1) { width: 14%; }
+    td:nth-child(1) { width: 17%; }
 
     th:nth-child(2),
     td:nth-child(2) { width: 10%; }
@@ -68,7 +75,7 @@ table.attendences {
     td:nth-child(3) { width: 22%; }
 
     th:nth-child(4),
-    td:nth-child(4) { width: 27%; }
+    td:nth-child(4) { width: 24%; }
 
     th:nth-child(5),
     td:nth-child(5) { width: 23%; }
@@ -313,10 +320,22 @@ pre {
     transform: scale(1.1);
 }
 
+// Column-major order: names run top to bottom, then into the next column
 ul#parliamentarian_id {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
+    column-count: 2;
+    column-gap: 1rem;
+
+    li {
+        break-inside: avoid;
+    }
+
+    @include breakpoint(medium) {
+        column-count: 3;
+    }
+
+    @include breakpoint(large) {
+        column-count: 5;
+    }
 }
 
 #parliamentarian_id li.animate-in {

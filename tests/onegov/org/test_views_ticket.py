@@ -94,6 +94,8 @@ def test_tickets(client: Client) -> None:
 
     assert 'editor@example.org' in ticket_page
     assert 'Newsletter' in ticket_page
+    # the form title is shown prominently as a ticket subtitle
+    assert 'Newsletter' in ticket_page.pyquery('.ticket-group-subtitle').text()
     assert 'info@seantis.ch' in ticket_page
     assert 'In Bearbeitung' in ticket_page
     assert 'FRM-' in ticket_page
@@ -397,6 +399,10 @@ def test_ticket_states_directory_entry(client: Client) -> None:
 
     page = client.get('/tickets/ALL/open')
     page = page.click('Annehmen').follow()
+
+    # the directory title is shown prominently as a ticket subtitle
+    assert 'Vereinsverzeichnis' in page.pyquery(
+        '.ticket-group-subtitle').text()
 
     # reject
     url = page.request.url

@@ -106,20 +106,18 @@ class PeopleImporter(DataImporter):
         (People.json)
 
     API Inconsistency Note:
-    Adresses are not imported here. The source of the address
-    in the API is convoluted:
-    While 'people.json', is expected to be the primary source
-    for person details, it *lacks* address information.
-    The memberships.json embeds inconsistent address data - sometimes in
-    the person object, sometimes at membership level. This differs from
-    the canonical address returned by api/v2/people/<uuid>. We must use
-    the direct API endpoint's address, requiring
-    KubImporter.update_custom_data for a second pass to fetch correct
-    addresses for exports.
+    Addresses and phone numbers are not imported here. 'people.json' is
+    expected to be the primary source for person details, but it *lacks*
+    both address and phone information.
 
-    Whatever the reasons for this, we need to be careful to avoid
-    potential inconsistencies if addresses are not carefully managed
-    across both endpoints in the source system.
+    memberships.json does contain 'primaryAddress' and
+    'primaryPhoneNumber', but these belong to the membership, not the
+    person: e.g. the address of the Direktion the person works for
+    instead of their private postal address. Do not import them.
+
+    The canonical values are only returned by api/v2/people/<uuid>
+    ('addresses' and 'phoneNumbers'). KubImporter.update_custom_data
+    fetches them in a second pass.
     """
 
     person_attribute_map: dict[str, str] = {
@@ -644,7 +642,7 @@ class MembershipImporter(DataImporter):
 
         If a parliamentarian is not already known (from people.json import),
         check if they exist in the DB. If yes, update them with potentially
-        missing info (address, email) from membership data. If no, create a
+        missing info (email) from membership data. If no, create a
         new parliamentarian. Updates self.parliamentarian_map accordingly.
         """
         parliamentarians_to_create: list[PASParliamentarian] = []
@@ -794,7 +792,7 @@ class MembershipImporter(DataImporter):
     ) -> bool:
         """
         Updates an existing parliamentarian with info from membership data,
-        focusing on potentially missing fields like email and address.
+        focusing on potentially missing fields like email.
         Returns True if any changes were made, False otherwise.
         """
         changed = False

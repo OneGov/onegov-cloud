@@ -4,6 +4,7 @@ import pytest
 import transaction
 import zipfile
 from io import BytesIO
+from unittest.mock import Mock
 from pdfrw import PdfReader  # type: ignore[import-untyped]
 
 from onegov.pas.collections import PartyCollection
@@ -17,9 +18,11 @@ from onegov.pas.models import Attendence
 from onegov.pas.models import PASCommissionMembership
 from onegov.pas.models import PASParliamentarianRole
 from onegov.pas.models import SettlementRun
+import onegov.pas.views.attendence as attendence_views
 from onegov.user import UserCollection
 from uuid import UUID
 from webtest import Upload
+from webtest.forms import Checkbox
 
 
 from typing import Any, TYPE_CHECKING
@@ -492,6 +495,164 @@ def test_simple_attendence_add(client: Client[TestPasApp]) -> None:
     page.form['parliamentarian_id'].select(text='Last First')
     page = page.form.submit().follow()
     assert 'Neue Anwesenheit hinzugefügt' in page
+
+
+def test_plenary_add_respects_unchecked_parliamentarians(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    transaction.begin()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 3, 31),
+            closed=False,
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    ids: dict[str, UUID] = {}
+    for name in ('Present', 'Absent'):
+        person = people.add(first_name=name, last_name='Test')
+        ids[name] = person.id
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                start=datetime.date(2020, 1, 1),
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    session.flush()
+    transaction.commit()
+
+    page = client.get('/attendences/new-bulk')
+    checked = [
+        checkbox.value for checkbox in page.form.fields['parliamentarian_id']
+    ]
+    assert set(checked) == {ids['Present'].hex, ids['Absent'].hex}
+    page.form.set(
+        'parliamentarian_id', False, index=checked.index(ids['Absent'].hex)
+    )
+
+    page.form['date'] = '2024-02-04'
+    page.form['duration'] = '3'
+    page = page.form.submit().follow()
+    assert 'Plenarsitzung hinzugefügt' in page
+
+    query = client.app.session().query(Attendence)
+    assert query.filter_by(parliamentarian_id=ids['Present']).count() == 1
+    assert query.filter_by(parliamentarian_id=ids['Absent']).count() == 0
+
+
+def test_bulk_attendence_pdf_sorted_by_last_name(
+    client: Client[TestPasApp],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client.login_admin()
+    transaction.begin()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 3, 31),
+            closed=False,
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    names = [
+        ('Zora', 'Zumbach'),
+        ('Anna', 'Meier'),
+        ('Beat', 'Arnold'),
+        ('Carl', 'Keller'),
+        ('Albert', 'Arnold'),
+        ('Doris', 'Brunner'),
+    ]
+    for first_name, last_name in names:
+        person = people.add(first_name=first_name, last_name=last_name)
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                start=datetime.date(2020, 1, 1),
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    session.flush()
+    transaction.commit()
+
+    page = client.get('/attendences/new-bulk')
+    page.form['date'] = '2024-02-04'
+    page.form['duration'] = '3'
+    page.form.submit().follow()
+
+    html = Mock()
+    html.write_pdf.return_value = b'%PDF'
+    html_factory = Mock(return_value=html)
+    monkeypatch.setattr(attendence_views, 'SafeHTML', html_factory)
+
+    attendance = client.app.session().query(Attendence).first()
+    assert attendance is not None
+    response = client.get(f'/attendence/{attendance.id}/bulk-attendence-pdf')
+    assert response.content_type == 'application/pdf'
+
+    rendered = html_factory.call_args.kwargs['string']
+    expected = [
+        'Arnold Albert',
+        'Arnold Beat',
+        'Brunner Doris',
+        'Keller Carl',
+        'Meier Anna',
+        'Zumbach Zora',
+    ]
+    positions = [rendered.index(name) for name in expected]
+    assert positions == sorted(positions)
+
+
+def test_plenary_bulk_lists_parliamentarians_by_last_name(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    transaction.begin()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 3, 31),
+            closed=False,
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    for first_name, last_name in (
+        ('Anna', 'Zürcher'),
+        ('Beat', 'Österli'),
+        ('Carla', 'Achermann'),
+        ('Dario', 'Meier'),
+    ):
+        person = people.add(first_name=first_name, last_name=last_name)
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                start=datetime.date(2020, 1, 1),
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    session.flush()
+    transaction.commit()
+
+    page = client.get('/attendences/new-bulk')
+    labels = page.pyquery('ul#parliamentarian_id li label').text().split()
+    names = [' '.join(pair) for pair in zip(labels[::2], labels[1::2])]
+    assert names == [
+        'Achermann Carla',
+        'Meier Dario',
+        'Österli Beat',
+        'Zürcher Anna',
+    ]
 
 
 def test_attendance_blocked_outside_any_settlement_run(
@@ -1252,6 +1413,55 @@ def test_abschluss_blocks_bulk_add_only_for_same_commission(
     assert count_after_second == 4
 
 
+def test_commission_abschluss_label(client: Client[TestPasApp]) -> None:
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 12, 31),
+            active=True,
+            closed=False,
+        )
+    )
+    parl = PASParliamentarianCollection(client.app).add(
+        first_name='Test',
+        last_name='Person',
+        email_primary='test.person@example.org',
+    )
+    plenary_id = UUID('00000000-0000-0000-0000-000000000002')
+    session.add(Attendence(
+        id=plenary_id,
+        parliamentarian_id=parl.id,
+        date=datetime.date(2024, 2, 2),
+        duration=60,
+        type='plenary',
+        bulk_edit_id=UUID('00000000-0000-0000-0000-000000000001'),
+    ))
+    transaction.commit()
+    client.login_admin()
+
+    new_label = 'Ganze Kommission für Abrechnungsperiode abschliessen'
+    old_label = 'Als abgeschlossen markieren'
+
+    page = client.get('/attendences/new-commission-bulk')
+    assert new_label in page
+    assert old_label not in page
+
+    page = client.get('/attendences/new-file-study-bulk')
+    assert new_label in page
+
+    page = client.get('/attendences/new')
+    assert old_label in page
+    assert new_label not in page
+
+    page = client.get(
+        f'/attendence/{plenary_id.hex}/edit-plenary-bulk-attendences'
+    )
+    assert 'abschluss' not in page.form.fields
+    assert new_label not in page
+
+
 def test_presidential_allowance_view(client: Client[TestPasApp]) -> None:
     client.login_admin()
 
@@ -1370,10 +1580,10 @@ def test_presidential_allowance_view(client: Client[TestPasApp]) -> None:
     assert 'CHF 20000' in result
 
 
-def test_abschluss_email_uses_commission_name(
-    client: Client[TestPasApp],
-) -> None:
-    client.login_admin()
+def set_abschluss_for_new_commission(client: Client[TestPasApp]) -> None:
+    """Sets up a commission with a member and sets Abschluss via the UI,
+    which triggers the Abschluss notification. Expects a logged in admin.
+    """
     settings = client.get('/').follow().click('PAS Einstellungen')
     add_rate_set(settings, [])
 
@@ -1435,9 +1645,68 @@ def test_abschluss_email_uses_commission_name(
     page.form['abschluss'] = True
     page.form.submit().follow()
 
+
+def test_abschluss_email_uses_commission_name(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    set_abschluss_for_new_commission(client)
+
     email = client.get_email(0)
     assert email['Subject'] == ('PAS: Abschluss gesetzt für Finanzkommission')
     assert 'Finanzkommission' in email['HtmlBody']
+
+
+def recipient_checkboxes(page: ExtendedResponse) -> dict[str, Checkbox]:
+    checkboxes = {}
+    for field in page.form.fields['recipients']:
+        assert isinstance(field, Checkbox)
+        value = page.pyquery(f'#{field.id}').attr('value')
+        assert isinstance(value, str)
+        checkboxes[value] = field
+    return checkboxes
+
+
+def test_abschluss_email_not_to_opted_out_admins(
+    client: Client[TestPasApp],
+) -> None:
+    session = client.app.session()
+    second_admin = UserCollection(session).add(
+        'second-admin@example.org', 'hunter2', 'admin'
+    )
+    second_admin_id = second_admin.id.hex
+    transaction.commit()
+
+    client.login_admin()
+    settings = client.get('/').follow().click('PAS Einstellungen')
+    page = settings.click('Abschluss-Benachrichtigungen')
+    recipients = recipient_checkboxes(page)
+    assert len(recipients) == 2
+    assert all(checkbox.checked for checkbox in recipients.values())
+
+    recipients[second_admin_id].checked = False
+    page.form.submit().follow()
+
+    page = settings.click('Abschluss-Benachrichtigungen')
+    checked = {
+        value
+        for value, checkbox in recipient_checkboxes(page).items()
+        if checkbox.checked
+    }
+    assert len(checked) == 1
+    assert second_admin_id not in checked
+
+    UserCollection(client.app.session()).add(
+        'late-admin@example.org', 'hunter2', 'admin'
+    )
+    transaction.commit()
+
+    set_abschluss_for_new_commission(client)
+
+    email = client.get_email(0)
+    assert 'admin@example.org' in email['To']
+    assert 'late-admin@example.org' in email['To']
+    assert 'second-admin@example.org' not in email['To']
 
 
 def test_parliamentarian_pdf_zip_download(
@@ -1797,3 +2066,103 @@ def test_commission_president_books_former_member_retroactively(
     page.form['parliamentarian_id'] = bob_id
     page = page.form.submit()
     assert count(bob_id) == 2
+
+
+def test_no_data_retention_note(client: Client[TestPasApp]) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')
+
+
+def test_attendences_sortable_columns(client: Client[TestPasApp]) -> None:
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 12, 31),
+            active=True,
+            closed=False,
+        )
+    )
+    parliamentarians = PASParliamentarianCollection(client.app)
+    zeller = parliamentarians.add(first_name='Anna', last_name='Zeller')
+    abt = parliamentarians.add(first_name='Beat', last_name='Abt')
+    commission = PASCommissionCollection(session).add(
+        name='Finanzkommission'
+    )
+    session.add_all([
+        Attendence(
+            date=datetime.date(2024, 3, 1), duration=60, type='plenary',
+            parliamentarian_id=zeller.id,
+        ),
+        Attendence(
+            date=datetime.date(2024, 5, 1), duration=240,
+            type='commission', parliamentarian_id=abt.id,
+            commission_id=commission.id,
+        ),
+    ])
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/attendences')
+
+    def names(page: ExtendedResponse) -> list[str]:
+        return [
+            td.text_content().strip()
+            for td in page.pyquery('table.attendences tbody td:nth-child(3)')
+        ]
+
+    def sort(page: ExtendedResponse, key: str) -> ExtendedResponse:
+        href = page.pyquery(f'a.sort-{key}').attr('href')
+        assert f'sort_by={key}' in href
+        return client.get(href)
+
+    assert 'Sitzungsdatum' in page
+    assert 'Parlamentarier:in' in page
+    assert sorted(names(page)) == ['Abt Beat', 'Zeller Anna']
+
+    page = sort(page, 'parliamentarian')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+    assert page.pyquery('a.sort-parliamentarian .fa-sort-up')
+
+    page = sort(page, 'parliamentarian')
+    assert 'sort_order=desc' in page.request.url
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    assert page.pyquery('a.sort-parliamentarian .fa-sort-down')
+
+    page = sort(page, 'date')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    page = sort(page, 'date')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+
+    page = sort(page, 'duration')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+
+    page = sort(page, 'type')
+    assert names(page) == ['Zeller Anna', 'Abt Beat']
+    page = sort(page, 'type')
+    assert names(page) == ['Abt Beat', 'Zeller Anna']
+
+    # filters keep the chosen sorting
+    filter_href = page.pyquery('.side-panel a:contains("Kommissionssitzung")')
+    assert 'sort_by=type' in filter_href.attr('href')
+    assert 'sort_order=desc' in filter_href.attr('href')
+    page = client.get(filter_href.attr('href'))
+    assert names(page) == ['Abt Beat']

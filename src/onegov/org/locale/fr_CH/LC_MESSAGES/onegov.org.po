@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-10-29 16:05+0100\n"
+"POT-Creation-Date: 2026-12-01 13:26+0100\n"
 "PO-Revision-Date: 2026-08-14 12:33+0200\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: French\n"
@@ -524,6 +524,20 @@ msgstr "Chacun finissant à"
 msgid "May be partially reserved"
 msgstr "Peut être partiellement réservé"
 
+msgid "Reservation start/end may differ from allocation start/end"
+msgstr ""
+"Les dates de début et de fin de la réservation peuvent différer des dates de "
+"début et de fin de l'attribution"
+
+msgid ""
+"Reservations will still block the entire allocation, but the time range the "
+"customer selected will be displayed in the various management and calendar "
+"views."
+msgstr ""
+"Les réservations continueront de bloquer l'intégralité du contingent, mais "
+"la plage horaire choisie par le client s'affichera dans les différentes vues "
+"de gestion et de calendrier."
+
 msgid "Reservations per time slot"
 msgstr "Maximum des reservation par unité des temps"
 
@@ -659,10 +673,14 @@ msgid "Contact Information Sidebar"
 msgstr "Barre latérale des informations de contact"
 
 msgid ""
-"The contact information is displayed in the sidebar without field names."
+"The contact information is displayed in the sidebar of each individual entry "
+"page, without field names. To show a contact for the whole directory in the "
+"overview, use the contact field in the \"Contact\" section instead."
 msgstr ""
-"Les informations de contact sont affichées dans la barre latérale sans noms "
-"de champs."
+"Les informations de contact sont affichées dans la barre latérale de chaque "
+"entrée individuelle, sans nom de champ. Pour afficher un contact pour "
+"l'ensemble du répertoire dans l'aperçu, utilisez le champ de contact de la "
+"section « Contact »."
 
 msgid "Filters"
 msgstr "Filtres"
@@ -723,6 +741,12 @@ msgstr "Montant"
 
 msgid "Descending"
 msgstr "Descendant"
+
+msgid "Show search field restricted to directory entries"
+msgstr "Afficher un champ de recherche limité aux entrées du répertoire"
+
+msgid "Directory Search"
+msgstr "Recherche dans le répertoire"
 
 msgid "Pattern"
 msgstr "Modèle"
@@ -1591,11 +1615,11 @@ msgstr ""
 msgid "The domain of the URL is not allowed for iFrames."
 msgstr "Le domaine de l'URL n'est pas autorisé pour les iFrames"
 
-msgid "Destination"
-msgstr "Destination"
-
 msgid "- Root -"
 msgstr "- Page de base-"
+
+msgid "Destination"
+msgstr "Destination"
 
 msgid "Invalid destination selected"
 msgstr "Destination non valide sélectionnée"
@@ -1801,12 +1825,11 @@ msgstr "Chronologie"
 msgid "Parliamentary Group(s)"
 msgstr "Groupe(s) parlementaire(s)"
 
-msgid "Participations"
-msgstr "Auteur / Participants"
-
-#. type:ignore[union-attr]
 msgid "No active parliamentary groups"
 msgstr "Aucun groupe parlementaire actif"
+
+msgid "Participations"
+msgstr "Auteur / Participants"
 
 msgid "Tag"
 msgstr "Étiquette"
@@ -3130,8 +3153,10 @@ msgstr "Informations générales en dessous de la liste des ressources"
 msgid "Duration from opening a ticket to its automatic archival"
 msgstr "Durée entre l'ouverture d'un ticket et son archivage automatique"
 
-msgid "Duration from archived state until deleted automatically"
-msgstr "Durée de l'état archivé jusqu'à la suppression automatique"
+msgid ""
+"Duration from the archived state of a ticket until deleted automatically"
+msgstr ""
+"Durée de l'état archivé d'un ticket jusqu'à la suppression automatique"
 
 msgid "Duration from audit trail entry creation until deleted automatically"
 msgstr ""
@@ -3612,6 +3637,8 @@ msgstr "Cela ne peut être effectué."
 msgid "Delete form"
 msgstr "Supprimer le formulaire"
 
+#.
+#. type:ignore
 msgid "Export"
 msgstr "Exporter"
 
@@ -3747,10 +3774,6 @@ msgid "Recipients"
 msgstr "Destinataires"
 
 #.
-#. FIXME: Why are we using ResouceLayout and not ResourcesLayout? this is a
-#. weird hack, if you want to be able to use the ResourceLayout with
-#. ResourceCollection, then make it work in the Layout, not by patching the
-#. collection...
 #. type:ignore
 msgid "Export All"
 msgstr "Exporter tout"
@@ -4240,6 +4263,24 @@ msgstr "Election"
 
 msgid "Parliamentary Statement"
 msgstr "Déclaration parlementaire"
+
+msgid "Decision"
+msgstr "Décision"
+
+msgid "Urgent Motion"
+msgstr "Motion urgente"
+
+msgid "Urgent Postulate"
+msgstr "Postulat urgent"
+
+msgid "Petition"
+msgstr "Pétition"
+
+msgid "Protocol"
+msgstr "Procès-verbal"
+
+msgid "Draft"
+msgstr "Projet"
 
 msgid "Miscellaneous"
 msgstr "Divers"
@@ -4798,6 +4839,9 @@ msgstr "Aucun dossier défini pour l'instant."
 msgid "No entries found."
 msgstr "Aucune entrée trouvée."
 
+msgid "Search"
+msgstr "Chercher"
+
 msgid "Propose entry"
 msgstr "Proposer une entrée"
 
@@ -5106,15 +5150,9 @@ msgstr "Manuel d'utilisation"
 msgid "Back to the homepage"
 msgstr "Retour à la page d'accueil"
 
-msgid "Search"
-msgstr "Chercher"
-
 msgid "The form contains errors. Please check the marked fields."
 msgstr ""
 "Le formulaire contient des erreurs. Prière de vérifier les champs entourés."
-
-msgid "Sidebar"
-msgstr "Encadré"
 
 msgid "Healthy"
 msgstr "Santé"
@@ -6219,6 +6257,9 @@ msgstr "Origine"
 msgid "This is an imported event"
 msgstr "Il s'agit d'un événement importé"
 
+msgid "Sidebar"
+msgstr "Encadré"
+
 msgid "Search in Events"
 msgstr "Rechercher dans les événements"
 
@@ -6791,6 +6832,8 @@ msgstr ""
 "Pour supprimer cette allocation, toutes les réservations existantes doivent "
 "être annulées en premier."
 
+#.
+#. add blockers
 msgid "Blocker"
 msgstr "Bloqueur"
 
@@ -8087,8 +8130,8 @@ msgstr ""
 "Votre demande d'annulation a été soumise. Vous serez informé(e) une fois "
 "qu'elle aura été traitée."
 
-#.
 #. We adjust the wording for users that do not know what a ticket is
+#.
 msgid "Request Status"
 msgstr "Status Demand"
 
@@ -8236,11 +8279,21 @@ msgid "Data Retention Policy"
 msgstr "Politique de Conservation des Données"
 
 msgid ""
-"Proceed with caution. Tickets and the data they contain, as well as audit "
-"trail entries, may be irreversibly deleted."
+"Data minimisation is an important principle of data protection. Personal "
+"data should only be stored for as long as it is needed for its purpose.\n"
+"\n"
+"With automatic archiving and deletion, you reduce the volume of data and "
+"minimise data-protection and security risks. Set the retention periods in "
+"accordance with the record-keeping obligations of your organisation."
 msgstr ""
-"Procédez avec prudence. Les tickets et les données qu'ils contiennent, ainsi "
-"que les entrées du journal d'audit, peuvent être supprimés irréversiblement."
+"La minimisation des données est un principe important de la protection des "
+"données. Les données personnelles ne doivent être conservées que le temps "
+"nécessaire à leur finalité.\n"
+"\n"
+"Grâce à l'archivage et à la suppression automatiques, vous réduisez le "
+"volume de données et minimisez les risques en matière de protection des "
+"données et de sécurité. Définissez les délais conformément aux obligations "
+"de conservation de votre organisation."
 
 msgid "Access (mTAN)"
 msgstr "Accès (mTAN)"
@@ -8657,8 +8710,23 @@ msgstr "Un compte a été créé pour vous"
 msgid "The user was created successfully"
 msgstr "L'utilisateur a bien été créé"
 
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "La minimisation des données n'est pas encore configurée. Pour limiter les données personnelles, veuillez vérifier vos"
+
+msgid "Data retention settings"
+msgstr "Paramètres de conservation des données"
+
+msgid "The audit trail records changes to content and users, including who made them and when."
+msgstr "Le journal d'audit enregistre les modifications du contenu et des utilisateurs, y compris qui les a effectuées et quand."
+
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Veuillez saisir votre adresse e-mail pour continuer"
+
+#~ msgid ""
+#~ "The contact information is displayed in the sidebar without field names."
+#~ msgstr ""
+#~ "Les informations de contact sont affichées dans la barre latérale sans "
+#~ "noms de champs."
 
 #~ msgid ""
 #~ "Proceed with caution. Tickets and the data they contain may be "
@@ -8908,21 +8976,3 @@ msgstr "Veuillez saisir votre adresse e-mail pour continuer"
 #~ msgstr ""
 #~ "Toutes les allocations créées par la règle seront supprimées si elles "
 #~ "n'ont pas encore été réservées."
-
-msgid "Decision"
-msgstr "Décision"
-
-msgid "Urgent Motion"
-msgstr "Motion urgente"
-
-msgid "Urgent Postulate"
-msgstr "Postulat urgent"
-
-msgid "Petition"
-msgstr "Pétition"
-
-msgid "Protocol"
-msgstr "Procès-verbal"
-
-msgid "Draft"
-msgstr "Projet"

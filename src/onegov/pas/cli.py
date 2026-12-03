@@ -1,4 +1,5 @@
 import click
+import json
 import transaction
 import logging
 import warnings
@@ -7,11 +8,12 @@ from onegov.core.cli import command_group
 from onegov.org.mail import send_transactional_html_mail
 from onegov.pas import _
 from onegov.pas.collections.parliamentarian import PASParliamentarianCollection
-from onegov.pas.models import Attendence
+from onegov.pas.models import Attendence, PASParliamentarian
 from onegov.pas.excel_header_constants import (
     commission_expected_headers_variant_1,
     commission_expected_headers_variant_2,
 )
+from onegov.pas.cronjobs import _resolve_cert
 from onegov.pas.data_import import import_commissions_excel
 from onegov.pas.utils import (
     fetch_clex_kantonsrat_members,
@@ -22,13 +24,13 @@ from onegov.pas.importer.output_handlers import DatabaseOutputHandler
 from onegov.pas.importer.orchestrator import (
     KubImporter
 )
+from sqlalchemy import or_
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
     from onegov.pas.app import PasApp
-    from onegov.pas.models.parliamentarian import PASParliamentarian
     from onegov.pas.request import PasRequest
 
     type Processor = Callable[[PasRequest, PasApp], None]
@@ -511,3 +513,55 @@ def update_custom_data(
             raise
 
     return update_data
+
+
+@cli.command('show-kub-person', context_settings={'singular': True})
+@click.option('--name', required=True,
+              help='Part of the parliamentarian name, e.g. "Muster"')
+def show_kub_person(name: str) -> Processor:
+    """
+    Print the raw KUB api/v2/people/<uuid> JSON of matching
+    parliamentarians. Uses the KUB token, base url and certificates
+    configured for the app. Read-only, nothing is written.
+
+    Example:
+        onegov-pas --select '/onegov_pas/zug' show-kub-person \
+            --name "Muster"
+    """
+
+    def show(request: PasRequest, app: PasApp) -> None:
+        if not (app.kub_api_token and app.kub_base_url and app.kub_cert_dir):
+            click.secho('KUB API is not configured for this app', fg='red')
+            return
+        cert = _resolve_cert(app.kub_cert_dir)
+
+        pattern = f'%{name}%'
+        parliamentarians = (
+            request.session.query(PASParliamentarian)
+            .filter(PASParliamentarian.external_kub_id.isnot(None))
+            .filter(or_(
+                PASParliamentarian.first_name.ilike(pattern),
+                PASParliamentarian.last_name.ilike(pattern),
+            ))
+            .all()
+        )
+        if not parliamentarians:
+            click.secho(f'No parliamentarian matching "{name}"', fg='red')
+            return
+
+        with KubImporter(
+            app.kub_api_token, app.kub_base_url, cert=cert
+        ) as importer:
+            for parliamentarian in parliamentarians:
+                url = (
+                    f'{importer.base_url}/people/'
+                    f'{parliamentarian.external_kub_id}'
+                )
+                click.secho(f'{parliamentarian.title}: {url}', fg='green')
+                response = importer.session.get(url, timeout=60)
+                response.raise_for_status()
+                click.echo(json.dumps(
+                    response.json(), indent=2, ensure_ascii=False
+                ))
+
+    return show

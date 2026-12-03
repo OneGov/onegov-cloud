@@ -254,6 +254,7 @@ class PoliticalBusinessForm(Form):
                 field.form.parliamentarian_id.meta = self.meta
                 field.form.parliamentarian_id.choices = choices
                 render_kw = field.form.parliamentarian_id.render_kw
+                assert isinstance(render_kw, dict)
                 render_kw['data-placeholder'] = self.request.translate(
                     render_kw['data-placeholder'])
                 render_kw['data-no_results_text'] = self.request.translate(

@@ -45,6 +45,7 @@ from onegov.org import _
 from onegov.org import utils
 from onegov.org.app import OrgApp
 from onegov.org.exports.base import OrgExport
+from onegov.org.forms.settings import DataRetentionPolicyForm
 from onegov.org.models import CitizenDashboard
 from onegov.org.models import Clipboard
 from onegov.org.models import ExportCollection, Editor
@@ -185,6 +186,39 @@ class Layout(ChameleonLayout, OpenGraphMixin):
     @cached_property
     def favicon_mac_url(self) -> str | None:
         return self.app.org.favicon_mac_url
+
+    @cached_property
+    def show_data_retention_note(self) -> bool:
+        """ Warns admins when the data retention policy is disabled. """
+        if not self.request.is_admin:
+            return False
+
+        # only the base org and town apps surface this note; derived apps
+        # opt out via the class attribute
+        if not self.app.show_data_retention_note_hint:
+            return False
+
+        if self.request.browser_session.get('dismissed_data_retention_note'):
+            return False
+
+        org = self.app.org
+        policy_fields = (
+            name for name, field in DataRetentionPolicyForm.__dict__.items()
+            if hasattr(field, 'field_class')
+        )
+        if all(getattr(org, name) for name in policy_fields):
+            return False
+
+        return self.request.session.query(Ticket.id).first() is not None
+
+    @cached_property
+    def data_retention_settings_url(self) -> str:
+        return self.request.link(self.app.org, name='data-retention-settings')
+
+    @cached_property
+    def dismiss_data_retention_note_url(self) -> str:
+        return self.request.link(
+            self.app.org, name='dismiss-data-retention-note')
 
     @cached_property
     def default_map_view(self) -> dict[str, Any]:
@@ -2763,7 +2797,7 @@ class OccurrencesLayout(DefaultLayout, EventLayoutMixin):
                             self.request.link(self.request.app.org,
                                               'event-settings')
                         ),
-                        attrs={'class': 'edit-link'}
+                        attrs={'class': 'settings-link'}
                     )
 
                 yield Link(

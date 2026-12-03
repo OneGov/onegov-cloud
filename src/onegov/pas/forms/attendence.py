@@ -493,12 +493,12 @@ class AttendenceAddPlenaryForm(Form, SettlementRunBoundMixin):
             SelectChoice(p.id.hex, p.title)
             for p in get_attendance_parliamentarians(self.request)
         ]
-        # FIXME: Setting this unconditionally seems wrong
-        self.parliamentarian_id.data = [
-            value
-            for choice in self.parliamentarian_id.choices
-            if (value := coerce_uuid(choice.value)) is not None
-        ]
+        if self.request.method != 'POST':
+            self.parliamentarian_id.data = [
+                value
+                for choice in self.parliamentarian_id.choices
+                if (value := coerce_uuid(choice.value)) is not None
+            ]
 
 
 BULK_MEETING_TYPES: dict[str, str] = {
@@ -540,7 +540,7 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     parliamentarian_id = MultiCheckboxField(
@@ -608,8 +608,6 @@ class AttendenceAddCommissionBulkForm(Form, SettlementRunBoundMixin):
         self.parliamentarian_id.choices = [
             SelectChoice(p.id.hex, titles[p.id]) for p in parliamentarians
         ]
-        # FIXME: Setting this unconditionally seems wrong
-        self.parliamentarian_id.data = []
 
         self.request.warn_no_parliamentarian()  # type: ignore[attr-defined]
 
@@ -665,7 +663,7 @@ class AttendenceEditBulkForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     def get_useful_data(self) -> dict[str, Any]:  # type:ignore[override]
@@ -765,6 +763,7 @@ class AttendencePlenaryBulkEditForm(AttendenceEditBulkForm):
     def on_request(self) -> None:
         super().on_request()
         self.delete_field('commission_id')
+        self.delete_field('abschluss')
 
     def populate_obj(self, obj: Attendence) -> None:  # type: ignore[override]
         obj.duration = hours_to_minutes(self.duration.data)
@@ -804,7 +803,7 @@ class AttendenceAddCommissionForm(Form, SettlementRunBoundMixin):
 
     abschluss = BooleanField(
         label=_('Abschluss'),
-        description=_('Mark as completed/closed'),
+        description=_('Close entire commission for settlement period'),
     )
 
     def get_useful_data(self) -> dict[str, Any]:  # type:ignore[override]
@@ -822,9 +821,9 @@ class AttendenceAddCommissionForm(Form, SettlementRunBoundMixin):
             )
             for membership in self.model.memberships
         ]
-        # FIXME: Setting this uncondtionally seems wrong
-        self.parliamentarian_id.data = [
-            value
-            for choice in self.parliamentarian_id.choices
-            if (value := coerce_uuid(choice.value)) is not None
-        ]
+        if self.request.method != 'POST':
+            self.parliamentarian_id.data = [
+                value
+                for choice in self.parliamentarian_id.choices
+                if (value := coerce_uuid(choice.value)) is not None
+            ]

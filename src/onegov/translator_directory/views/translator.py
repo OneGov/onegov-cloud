@@ -532,7 +532,7 @@ def add_time_report(
     form: TranslatorTimeReportForm,
 ) -> RenderData | BaseResponse:
 
-    if not request.app.enable_time_tracking:
+    if not request.app.enable_time_tracking or request.is_translator:
         raise HTTPForbidden()
 
     submitted = form.submitted(request)
@@ -663,7 +663,7 @@ def add_time_report(
     template='mail_templates.pt',
     name='mail-templates',
     form=MailTemplatesForm,
-    permission=Personal
+    permission=Secret
 )
 def view_mail_templates(
     self: Translator,

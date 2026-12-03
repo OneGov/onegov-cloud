@@ -18,6 +18,7 @@ from sedate import as_datetime, replace_timezone
 
 
 from typing import NamedTuple, TYPE_CHECKING
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from onegov.core.types import JSON_ro, RenderData
@@ -57,16 +58,21 @@ def get_filters(
             CoreLink(
                 text=link_title(keyword, value),
                 active=value in selected,
-                url=request.link(
+                url=(url := request.link(
                     self.for_toggled_keyword_value(
                         keyword,
                         value,
                         singular=keyword in radio_fields,
                     ),
                     name=view_name
-                ),
-                attrs={'rel': 'nofollow'},
-                rounded=keyword in radio_fields
+                )),
+                rounded=keyword in radio_fields,
+                attrs={
+                    'rel': 'nofollow',
+                    'ic-get-from': url,
+                    'ic-target': '#content',
+                    'ic-select-from-response': '#content',
+                }
             ) for value in values if get_count(keyword, value)
         )
         if not options:
@@ -107,14 +113,21 @@ def view_occurrences(
         self.set_event_filter_fields(request.app.org.event_filter_fields)
 
         keyword_counts = self.keyword_counts()
-        filters = get_filters(request, self, keyword_counts)
+        filters = get_filters(request, self, keyword_counts,
+                              view_name='filters')
 
     if filter_type in ('tags', 'tags_and_filters'):
         tags = [
             Link(
                 text=translation + f' ({self.tag_counts[tag]})',
-                url=request.link(self.for_filter(tag=tag)),
-                attributes={'rel': 'nofollow'},
+                url=(url := request.link(
+                    self.for_filter(tag=tag), name='filters')),
+                attributes={
+                    'rel': 'nofollow',
+                    'ic-get-from': url,
+                    'ic-target': '#content',
+                    'ic-select-from-response': '#content',
+                },
                 active=tag in self.tags
             ) for tag, translation in used_tags if self.tag_counts[tag]
         ]
@@ -122,8 +135,14 @@ def view_occurrences(
     locations = [
         Link(
             text=location,
-            url=request.link(self.for_filter(location=location)),
-            attributes={'rel': 'nofollow'},
+            url=(url := request.link(
+                self.for_filter(location=location), name='filters')),
+            attributes={
+                'rel': 'nofollow',
+                'ic-get-from': url,
+                'ic-target': '#content',
+                'ic-select-from-response': '#content',
+            },
             active=location in self.locations
         ) for location in sorted(
             request.app.org.event_locations,
@@ -142,17 +161,28 @@ def view_occurrences(
     ranges = [
         Link(
             text=_('All'),
-            url=request.link(self.for_filter(start=None, end=None)),
-            attributes={'rel': 'nofollow'},
+            url=(url := request.link(
+                self.for_filter(start=None, end=None), name='filters')),
+            attributes={
+                'rel': 'nofollow',
+                'ic-get-from': url,
+                'ic-target': '#content',
+                'ic-select-from-response': '#content',
+            },
             active=not (self.range or self.start or self.end)
         )
     ] + [
         Link(
             text=label,
-            url=request.link(
-                self.for_filter(range=range, start=None, end=None)
-            ),
-            attributes={'rel': 'nofollow'},
+            url=(url := request.link(
+                self.for_filter(range=range, start=None, end=None),
+                name='filters')),
+            attributes={
+                'rel': 'nofollow',
+                'ic-get-from': url,
+                'ic-target': '#content',
+                'ic-select-from-response': '#content',
+            },
             active=range == self.range
         ) for range, label in range_labels
     ]
@@ -182,6 +212,32 @@ def view_occurrences(
         'header_html': request.app.org.event_header_html,
         'footer_html': request.app.org.event_footer_html,
     }
+
+
+@OrgApp.html(
+    model=OccurrenceCollection,
+    template='occurrences.pt',
+    permission=Public,
+    name='filters'
+)
+def view_occurrences_filters(
+    self: OccurrenceCollection,
+    request: OrgRequest,
+    layout: OccurrencesLayout | None = None
+) -> RenderData | BaseResponse:
+    """ Renders the filtered occurrences for an intercooler request. Non-XHR
+    requests (bots, no-JS) are bounced to the bare collection so the filter url
+    combinations are never served. """
+
+    if not request.is_xhr:
+        return redirect(request.class_link(OccurrenceCollection))
+
+    @request.after
+    def push_canonical_url(response: BaseResponse) -> None:
+        # push the clean /events?... url instead of /events/filters
+        response.headers['X-IC-PushURL'] = request.link(self)
+
+    return view_occurrences(self, request, layout)
 
 
 @OrgApp.html(model=Occurrence, template='occurrence.pt', permission=Public)

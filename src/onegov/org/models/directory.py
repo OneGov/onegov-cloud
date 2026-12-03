@@ -15,8 +15,13 @@ from onegov.form import as_internal_id, Extendable, FormSubmission
 from onegov.form.submissions import prepare_for_submission
 from onegov.org import _
 from onegov.org.models.extensions import (
-    CoordinatesExtension, GeneralFileLinkExtension, PublicationExtension,
-    DeletableContentExtension)
+    ContactExtension,
+    CoordinatesExtension,
+    GeneralFileLinkExtension,
+    PublicationExtension,
+    DeletableContentExtension,
+    InlinePhotoAlbumExtension,
+)
 from onegov.org.models.extensions import AccessExtension
 from onegov.org.models.message import DirectoryMessage
 from onegov.org.observer import observes
@@ -376,8 +381,14 @@ class DirectorySubmissionAction:
                 'change-rejection-withdrawn')
 
 
-class ExtendedDirectory(Directory, AccessExtension, Extendable,
-                        GeneralFileLinkExtension):
+class ExtendedDirectory(
+    Directory,
+    AccessExtension,
+    ContactExtension,
+    Extendable,
+    GeneralFileLinkExtension,
+    InlinePhotoAlbumExtension,
+):
     __mapper_args__ = {'polymorphic_identity': 'extended'}
 
     fts_type_title = _('Directories')
@@ -416,14 +427,12 @@ class ExtendedDirectory(Directory, AccessExtension, Extendable,
     minimum_price_total: dict_property[float | None] = meta_property()
     payment_method: dict_property[PaymentMethod | None] = meta_property()
 
-    search_widget_config: dict_property[dict[str, Any] | None] = (
-        content_property()
-    )
-
     marker_icon: dict_property[str | None] = content_property()
     marker_color: dict_property[str | None] = content_property()
 
     overview_two_columns: dict_property[bool | None] = content_property()
+    # search field limited to this directory
+    enable_search: dict_property[bool | None] = content_property()
     numbering: dict_property[str | None] = content_property()
     numbers: dict_property[str | None] = content_property()
 

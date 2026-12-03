@@ -241,9 +241,9 @@ class UploadMultipleFieldRenderer(BaseRenderer):
 class RadioFieldRenderer(BaseRenderer):
 
     def __call__(self, field: Field) -> Markup:
-        choices = {c.value: c.label for c in field.choices}  # type:ignore[attr-defined]
+        choices = {field.coerce(c.value): c.label for c in field.choices}  # type:ignore[attr-defined]
         return self.escape('✓ ' + self.translate(
-            field, choices.get(field.data, '?')
+            field, choices.get(field.coerce(field.data), '?')  # type: ignore[attr-defined]
         ))
 
 
@@ -251,10 +251,10 @@ class RadioFieldRenderer(BaseRenderer):
 class MultiCheckboxFieldRenderer(BaseRenderer):
 
     def __call__(self, field: Field) -> Markup:
-        choices = {value: f'? ({value})' for value in field.data}
-        choices.update((c.value, c.label) for c in field.choices)  # type:ignore[attr-defined]
+        choices = {field.coerce(value): f'? ({value})' for value in field.data}  # type: ignore[attr-defined]
+        choices.update((field.coerce(c.value), c.label) for c in field.choices)  # type:ignore[attr-defined]
         return Markup('<br>').join(
-            f'✓ {self.translate(field, choices[value])}'
+            f'✓ {self.translate(field, choices[field.coerce(value)])}'  # type: ignore[attr-defined]
             for value in field.data
         )
 

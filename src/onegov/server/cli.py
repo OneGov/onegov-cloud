@@ -48,8 +48,8 @@ A onegov.yml file looks like this:
         level: DEBUG
         handlers: [console]
 """
-import bjoern  # type:ignore[import-untyped]
 import click
+import logging
 import multiprocessing
 import os
 import sentry_sdk
@@ -61,11 +61,13 @@ import traceback
 import tracemalloc
 
 from functools import partial
+from gunicorn.app.base import BaseApplication
 from importlib import import_module
 from onegov.server import Config
 from onegov.server import log
 from onegov.server import Server
 from onegov.server.tracker import ResourceTracker
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 from sentry_sdk.integrations.wsgi import SentryWsgiMiddleware
@@ -79,12 +81,74 @@ if TYPE_CHECKING:
     from _typeshed import OptExcInfo
     from _typeshed.wsgi import WSGIApplication, WSGIEnvironment, StartResponse
     from collections.abc import Callable, Iterable
+    from gunicorn.arbiter import Arbiter
     from multiprocessing.sharedctypes import Synchronized
     from types import FrameType
     from watchdog.events import FileSystemEvent
+else:
+    # FIXME: gunicorn needs to fix their use of inspect.signature
+    #        https://github.com/benoitc/gunicorn/discussions/3845
+    Arbiter = object
 
 
 RESOURCE_TRACKER: ResourceTracker = None  # type:ignore[assignment]
+
+
+class GunicornApplication(BaseApplication):
+    """ Runs a WSGI application through gunicorn without relying on its
+    command line interface or configuration files.
+
+    The application is created lazily inside the worker process, using the
+    given factory, so no state (e.g. database connections) is shared between
+    the arbiter and its workers.
+
+    """
+
+    def __init__(
+        self,
+        app_factory: Callable[[], WSGIApplication],
+        host: str,
+        port: int,
+        *,
+        workers: int = 1,
+        worker_class: Literal['sync'] = 'sync',
+        # NOTE: For PDB use this should be 0 but in production we could
+        #       think about defining an upper-limit, so no worker can
+        #       get stuck forever. With bjoern we didn't have a timeout
+        #       either.
+        timeout: int = 0,
+        **options: Any
+    ) -> None:
+        assert 'bind' not in options
+        self.app_factory = app_factory
+        self.options = {
+            'bind': f'{host}:{port}',
+            'workers': workers,
+            'worker_class': worker_class,
+            'timeout': timeout,
+            # we don't use gunicornc and multiple processes sharing the
+            # same port would otherwise compete for the same control socket
+            'control_socket_disable': True,
+            **options
+        }
+        super().__init__()
+
+    def load_config(self) -> None:
+        for key, value in self.options.items():
+            self.cfg.set(key, value)
+
+    # NOTE: gunicorn uses a slightly different definition for WSGIEnvironment
+    def load(self) -> WSGIApplication:  # type:ignore[override]
+        app = self.app_factory()
+        # HACK: With bjoern unhandled exceptions get printed to stdout without
+        #       going through Python's own logging system, gunicorn on the
+        #       other hand does go through it, we wan't errors to show up
+        #       unconditionally, but the application's logging configuration
+        #       can turn it off, so we re-enable it here statically.
+        #       Maybe we should just update our configurations, but for now
+        #       this is quick and dirty fix
+        logging.getLogger('gunicorn.error').disabled = False
+        return app
 
 
 @click.command()
@@ -101,6 +165,13 @@ RESOURCE_TRACKER: ResourceTracker = None  # type:ignore[assignment]
     help='Port to bind to',
     type=click.IntRange(min=0, max=65535),
     default=8080
+)
+@click.option(
+    '--workers',
+    '-w',
+    help='Number of workers (production mode only)',
+    type=click.IntRange(min=1, max=128),
+    default=1
 )
 @click.option(
     '--pdb',
@@ -156,6 +227,7 @@ RESOURCE_TRACKER: ResourceTracker = None  # type:ignore[assignment]
 def run(
     config_file: str | bytes,
     port: int,
+    workers: int,
     pdb: bool,
     tracemalloc: bool,
     mode: Literal['debug', 'production'],
@@ -202,6 +274,11 @@ def run(
     if sentry_dsn:
         with_sentry = True
         integrations = [
+            LoggingIntegration(
+                breadcrumb_level=logging.INFO,
+                level=logging.WARNING,
+                event_level=logging.ERROR,
+            ),
             RedisIntegration(),
             SqlalchemyIntegration(),
         ]
@@ -227,9 +304,38 @@ def run(
             dsn=sentry_dsn,
             release=sentry_release,
             environment=sentry_environment,
-            send_default_pii=send_ppi,
+            # FIXME: We may be able to turn some of these on even with
+            #        send_ppi being `False`, but this roughly matches the
+            #        the old amount of collected data.
+            data_collection={} if send_ppi else {
+                'user_info': False,
+                'http_bodies': [],
+                'graphql': {'document': False, 'variables': False},
+                'gen_ai': {'inputs': False, 'outputs': False},
+                'mcp': {'inputs': False, 'outputs': False},
+                'database_query_data': False,
+                'queues': False,
+                'stack_frame_variables': {'mode': 'denylist'},
+                'http_headers': {
+                    'request': {
+                        'mode': 'denylist',
+                        'terms': [
+                            'forwarded', '-ip', 'remote-', 'via', '-user'
+                        ],
+                    },
+                },
+                'cookies': {
+                    'mode': 'denylist',
+                    'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+                },
+                'url_query_params': {
+                    'mode': 'denylist',
+                    'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+                },
+            },
             traces_sample_rate=traces_sample_rate,
-            profiles_sample_rate=profiles_sample_rate,
+            profile_session_sample_rate=profiles_sample_rate,
+            profile_lifecycle='trace',
             integrations=integrations)
 
         # somehow sentry attaches itself to the global exception hook, even if
@@ -240,21 +346,15 @@ def run(
     else:
         with_sentry = False
 
-    return run_production(config_file, port, with_sentry=with_sentry)
+    return run_production(config_file, port, workers, with_sentry=with_sentry)
 
 
-def run_production(
+def production_wsgi_factory(
     config_file: str | bytes,
-    port: int,
     with_sentry: bool
-) -> None:
+) -> WSGIApplication:
 
-    # required by Bjoern
-    env = {'webob.url_encoding': 'latin-1'}
-
-    app: WSGIApplication = Server(
-        config=Config.from_yaml_file(config_file),
-        environ_overrides=env)
+    app = Server(config=Config.from_yaml_file(config_file))
 
     if with_sentry:
         # NOTE: Most things should be caught at lower scopes with
@@ -265,11 +365,36 @@ def run_production(
         #       We could wrap each hosted application individually
         #       instead, but then we are not measuring the overhead
         #       of this top-level application router.
-        app = SentryWsgiMiddleware(app)
+        return SentryWsgiMiddleware(app)
 
-    log.debug(f'started onegov server on http://127.0.0.1:{port}')
+    return app
 
-    bjoern.run(app, '127.0.0.1', port, reuse_port=True)
+
+def run_production(
+    config_file: str | bytes,
+    port: int,
+    workers: int,
+    with_sentry: bool
+) -> None:
+
+    log.debug(f'starting onegov server on http://127.0.0.1:{port}')
+
+    factory = partial(
+        production_wsgi_factory,
+        config_file=config_file,
+        with_sentry=with_sentry
+    )
+    GunicornApplication(
+        factory,
+        '127.0.0.1',
+        port,
+        workers=workers,
+        reuse_port=True,
+    ).run()
+
+
+def debug_wsgi_factory(config_file: str | bytes, pdb: bool) -> Server:
+    return Server(Config.from_yaml_file(config_file), post_mortem=pdb)
 
 
 def run_debug(
@@ -280,7 +405,6 @@ def run_debug(
 ) -> None:
 
     multiprocessing.set_start_method('spawn')
-
     factory = partial(debug_wsgi_factory, config_file=config_file, pdb=pdb)
     server = WsgiServer(factory, port=port, enable_tracemalloc=tracemalloc)
     server.start()
@@ -297,10 +421,6 @@ def run_debug(
             observer.stop()
             server.stop()
             sys.exit(0)
-
-
-def debug_wsgi_factory(config_file: str | bytes, pdb: bool) -> Server:
-    return Server(Config.from_yaml_file(config_file), post_mortem=pdb)
 
 
 class WSGIRequestMonitorMiddleware:
@@ -444,21 +564,12 @@ class WsgiProcess(multiprocessing.Process):
         urllib.request.proxy_bypass_macosx_sysconf = lambda host: None  # type:ignore[attr-defined]
         urllib.request.getproxies_macosx_sysconf = dict  # type:ignore[attr-defined]
 
-    def run(self) -> None:
-        # use the parent's process stdin to be able to provide pdb correctly
-        if hasattr(self, 'stdin_fileno'):
-            sys.stdin = os.fdopen(self.stdin_fileno)
-
-        # when pressing ctrl+c exit immediately
-        signal.signal(signal.SIGINT, lambda *args: sys.exit(0))
+    def load_wsgi_application(self) -> WSGIApplication:
+        """ Creates the WSGI application inside the gunicorn worker. """
 
         # when pressing ctrl+t show the memory usage of the process
         if hasattr(signal, 'SIGINFO'):
             signal.signal(signal.SIGINFO, self.print_memory_stats)
-
-        # reset the tty every time, fixing problems that might occur if
-        # the process is restarted during a pdb session
-        os.system('stty sane')  # nosec
 
         try:
             if sys.platform == 'darwin':
@@ -468,23 +579,39 @@ class WsgiProcess(multiprocessing.Process):
             RESOURCE_TRACKER = ResourceTracker(
                 enable_tracemalloc=self.enable_tracemalloc)
 
-            wsgi_application = WSGIRequestMonitorMiddleware(self.app_factory())
-            bjoern.listen(wsgi_application, self.host, self.port)
+            return WSGIRequestMonitorMiddleware(self.app_factory())
         except Exception:
             # if there's an error, print it
             click.echo(traceback.format_exc())
 
-            # and just never start the server (but don't stop the
+            # and just never start the application (but don't stop the
             # process either). this makes this work:
             # 1. save -> import error
             # 2. save corrected version -> server restarted
             while True:
                 time.sleep(10.0)
 
+    def when_ready(self, arbiter: Arbiter) -> None:
         self._ready.value = 1
-
         click.echo(f'started onegov server on http://{self.host}:{self.port}')
-        bjoern.run()
+
+    def run(self) -> None:
+        # use the parent's process stdin to be able to provide pdb correctly
+        if hasattr(self, 'stdin_fileno'):
+            sys.stdin = os.fdopen(self.stdin_fileno)
+
+        # reset the tty every time, fixing problems that might occur if
+        # the process is restarted during a pdb session
+        os.system('stty sane')  # nosec
+
+        GunicornApplication(
+            self.load_wsgi_application,
+            self.host,
+            self.port,
+            # restart immediately when the process is terminated
+            graceful_timeout=0,
+            when_ready=self.when_ready,
+        ).run()
 
 
 class WsgiServer(FileSystemEventHandler):
