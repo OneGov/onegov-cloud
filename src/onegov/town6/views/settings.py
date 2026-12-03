@@ -211,10 +211,15 @@ def town_handle_ticket_data_deletion_settings(
 ) -> RenderData | Response:
     request.message(
         _(
-            'Proceed with caution. Tickets and the data they contain, as well '
-            'as audit trail entries, may be irreversibly deleted.'
+            'Data minimisation is an important principle of data protection. '
+            'Personal data should only be stored for as long as it is needed '
+            'for its purpose.\n\n'
+            'With automatic archiving and deletion, you reduce the volume of '
+            'data and minimise data-protection and security risks. Set the '
+            'retention periods in accordance with the record-keeping '
+            'obligations of your organisation.'
         ),
-        'alert',
+        'info',
     )
     return handle_generic_settings(
         self, request, form, _('Data Retention Policy'),
