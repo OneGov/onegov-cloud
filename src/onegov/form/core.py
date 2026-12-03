@@ -20,11 +20,13 @@ from wtforms.fields import EmailField
 from wtforms.fields import FieldList
 from wtforms.fields import StringField
 from wtforms.fields import TextAreaField
+from wtforms.meta import DefaultMeta
 from wtforms.validators import InputRequired, DataRequired
 
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from _typeshed import SupportsItems
     from collections.abc import (
         Callable, Collection, Iterable, Iterator, Mapping, Sequence)
     from contextlib import AbstractContextManager as ContextManager
@@ -147,6 +149,18 @@ class Form(BaseForm):
     option will make credit card payments mandatory.
 
     """
+
+    class Meta(DefaultMeta):
+        def render_field(
+            self,
+            field: Field,
+            render_kw: SupportsItems[str, Any]
+        ) -> Markup:
+            # HACK: Make sure choices callbacks get invoked before
+            #       field.render_kw gets accessed, so these callbacks
+            #       can modify them if they want
+            getattr(field, 'choices', None)
+            return super().render_field(field, render_kw)
 
     fieldsets: list[Fieldset]
     hidden_fields: set[str]
@@ -900,11 +914,13 @@ class Form(BaseForm):
         """
         if hasattr(field, 'long_description'):
             return field.long_description
-        if 'long_description' in (getattr(field, 'render_kw', {}) or {}):
-            return field.render_kw['long_description']
+        if 'long_description' in (
+            render_kw := getattr(field, 'render_kw', {}) or {}
+        ):
+            return render_kw['long_description']
         if not field.description:
             return None
-        desc, is_md = Form.as_maybe_markdown(
+        desc, is_md = self.as_maybe_markdown(
             self.request.translate(field.description)
         )
         if is_md or len(desc) > length_limit:

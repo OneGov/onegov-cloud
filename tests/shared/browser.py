@@ -15,9 +15,6 @@ if TYPE_CHECKING:
     from datetime import date
     from playwright.sync_api import (
         Browser, ConsoleMessage, ElementHandle, JSHandle, Locator, Page)
-else:
-    # FIXME: https://github.com/microsoft/playwright/issues/42857
-    ConsoleMessage = object
 
 
 with open(module_path('tests.shared', 'drop_file.js')) as f:
@@ -315,6 +312,10 @@ class ExtendedBrowser:
         instance._spawned_contexts = self._spawned_contexts
         self._spawned_contexts.append(instance.context)
         return instance
+
+    def close_contexts(self) -> None:
+        while self._spawned_contexts:
+            self._spawned_contexts.pop().close()
 
     @property
     def links(self) -> FindLinks:

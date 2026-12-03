@@ -4,12 +4,12 @@ import click
 import html
 import isodate
 import json
-import locale
-import niquests
+import os
 import pytz
 import re
 import shutil
 import sys
+import tempfile
 import textwrap
 import transaction
 import yaml
@@ -26,19 +26,19 @@ from onegov.core.cli import command_group, pass_group_context, abort
 from onegov.core.crypto import random_token
 from onegov.core.custom import json as custom_json
 from onegov.core.orm.utils import QueryChain
-from onegov.core.utils import Bunch
+from onegov.core.utils import Bunch, normalize_for_url
 from onegov.directory import (
     Directory,
     DirectoryEntry,
     DirectoryCollection,
+    DirectoryArchive,
 )
 from onegov.directory.models.directory import DirectoryFile
+from onegov.directory.types import DirectoryConfiguration
 from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
-from onegov.event import OccurrenceCollection
 from onegov.event.collections.events import EventImportItem
-from onegov.file.collection import FileCollection
 from onegov.file.models import File, SigningRequest
 from onegov.form import (
     FormCollection,
@@ -53,7 +53,9 @@ from onegov.newsletter.collection import RecipientCollection
 from onegov.org import log, _
 from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
+from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
+from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
 from onegov.org.models.file import ImageFileCollection
 from onegov.org.models.page import Page
 from onegov.org.models import ExtendedDirectory
@@ -62,24 +64,19 @@ from onegov.org.models.resource import Resource
 from onegov.org.models import (
     MeetingCollection,
     Meeting,
-    MeetingItem,
     MeetingItemCollection,
     PoliticalBusiness,
     PoliticalBusinessCollection,
     PoliticalBusinessParticipationCollection,
-    RISCommissionCollection,
-    RISCommissionMembership,
-    RISCommissionMembershipCollection,
     RISParliamentarian,
     RISParliamentarianCollection,
     RISParliamentarianRole,
-    RISParliamentarianRoleCollection,
-    RISParliamentaryGroupCollection,
 )
 from onegov.page.collection import PageCollection
 from onegov.page.restore import PageRestore
-from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.reservation import Reservation, ResourceCollection
+from onegov.ticket import Ticket, TicketCollection
+from onegov.org.horw_laws import import_records as import_horw_law_records
 from onegov.town6.upgrade import migrate_homepage_structure_for_town6
 from onegov.town6.upgrade import migrate_theme_options
 from onegov.user.models import TAN
@@ -87,10 +84,13 @@ from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from operator import add as add_op
 from pathlib import Path
-from sqlalchemy import func, and_, or_
+from sedate import utcnow
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.exc import StatementError
+from sqlalchemy.orm import undefer
 from uuid import uuid4
+from zipfile import BadZipFile, ZipFile
 
 
 from typing import IO, Any, TypedDict, TYPE_CHECKING
@@ -103,17 +103,70 @@ if TYPE_CHECKING:
     from onegov.core.upgrade import UpgradeContext
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
-    from onegov.ticket import Ticket
     from sqlalchemy.orm import Query, Session
 
     from translationstring import TranslationString
     from uuid import UUID
     from onegov.org.models.political_business import (
-        PoliticalBusinessStatus,
         PoliticalBusiness
     )
 
 cli = command_group()
+
+
+@cli.command(
+    context_settings={
+        'default_selector': '/onegov_town6/horw',
+        'singular': True,
+    }
+)
+@click.argument(
+    'path',
+    default=Path(tempfile.gettempdir()) / 'horw-laws.zip',
+    type=click.Path(
+        exists=True, dir_okay=False, resolve_path=True, path_type=Path
+    ),
+)
+@click.option('--dry-run', is_flag=True, help='Validate without saving.')
+def import_horw_laws(
+    path: Path,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Import Horw's law collection from an uploaded ZIP snapshot.
+
+    Defaults to /onegov_town6/horw and PATH=/tmp/horw-laws.zip.
+    Upload a ZIP containing records.json and documents before running.
+    Existing entries are backed up before importing. Changes are committed
+    automatically unless --dry-run is given.
+    """
+
+    def import_laws(request: OrgRequest, app: OrgApp) -> None:
+        directory = (
+            request.session.query(Directory)
+            .filter_by(name='systematische-rechtssammlung')
+            .one()
+        )
+        click.echo(f'Importing into {app.schema}')
+        if not dry_run:
+            backup = path.parent / 'horw-laws-backups' / str(uuid4())
+            backup.mkdir(parents=True)
+            DirectoryArchive(backup, 'json').write(directory)
+            click.echo(f'Backup: {backup}')
+        try:
+            with ZipFile(path) as archive:
+                report = import_horw_law_records(request.session, archive)
+        except (BadZipFile, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        click.echo(
+            f'{report["created"]} created, {report["updated"]} updated, '
+            f'{report["unchanged"]} unchanged, '
+            f'{report["documents"]} documents imported.'
+        )
+        if dry_run:
+            transaction.abort()
+            click.echo('Dry run complete. No changes saved.')
+
+    return import_laws
 
 
 @cli.command(context_settings={'singular': True})
@@ -639,6 +692,8 @@ def close_ticket(ticket: Ticket, user: User, request: OrgRequest) -> None:
               help='Only add event is they are published on remote')
 @click.option('--delete-orphaned-tickets', is_flag=True)
 @click.option('--include-imported', is_flag=True, default=False)
+@click.option('--include-imported-source', multiple=True,
+              help='Include imported events with this source prefix')
 @click.option('--cross-namespace', is_flag=True, default=False)
 def fetch(
     group_context: GroupContext,
@@ -650,6 +705,7 @@ def fetch(
     published_only: bool,
     delete_orphaned_tickets: bool,
     include_imported: bool,
+    include_imported_source: Sequence[str],
     cross_namespace: bool
 ) -> Callable[[OrgRequest, OrgApp], None]:
     r""" Fetches events from other instances.
@@ -698,6 +754,13 @@ def fetch(
         By default skip events that have a source attribute, which means they
         have been imported. If the flag is set, imported events will be
         included in the fetch transfer.
+
+    - ``--include-imported-source ical-``
+
+        Includes only those imported events whose source starts with the
+        given prefix, e.g. events imported from an iCal feed. May be passed
+        multiple times. Use separate fetch calls to only apply this to some
+        of the sources.
 
     - ``--cross-namespace``
 
@@ -755,6 +818,7 @@ def fetch(
                 if prefixed in schemas:
                     # source refers to an entity in the app's own namespace
                     remote_schema = prefixed
+                    source_key = key
                 elif key in schemas:
                     # source is already a full <namespace>-<entity> schema
                     if not cross_namespace:
@@ -763,6 +827,7 @@ def fetch(
                             '--cross-namespace to fetch from another namespace'
                         )
                     remote_schema = key
+                    source_key = key.split('-', 1)[1]
                 else:
                     abort(f'No schema found for source {key!r}')
                 local_schema = app.session_manager.current_schema
@@ -777,7 +842,13 @@ def fetch(
                     query = query.filter(
                         or_(
                             Event.meta['source'].astext.is_(None),
-                            Event.meta['source'].astext == ''
+                            Event.meta['source'].astext == '',
+                            *(
+                                Event.meta['source'].astext.startswith(
+                                    prefix, autoescape=True
+                                )
+                                for prefix in include_imported_source
+                            )
                         )
                     )
                 if tag:
@@ -792,7 +863,7 @@ def fetch(
 
                 def remote_events(
                     query: Query[Event] = query,
-                    key: str = key
+                    source_key: str = source_key
                 ) -> Iterator[EventImportItem]:
 
                     for event_ in query:
@@ -808,7 +879,7 @@ def fetch(
                                 content=event_.content,
                                 location=event_.location,
                                 tags=event_.tags,
-                                source=f'fetch-{key}-{event_.name}',
+                                source=f'fetch-{source_key}-{event_.name}',
                                 coordinates=event_.coordinates,
                                 organizer=event_.organizer,
                                 organizer_email=event_.organizer_email,
@@ -859,7 +930,7 @@ def fetch(
                 with app.session_manager.disable_change_signals():
                     added, updated, purged = local_events.from_import(
                         remote_events(),
-                        to_purge=[f'fetch-{key}'],
+                        to_purge=[f'fetch-{source_key}'],
                         publish_immediately=False,
                         valid_state_transfers=valid_state_transfers,
                         published_only=published_only,
@@ -1614,7 +1685,7 @@ def signing_service_statistics(
         ).filter(and_(
             func.extract('year', SigningRequest.created) == year,
             func.extract('month', SigningRequest.created) == month,
-        )).group_by(SigningRequest.service_name).tuples())
+        )).group_by(SigningRequest.service_name))
         if signing_request_counts:
             org_name = app.org.name if hasattr(app, 'org') else None
             title = f'{org_name} ({app.schema})' if org_name else app.schema
@@ -1818,11 +1889,13 @@ def import_news(
             image_counter = 0
             article_number = article_name.split('.')[0]
 
-            article_date = datetime.strptime(article_name.split('_')[0],
-                                             '%Y-%m-%d')
             publication_start = datetime.strptime(
                         news_item['metadata']['published'],
                         '%Y-%m-%dT%H:%M:%S')
+            # the --start/--end-date filter uses the article's own publication
+            # date from its metadata, not the filename, so plain ``<id>.json``
+            # files (as the scraper writes them) work too
+            article_date = publication_start
             publication_start = publication_start.replace(
                         tzinfo=pytz.UTC)
 
@@ -1922,6 +1995,26 @@ def content_to_markup(element: dict[str, Any]) -> str:
     return element_markup
 
 
+def import_ogi_section(
+    path: str,
+    dry_run: bool,
+    section: str,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    try:
+        archive = OGIArchive(Path(path), section)
+    except (ValueError, KeyError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+
+    def import_section(request: OrgRequest, app: OrgApp) -> None:
+        if dry_run:
+            click.echo(f'OGI validated (no changes): {section}')
+            return
+        counts = archive.importer(request.session).run(section)
+        click.echo(f'OGI imported: {counts}')
+
+    return import_section
+
+
 @cli.command(name='import-meetings')
 @click.argument('path', type=click.Path(exists=True, resolve_path=True))
 @click.option('--dry-run', is_flag=True, default=False)
@@ -1929,187 +2022,8 @@ def import_meetings(
     path: str,
     dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Imports meetings from archive of json files
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select '/foo/bar' import-meetings /path/to/items
-    """
-
-    # Read all json files in the given directory
-    def read_json_files(path: str) -> Iterator[tuple[dict[str, Any], str]]:
-        for file in Path(path).iterdir():
-
-            if file.suffix == '.json':
-                with open(file) as f:
-                    yield (json.load(f), file.name)
-
-    def create_meetings(request: OrgRequest, app: OrgApp) -> None:
-        meeting_collection = MeetingCollection(request.session)
-        file_coll = FileCollection(request.session)
-        meeting_item_collection = MeetingItemCollection(request.session)
-
-        meetings = read_json_files(path)
-        import_counter = 0
-        overwrite_counter = 0
-
-        start_dt: datetime | None
-        end_dt: datetime | None
-        for meeting, article_name in meetings:
-            date = meeting['elements'][0]['children'][0]['text']
-            # Set locale to German for month parsing
-            try:
-                locale.setlocale(locale.LC_TIME, 'de_CH.UTF-8')
-            except locale.Error:
-                locale.setlocale(locale.LC_TIME, 'de_DE.UTF-8')
-
-            date_str = date  # e.g. "7. Nov. 2024, 17.00 Uhr - 20.05 Uhr"
-
-            # Regex to extract parts
-            match = re.match(
-                r'(\d{1,2})\. (\w+)\.? (\d{4}), '
-                r'(\d{1,2})\.(\d{2}) Uhr - (\d{1,2})\.(\d{2}) Uhr',
-                date_str
-            )
-            if match:
-                day, month_str, year, sh, sm, eh, em = match.groups()
-                # Parse month name to month number
-                # month string can be:
-                # month_str = month_str.strip('.')
-                if month_str == 'März':
-                    month_str = 'Mär'
-                elif month_str == 'Juni':
-                    month_str = 'Jun'
-                elif month_str == 'Juli':
-                    month_str = 'Jul'
-                elif month_str == 'Sept':
-                    month_str = 'Sep'
-
-                try:
-                    month = datetime.strptime(month_str, '%b').month
-                    start_dt = datetime(
-                        int(year), month, int(day), int(sh), int(sm)
-                    )
-                    end_dt = datetime(
-                        int(year), month, int(day), int(eh), int(em)
-                    )
-                    # Add timezone
-                    start_dt = pytz.timezone('Europe/Zurich').localize(
-                        start_dt)
-                    end_dt = pytz.timezone('Europe/Zurich').localize(end_dt)
-                except ValueError as e:
-                    click.secho(f'Error parsing date: {e}', fg='red')
-                    start_dt = end_dt = None
-                    meta_date = (f'{day} {month_str} {year} '
-                                  f'{sh}:{sm} - {eh}:{em}')
-            else:
-                start_dt = end_dt = None
-
-            click.echo(f'Importing {article_name}')
-            import_counter += 1
-
-            if not dry_run:
-                location = Markup(  # nosec: B704
-                    content_to_markup(meeting['elements'][1]))
-                documents = False
-                desc = False
-                meeting_items = False
-                meetings_items_list = []
-                description = ''
-
-                files = []
-                for element in meeting['elements']:
-                    if element['type'] == 'Heading':
-                        if element['text'] == 'Informationen':
-                            desc = True
-                        elif element['text'] == 'Dokumente':
-                            documents = True
-                            desc = False
-                        elif element['text'] == 'Traktanden':
-                            meeting_items = True
-                            desc = False
-                            documents = False
-                        else:
-                            desc = False
-                            documents = False
-                            meeting_items = False
-                    if desc:
-                        if element['type'] == 'Paragraph':
-                            if element.get('children') and (
-                                element['children'][0].get(
-                                    'text') != 'Beschreibung'):
-                                description += content_to_markup(element)
-                    if documents:
-                        if element['type'] == 'Table':
-                            for row in element['rows']:
-                                try:
-                                    link = row['cells'][0]['url']
-                                except KeyError:
-                                    click.echo(
-                                        f'No link found in row'
-                                        f' {row["cells"][0]}'
-                                    )
-                                    continue
-                                resp = niquests.get(link, timeout=(5, 10))
-                                if resp.status_code == 200 and resp.content:
-                                    if existing_file := file_coll.by_content(
-                                        BytesIO(resp.content)
-                                    ).first():
-                                        files.append(existing_file)
-                                        click.echo(
-                                            f'File {existing_file} already '
-                                            'exists, skipping.'
-                                    )
-                                    else:
-                                        file = file_coll.add(
-                                            filename=row['cells'][0]['text'],
-                                            content=BytesIO(resp.content)
-                                        )
-                                        files.append(file)
-                    if meeting_items:
-                        if element['type'] == 'Table':
-                            for row in element['rows']:
-                                cells = row['cells']
-                                if cells[1]['type'] != 'Link':
-                                    continue
-                                political_business_id = cells[2]['url'].split(
-                                    '/')[-1]
-                                meetings_items_list.append(
-                                    {
-                                        'number': cells[0]['text'],
-                                        'title': cells[1]['text'],
-                                        'political_business_id':
-                                        political_business_id
-                                    }
-                                )
-
-                added = meeting_collection.add(
-                    title='Sitzung des Stadtparlaments',
-                    type='generic',
-                    start_datetime=start_dt,
-                    end_datetime=end_dt,
-                    address=location,
-                )
-
-                for meeting in meetings_items_list:
-                    meeting_item_collection.add(
-                        number=meeting['number'],
-                        title=meeting['title'],
-                        meeting_id=added.id,
-                        meta={
-                            'meta_date': meta_date,
-                        },
-                        political_business_link_id=meeting[
-                                'political_business_id'],
-                    )
-                if files:
-                    added.files = files
-
-        click.echo(f'{import_counter} meetings imported')
-        click.echo(f'{overwrite_counter} meetings overwritten')
-
-    return create_meetings
+    """Import OGI meetings JSON, updating records by source ID."""
+    return import_ogi_section(path, dry_run, 'meetings')
 
 
 @cli.command(name='import-commissions')
@@ -2119,66 +2033,8 @@ def import_commissions(
     path: str,
     dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Imports commissions from archive of json files
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select '/foo/bar' import-commissions /path/to/items
-    """
-
-    # Read all json files in the given directory
-    def read_json_files(path: str) -> Iterator[tuple[dict[str, Any], str]]:
-        for file in Path(path).iterdir():
-
-            if file.suffix == '.json':
-                with open(file) as f:
-                    yield (json.load(f), file.name)
-
-    def create_commissions(request: OrgRequest, app: OrgApp) -> None:
-        commission_collection = RISCommissionCollection(request.session)
-
-        commissions = read_json_files(path)
-        import_counter = 0
-        overwrite_counter = 0
-
-        for commission, article_name in commissions:
-            content = ''
-
-            click.echo(f'Importing {article_name}')
-            import_counter += 1
-
-            if not dry_run:
-
-                content = ''
-                people_ids = []
-                for element in commission['elements']:
-                    if element['type'] != 'Heading' and (
-                        element['type'] != 'Table'):
-                        content += content_to_markup(element)
-                    if element['type'] == 'Table':
-                        for row in element['rows']:
-                            link = row['cells'][0]['url']
-                            function = row['cells'][1]['text']
-                            id = link.split('/')[-1]
-                            people_ids.append((id, function))
-                        break
-
-                commission_collection.add(
-                    poly_type='ris_commission',
-                    name=commission['metadata']['title'],
-                    content={'description': Markup(content)},  # nosec: B704
-                    meta={
-                        'commission_id': article_name.split('_')[1].replace(
-                            '.json', ''
-                        ),
-                        'people_ids': people_ids},
-                )
-
-        click.echo(f'{import_counter} commissions imported')
-        click.echo(f'{overwrite_counter} commissions overwritten')
-
-    return create_commissions
+    """Import OGI commissions JSON, updating records by source ID."""
+    return import_ogi_section(path, dry_run, 'commissions')
 
 
 @cli.command(name='import-parliamentary_groups')
@@ -2188,63 +2044,8 @@ def import_parliamentary_groups(
     path: str,
     dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Imports parliamentary_groups from archive of json files
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select '/foo/bar' import-parliamentary_groups /path
-    """
-
-    # Read all json files in the given directory
-    def read_json_files(path: str) -> Iterator[tuple[dict[str, Any], str]]:
-        for file in Path(path).iterdir():
-
-            if file.suffix == '.json':
-                with open(file) as f:
-                    yield (json.load(f), file.name)
-
-    def create_parliamentary_groups(request: OrgRequest, app: OrgApp) -> None:
-        parliamentary_group_collection = RISParliamentaryGroupCollection(
-            request.session)
-
-        parliamentary_groups = read_json_files(path)
-        import_counter = 0
-        overwrite_counter = 0
-
-        for parliamentary_group, article_name in parliamentary_groups:
-            content = ''
-
-            click.echo(f'Importing {article_name}')
-            import_counter += 1
-
-            if not dry_run:
-
-                content = ''
-                people_ids = []
-                for element in parliamentary_group['elements']:
-                    if element['type'] != 'Heading' and (
-                        element['type'] != 'Table'):
-                        content += content_to_markup(element)
-                    if element['type'] == 'Table':
-                        for row in element['rows']:
-                            link = row['cells'][0]['url']
-                            id = link.split('/')[-1]
-                            people_ids.append(id)
-                        break
-
-                parliamentary_group_collection.add(
-                    name=parliamentary_group['metadata']['title'],
-                    content={'description': Markup(content)},  # nosec: B704
-                    meta={
-                        'parliamentary_group_id': article_name.split('_')[1],
-                        'people_ids': people_ids},
-                )
-
-        click.echo(f'{import_counter} parliamentary_groups imported')
-        click.echo(f'{overwrite_counter} parliamentary_groups overwritten')
-
-    return create_parliamentary_groups
+    """Import OGI parliamentary_groups JSON, updating records by source ID."""
+    return import_ogi_section(path, dry_run, 'parliamentary_groups')
 
 
 @cli.command(name='import-political-business')
@@ -2254,308 +2055,8 @@ def import_political_business(
     path: str,
     dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Imports political_businesses from archive of json files
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select '/foo/bar' import-political_businesses ./json-path
-
-    Note this assumes the filename is named 'unknown_2416648.json' where the
-    number 2416648 can be used to find the object in the original url.
-    """
-
-    # Read all json files in the given directory
-    def read_json_files(path: str) -> Iterator[tuple[dict[str, Any], str]]:
-        for file in Path(path).iterdir():
-
-            if file.suffix == '.json':
-                with open(file) as f:
-                    yield (json.load(f), file.name)
-
-    german_to_english_business_type_map: dict[str, str] = {
-        'Anfrage': 'inquiry',
-        'Antrag': 'proposal',
-
-        'Auftrag': 'mandate',
-        'Bericht': 'report',
-        'Bericht und Antrag': 'report and proposal',
-        'Beschluss': 'decision',
-        'Botschaft': 'message',
-        'Dringliche Interpellation': 'urgent interpellation',
-        'Einladung': 'invitation',
-        'Interpellation': 'interpelleation',  # Match existing enum typo
-        'Kommissionsbericht': 'commission report',
-        'Mitteilung': 'communication',
-        'Motion': 'motion',
-        'Postulat': 'postulate',
-        'Resolution': 'resolution',
-        'Verordnung': 'regulation',
-        'Verschiedenes': 'miscellaneous',
-        'Wahlen': 'elections',
-    }
-
-    german_to_english_status_map: dict[str, PoliticalBusinessStatus] = {
-        'Abgeschrieben': 'abgeschrieben',
-        'Beantwortet': 'beantwortet',
-        'Erheblich erklärt': 'erheblich_erklaert',
-        'Erledigt': 'erledigt',
-        'Nicht erheblich erklärt': 'nicht_erheblich_erklaert',
-        'Nicht zustandegekommen': 'nicht_zustandegekommen',
-        'Pendent Exekutive': 'pendent_exekutive',
-        'Pendent Legislative': 'pendent_legislative',
-        'Rückzug': 'rueckzug',
-        'Umgewandelt': 'umgewandelt',
-        'Zurückgewiesen': 'zurueckgewiesen',
-        'Überwiesen': 'ueberwiesen',
-    }
-
-    def parse_german_date(date_str: str | None) -> date | None:
-        # Set locale to German for month parsing
-        locale.setlocale(locale.LC_TIME, 'de_CH.UTF-8')
-        return (datetime.strptime(date_str, '%d. %B %Y').date()
-                if date_str else None)
-
-    def create_political_businesses(request: OrgRequest, app: OrgApp) -> None:
-        session = request.session
-        political_business_collection = PoliticalBusinessCollection(request)
-
-        political_businesses = read_json_files(path)
-        import_counter = 0
-        overwrite_counter = 0
-        parliamentarian: RISParliamentarian | None
-        for political_business, article_name in political_businesses:
-            click.echo(f'Importing {article_name}')
-            import_counter += 1
-            if not dry_run:
-                elements = political_business.get('elements', [])
-                data_fields: dict[str, str | None] = {
-                    'Nummer': None,
-                    'Geschäftsart': None,
-                    'Status': None,
-                    'Datum': None
-                }
-                people_ids: list[tuple[str, str]] = []
-                parliamentary_group_ids: list[str] = []
-
-                i = 0
-                while i < len(elements):
-                    element = elements[i]
-                    if (
-                        element.get('type') == 'Paragraph'
-                        and element.get('children')
-                    ):
-                        child_text_element = element['children'][0]
-                        label_text = child_text_element.get('text', '').strip()
-
-                        if label_text in data_fields.keys():
-                            if i + 1 < len(elements):
-                                value_element = elements[i+1]
-                                if (
-                                    value_element.get('type') == 'Paragraph'
-                                    and value_element.get('children')
-                                ):
-                                    val_child = value_element['children'][0]
-                                    data_fields[label_text] = val_child.get(
-                                        'text', '').strip()
-                                i += 1  # Consumed value element
-                        elif label_text == 'Verfasser/Beteiligte':
-                            if i + 1 < len(elements):
-                                participants_el = elements[i+1]
-                                if (
-                                    participants_el.get('type') == 'Paragraph'
-                                    and participants_el.get('children')
-                                ):
-                                    for c, child in enumerate(
-                                        participants_el['children']
-                                    ):
-                                        if (
-                                            child.get('type') == 'Link'
-                                            and 'url' in child
-                                            and c > 0
-                                        ):
-                                            url_parts = child['url'].split('/')
-                                            type = participants_el['children'][
-                                                c-1].get('text', '').strip()
-                                            if url_parts:
-                                                people_ids.append(
-                                                    (url_parts[-1], type))
-                                i += 1  # Consumed participants element
-                        elif (
-                            label_text == 'Fraktionen'
-                            or label_text == 'Fraktion'
-                        ):
-                            if i + 1 < len(elements):
-                                fraktionen_el = elements[i+1]
-                                if (
-                                    fraktionen_el.get('type') == 'Paragraph'
-                                    and fraktionen_el.get('children')
-                                ):
-                                    for child in fraktionen_el['children']:
-                                        if (
-                                            child.get('type') == 'Link'
-                                            and 'url' in child
-                                        ):
-                                            url_parts = child['url'].split('/')
-                                            if url_parts:
-                                                parliamentary_group_ids.append(
-                                                    url_parts[-1])
-                                i += 1  # Consumed fraktionen element
-                        else:
-                            # Check if elements[i] itself is an unlinked
-                            # participant list
-                            is_unlinked_list = False
-                            if element.get('type') == 'Paragraph' and (
-                                element.get('children')):
-                                all_children_are_unlinked = True
-                                if not element['children']:
-                                    all_children_are_unlinked = False
-                                else:
-                                    for child_node_check in element[
-                                        'children']:
-                                        text_content_check = (
-                                            child_node_check.get('text', ''))
-                                        last_paren_open_check = (
-                                            text_content_check.rfind('('))
-                                        last_paren_close_check = (
-                                            text_content_check.rfind(')'))
-                                        is_valid_format = (
-                                            child_node_check.get('type') ==
-                                                'Text' and
-                                            text_content_check and
-                                            last_paren_open_check != -1 and
-                                            last_paren_close_check == len(
-                                                text_content_check) - 1 and
-                                            last_paren_open_check <
-                                                last_paren_close_check - 1 and
-                                                # role not empty
-                                            text_content_check[
-                                                :last_paren_open_check].strip()
-                                                # name not empty
-                                        )
-                                        if not is_valid_format:
-                                            all_children_are_unlinked = False
-                                            break
-                                if all_children_are_unlinked:
-                                    is_unlinked_list = True
-
-                            if is_unlinked_list:
-                                for child_node in element['children']:
-                                    text_content = child_node.get('text', '')
-                                    last_paren_open = text_content.rfind('(')
-                                    last_paren_close = text_content.rfind(')')
-
-                                    if (
-                                        last_paren_open != -1
-                                        and last_paren_close == (
-                                            len(text_content) - 1
-                                        )
-                                        and last_paren_open < last_paren_close
-                                    ):
-
-                                        full_name = text_content[
-                                            :last_paren_open].strip()
-                                        role = text_content[
-                                            last_paren_open+1:last_paren_close
-                                            ].strip()
-
-                                        name_parts = full_name.strip().split()
-                                        if not name_parts:
-                                            click.secho(f'Warning: Empty name '
-                                                        'found for role '
-                                                        f'{role} in '
-                                                        f'{article_name}. '
-                                                        'Skipping.',
-                                                        fg='yellow')
-                                            continue
-
-                                        last_name = name_parts[-1]
-                                        first_name = ' '.join(name_parts[:-1])
-
-                                        if not first_name:
-                                            # Handle single word name
-                                            first_name = last_name
-
-                                        click.echo(
-                                            'Creating new parliamentarian: '
-                                            f'{first_name} {last_name} for '
-                                            f'{article_name} (unlinked)')
-                                        savepoint = transaction.savepoint()
-                                        parliamentarian = RISParliamentarian(
-                                            first_name=first_name,
-                                            last_name=last_name)
-                                        session.add(parliamentarian)
-                                        try:
-                                            # Ensure ID is available
-                                            session.flush()
-                                        except Exception as e:
-                                            click.secho(
-                                                'Error creating '
-                                                f'parliamentarian {first_name}'
-                                                f' {last_name}: {e}', fg='red')
-                                            parliamentarian = None
-                                            # Failed to create
-                                            savepoint.rollback()
-
-                                        if (
-                                            parliamentarian
-                                            and parliamentarian.id
-                                        ):
-                                            people_ids.append(
-                                                (str(parliamentarian.id),
-                                                 role))
-                                            if not parliamentarian.meta:
-                                                parliamentarian.meta = {}
-                                            parliamentarian.meta[
-                                                'parliamentarian_id'] = str(
-                                                    parliamentarian.id)
-                    i += 1
-
-                german_business_type = data_fields.get('Geschäftsart')
-                english_business_type = None
-                if german_business_type:
-                    value = german_to_english_business_type_map.get(
-                        german_business_type
-                    )
-                    english_business_type = value
-                    if english_business_type is None:
-                        click.secho(f'Warning: Unknown business type '
-                                    f'"{german_business_type}" in '
-                                    f'{article_name}. Setting to None.',
-                                    fg='yellow')
-
-                german_status = data_fields.get('Status')
-                english_status = None
-                if german_status:
-                    english_status = german_to_english_status_map.get(
-                        german_status
-                    )
-                    if english_status is None:
-                        click.secho(f'Warning: Unknown status '
-                                    f'"{german_status}" in {article_name}. '
-                                    f'Setting to None.', fg='yellow')
-
-                if '_' not in article_name:
-                    continue
-                pol_business_id = article_name.split('_')[1].split('.')[0]
-                political_business_collection.add(
-                    title=political_business['metadata']['title'],
-                    number=data_fields.get('Nummer'),
-                    political_business_type=english_business_type,
-                    status=english_status,
-                    entry_date=parse_german_date(data_fields.get('Datum')),
-                    content={},
-                    meta={
-                        'people_ids': people_ids,
-                        'parliamentary_group_ids': parliamentary_group_ids,
-                        'self_id': pol_business_id
-                    }
-                )
-
-        click.echo(f'{import_counter} political_businesses imported')
-        click.echo(f'{overwrite_counter} political_businesses overwritten')
-
-    return create_political_businesses
+    """Import OGI political-business JSON, updating records by source ID."""
+    return import_ogi_section(path, dry_run, 'political-business')
 
 
 @cli.command(name='import-parliamentarians')
@@ -2565,353 +2066,51 @@ def import_parliamentarians(
     path: str,
     dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Imports parliamentarians from archive of json files
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select '/foo/bar' import-parliamentarians /path/to/items
-    """
-
-    # Read all json files in the given directory
-    def read_json_files(path: str) -> Iterator[tuple[dict[str, Any], str]]:
-        for file in Path(path).iterdir():
-
-            if file.suffix == '.json':
-                with open(file) as f:
-                    yield (json.load(f), file.name)
-
-    def create_parliamentarians(request: OrgRequest, app: OrgApp) -> None:
-        parliamentarian_collection = RISParliamentarianCollection(
-            request.session
-        )
-
-        parliamentarians = read_json_files(path)
-        import_counter = 0
-
-        for parliamentarian, article_name in parliamentarians:
-
-            click.echo(f'Importing {article_name}')
-            import_counter += 1
-
-            if not dry_run:
-
-                polit_business_ids = []
-                name = parliamentarian['metadata']['title']
-                first_name, last_name = name.split(' ', 1)
-                contact = {}
-                address = True
-                table_as_dict: dict[str, Any] = {
-                    'headers': [],
-                    'rows': []
-                }
-                for e, element in enumerate(parliamentarian['elements']):
-                    if element['type'] == 'Paragraph':
-                        for i, child in enumerate(element['children']):
-                            text = child.get('text', '')
-                            if text == 'Personalien' or not text:
-                                continue
-                            if address:
-                                if text.startswith('im Stadtparlament'):
-                                    contact['date'] = text
-                                elif re.search(r'^[^\d\s]*[^\d]+.*\d', text):
-                                    contact['address'] = text
-                                elif re.match(r'^\d{4}\s+.+', text):
-                                    contact['zip_code'] = text.split(' ')[0]
-                                    contact['city'] = ' '.join(text.split(
-                                        ' ')[1:])
-                                elif '@' in text:
-                                    contact['email'] = text
-                                elif text.startswith('Tel. P'):
-                                    text = element['children'][i+1].get(
-                                        'text', '')
-                                    contact['phone_private'] = text
-                                elif text.startswith('Tel.'):
-                                    text = element['children'][i+1].get(
-                                        'text', '')
-                                    contact['phone_business'] = text
-                                elif text.startswith('Mobile'):
-                                    text = element['children'][i+1].get(
-                                        'text', '')
-                                    contact['phone_mobile'] = text
-                                elif text.startswith('Funktion'):
-                                    address = False
-                                    text = parliamentarian['elements'][e+1][
-                                        'children'][0].get('text', '')
-                                    contact['function'] = text
-                                elif re.match(r'^[^\d]*$', text):
-                                    if text not in name:
-                                        contact['addition'] = text
-                            else:
-                                if text.startswith('Partei'):
-                                    text = parliamentarian['elements'][e+1][
-                                        'children'][0].get('text', '')
-                                    contact['party'] = text
-                                elif text.startswith('Beruf'):
-                                    text = parliamentarian['elements'][e+1][
-                                        'children'][0].get('text', '')
-                                    contact['profession'] = text
-
-                    if element['type'] == 'Heading':
-                        if element['text'] == 'Politische Vorstösse':
-                            table = parliamentarian['elements'][e+1]
-                            if table['type'] == 'Table':
-                                for row in table['rows']:
-                                    link = row['cells'][3]['url']
-                                    id = link.split('/')[-1]
-                                    polit_business_ids.append(id)
-                        if element['text'] == 'Interessenbindungen':
-                            try:
-                                table = parliamentarian['elements'][e+1]
-                            except IndexError:
-                                click.secho(
-                                    'No table found for Interessenbindungen',
-                                    fg='red')
-                                continue
-                            if table['type'] == 'Table':
-                                headers = [cell['text'] for cell in table[
-                                    'headers']]
-                                table_as_dict['headers'] = headers
-                                for row in table['rows']:
-                                    row_as_dict = {}
-                                    for i, cell in enumerate(row['cells']):
-                                        row_as_dict[headers[i]] = cell.get(
-                                            'text', '')
-                                    table_as_dict['rows'].append(row_as_dict)
-
-                parliamentarian_collection.add(
-                    first_name=first_name,
-                    last_name=last_name,
-                    phone_mobile=contact.get('phone_mobile', ''),
-                    phone_private=contact.get('phone_private', ''),
-                    phone_business=contact.get('phone_business', ''),
-                    email_primary=contact.get('email', ''),
-                    private_address=contact.get('address', ''),
-                    private_address_addition=contact.get('addition', ''),
-                    private_address_zip_code=contact.get('zip_code', ''),
-                    private_address_city=contact.get('city', ''),
-                    party=contact.get('party', ''),
-                    occupation=contact.get('profession', ''),
-                    # FIXME: I don't think this was correct, but I'll
-                    #        leave it here just in case
-                    # function=contact.get('function', ''),
-                    meta={
-                        'parliamentarian_id': article_name.split(
-                            '_')[1].replace('.json', ''),
-                        'polit_business_ids': polit_business_ids},
-                    content={
-                        'info': contact.get('date', ''),
-                        'interests': table_as_dict
-                        },
-                )
-
-        click.echo(f'{import_counter} parliamentarians imported')
-
-    return create_parliamentarians
+    """Import OGI parliamentarians JSON, updating records by source ID."""
+    return import_ogi_section(path, dry_run, 'parliamentarians')
 
 
 @cli.command(name='create-commission-memberships')
-def create_memberships(
-) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Creates Commission Memberships
+def create_commission_memberships() -> Callable[[OrgRequest, OrgApp], None]:
+    """Connect imported RIS records; safe to repeat."""
 
-    onegov-org --select '/foo/bar' create-commission-memberships
+    def connect(request: OrgRequest, app: OrgApp) -> None:
+        connect_relationships(request.session)
 
-    """
-
-    def connect_ids(request: OrgRequest, app: OrgApp) -> None:
-
-        session = request.session
-        commission_memberships = RISCommissionMembershipCollection(session)
-        people = RISParliamentarianCollection(session)
-        commissions = RISCommissionCollection(session)
-
-        for commission in commissions.query():
-            connect_ids = {}
-            for person_id, function in commission.meta.get('people_ids', []):
-                for person in people.query():
-                    if person.meta.get('parliamentarian_id') == person_id:
-                        connect_ids[person.id] = function
-
-            if not connect_ids:
-                click.secho(
-                    f'No people found for commission {commission.name}',
-                     fg='yellow')
-                continue
-
-            # Check if membership already exists
-            existing_membership = commission_memberships.query().filter(
-                RISCommissionMembership.parliamentarian_id.in_(connect_ids.keys(
-
-                )),
-                RISCommissionMembership.commission_id == commission.id
-            ).first()
-
-            if existing_membership:
-                click.secho(f'Membership already exists for {commission.name}',
-                            fg='yellow')
-                continue
-
-            # Create new membership
-            for person_id, function in connect_ids.items():
-                commission_memberships.add(
-                    parliamentarian_id=person_id,
-                    commission_id=commission.id,
-                    function=function,
-                    role='member'
-                )
-                click.echo(
-                    f'Created membership for {person_id} in {commission.name}')
-
-    return connect_ids
+    return connect
 
 
 @cli.command(name='create-political-business-participants')
 def create_polical_business_participants(
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Creates Political Business Participants
+    """Connect imported RIS records; safe to repeat."""
 
-    onegov-org --select '/foo/bar' create-political-business-participants
+    def connect(request: OrgRequest, app: OrgApp) -> None:
+        connect_relationships(request.session)
 
-    """
-
-    def connect_ids(request: OrgRequest, app: OrgApp) -> None:
-
-        session = request.session
-        business_participants = PoliticalBusinessParticipationCollection(
-            session)
-        people = RISParliamentarianCollection(session)
-        political_businesses = PoliticalBusinessCollection(request)
-
-        for political_business in political_businesses.query():
-            connect_ids = {}
-            for person_id, function in political_business.meta.get(
-                'people_ids', []):
-                for person in people.query():
-                    if person.meta.get('parliamentarian_id') == person_id:
-                        connect_ids[person.id] = function
-
-            if not connect_ids:
-                click.secho(
-                    'No people found for political business '
-                    f'{political_business.title}', fg='yellow')
-                continue
-
-            # Check if participation already exists
-            existing_membership = business_participants.query().filter(
-                RISCommissionMembership.parliamentarian_id.in_(
-                    connect_ids.keys()),
-                RISCommissionMembership.commission_id == political_business.id
-            ).first()
-
-            if existing_membership:
-                click.secho(
-                    'participation already exists for '
-                    f'{political_business.title}', fg='yellow')
-                continue
-
-            # Create new participation
-            for person_id, function in connect_ids.items():
-                business_participants.add(
-                    parliamentarian_id=person_id,
-                    political_business_id=political_business.id,
-                    participant_type=function,
-                    # FIXME: I don't think this was correct
-                    # role='member'
-                )
-                click.echo(
-                    f'Created participation for {person_id} in '
-                    f'{political_business.title}')
-
-    return connect_ids
+    return connect
 
 
 @cli.command(name='create-parliamentarian-roles')
 def create_parliamentarian_roles(
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Creates Parliamentarian Roles
+    """Connect imported RIS records; safe to repeat."""
 
-    onegov-org --select '/foo/bar' create-parliamentarian-roles
+    def connect(request: OrgRequest, app: OrgApp) -> None:
+        connect_relationships(request.session)
 
-    """
-
-    def connect_ids(request: OrgRequest, app: OrgApp) -> None:
-
-        session = request.session
-        parliamentarian_roles = RISParliamentarianRoleCollection(session)
-        people = RISParliamentarianCollection(session)
-        parliamentary_groups = RISParliamentaryGroupCollection(session)
-
-        for parliamentary_group in parliamentary_groups.query():
-            connect_ids = [
-                person.id
-                for person_id in parliamentary_group.meta.get('people_ids', [])
-                for person in people.query()
-                if person.meta.get('parliamentarian_id') == person_id
-            ]
-
-            if not connect_ids:
-                click.secho(
-                    'No people found for parliamentary group '
-                    f'{parliamentary_group.name}', fg='yellow')
-                continue
-
-            # Check if participation already exists
-            existing_membership = parliamentarian_roles.query().filter(
-                RISCommissionMembership.parliamentarian_id.in_(connect_ids),
-                RISCommissionMembership.commission_id == parliamentary_group.id
-            ).first()
-
-            if existing_membership:
-                click.secho(
-                    'participation already exists for '
-                    f'{parliamentary_group.name}', fg='yellow')
-                continue
-
-            # Create new participation
-            for i, person_id in enumerate(connect_ids):
-                role = 'president' if i == 0 else 'member'
-                parliamentarian_roles.add(
-                    parliamentarian_id=person_id,
-                    parliamentary_group_id=parliamentary_group.id,
-                    role=role
-                )
-                click.echo(
-                    f'Created participation for {person_id} in '
-                    f'{parliamentary_group.name}')
-
-    return connect_ids
+    return connect
 
 
 @cli.command(name='connect-political-business-meeting-items')
 def connect_political_business_meeting_items(
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    """ Connects Political Business and Meeting Items
+    """Connect imported RIS records; safe to repeat."""
 
-    onegov-org --select '/foo/bar' connect-political-business-meeting-items
+    def connect(request: OrgRequest, app: OrgApp) -> None:
+        connect_relationships(request.session)
 
-    """
-
-    def connect_ids(request: OrgRequest, app: OrgApp) -> None:
-
-        session = request.session
-        meeting_items = MeetingItemCollection(session)
-        political_businesses = PoliticalBusinessCollection(request)
-
-        for political_business in political_businesses.query():
-            self_id = political_business.meta.get('self_id')
-            if not self_id:
-                click.secho(
-                    'No self_id found for political business '
-                    f'{political_business.title}', fg='yellow')
-                continue
-            meeting_item = meeting_items.query().filter(
-                MeetingItem.political_business_link_id == self_id
-            ).first()
-            if meeting_item is not None:
-                meeting_item.political_business_id = political_business.id
-        transaction.commit()
-    return connect_ids
+    return connect
 
 
 @cli.command(name='ris-shipping-to-private-address')
@@ -3298,12 +2497,12 @@ def fix_custom_event_tags(
         used_tags: set[str] = {
             tag
             for tag, in request.session.query(
-                func.skeys(Event._tags).distinct()
+                func.skeys(Event._tags)
             ).union_all(
                 request.session.query(
-                    func.skeys(Occurrence._tags).distinct()
+                    func.skeys(Occurrence._tags)
                 )
-            )
+            ).distinct()
         }
         old_tags = used_tags - custom_tags
         if not old_tags:
@@ -3391,9 +2590,8 @@ def fix_custom_event_tags(
         if not dry_run and not click.confirm('Does that look okay?'):
             return
 
-        events = EventCollection(request.session).query()
-        occurrences = OccurrenceCollection(request.session).query()
-
+        events = request.session.query(Event)
+        occurrences = request.session.query(Occurrence)
         rewritten_count = 0
         deleted_set = set()
         deleted_count = 0
@@ -3520,11 +2718,16 @@ def list_resources(
 
     onegov-org --select '/foo/bar' list-resources
     """
+    first_header = True
 
     def list_all_resources(request: OrgRequest, app: OrgApp) -> None:
+        nonlocal first_header
         resources = ResourceCollection(app.libres_context)
 
-        click.echo('\n----------------------------------------')
+        if first_header:
+            first_header = False
+        else:
+            click.echo('\n----------------------------------------')
         click.secho(f'Resources of {request.app.org.name}', fg='blue')
         type = None
         for res in resources.ordered_by_type():
@@ -3674,3 +2877,325 @@ def migrate_agency(
         """)
 
     return migrate_to_new_agency
+
+
+@cli.command('import-from-ogi-scraper')
+@click.argument('file', type=click.Path(exists=True))
+@click.option('--dry-run', is_flag=True, default=False)
+def import_directory_from_ogi_scraper(
+    file: str,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    r""" Imports a directory from a self-describing ogi-scraper JSON export.
+
+    The file carries both the directory spec and its entries::
+
+        {
+          "directory": {
+            "title": "Vereine",
+            "structure": "Name *= ___\\n...",       # onegov formcode
+            "configuration": { ... },                # DirectoryConfiguration
+            "fields": { "<field_id>": "<record_key>", ... }
+          },
+          "entries": [ { ...record... }, ... ]
+        }
+
+    The scraper is the source that knows the target shape, so this command
+    needs no per-directory knowledge. The directory is created if missing and
+    entries are matched by name and updated in place, so the import is
+    idempotent.
+
+    Example:
+
+        onegov-town6 --select /onegov_town6/malters \\
+            import-from-ogi-scraper vereinsliste.json
+
+    """
+
+    def _import(request: OrgRequest, app: OrgApp) -> None:
+        with open(file, encoding='utf-8') as f:
+            payload = json.load(f)
+
+        if not isinstance(payload, dict) or 'directory' not in payload:
+            click.secho(
+                'Expected a self-describing export with a "directory" spec '
+                'and "entries" (this file is not importable as a directory).',
+                fg='red')
+            return
+
+        spec = payload['directory']
+        entries = payload.get('entries', [])
+        title = spec['title']
+        mapping = spec.get('fields', {})
+
+        session = app.session()
+        directories: DirectoryCollection[Any] = DirectoryCollection(
+            session, type='extended')
+
+        configuration = DirectoryConfiguration(**spec.get('configuration', {}))
+        directory = directories.by_name(normalize_for_url(title))
+        if directory is None:
+            directory = directories.add(
+                title=title,
+                structure=spec['structure'],
+                configuration=configuration,
+            )
+            click.secho(f'Created directory {title!r}', fg='green')
+        else:
+            # keep structure and configuration in sync with the spec
+            directory.structure = spec['structure']
+            directory.configuration = configuration
+            click.secho(f'Using existing directory {title!r}', fg='yellow')
+
+        field_ids = [f.id for f in directory.basic_fields]
+        file_field_ids = [f.id for f in directory.file_fields]
+        existing = {entry.name: entry for entry in directory.entries}
+        # image paths in the export are relative to the json file's directory
+        base_dir = os.path.dirname(os.path.abspath(file))
+
+        def file_value(rec: dict[str, Any], fid: str) -> Any:
+            """A Bunch(file, filename) for an image field, or {} if none."""
+            rel = rec.get(mapping.get(fid, ''), '')
+            if not rel:
+                return {}
+            path = os.path.join(base_dir, rel)
+            if not os.path.exists(path):
+                click.secho(f'  missing image {rel}', fg='red')
+                return {}
+            return Bunch(data=object(), file=open(path, 'rb'),
+                         filename=os.path.basename(path))
+
+        created = 0
+        updated = 0
+        skipped = 0
+        for rec in entries:
+            values: dict[str, Any] = {fid: '' for fid in field_ids}
+            for fid, key in mapping.items():
+                if fid in values:
+                    values[fid] = rec.get(key) or ''
+            for fid in file_field_ids:
+                values[fid] = file_value(rec, fid)
+
+            entry_title = directory.configuration.extract_title(values)
+            if not entry_title:
+                skipped += 1
+                continue
+
+            entry = existing.get(normalize_for_url(entry_title))
+            if entry is None:
+                directory.add(values)
+                created += 1
+            else:
+                directory.update(entry, values)
+                updated += 1
+
+        if dry_run:
+            transaction.abort()
+            click.secho(
+                f'Dry run: would create {created} and update {updated} '
+                f'entry/entries ({skipped} skipped)', fg='yellow')
+        else:
+            click.secho(
+                f'Imported {created} new and updated {updated} entry/entries '
+                f'({skipped} skipped)', fg='green')
+
+    return _import
+
+
+@cli.command(name='import-ris')
+@click.argument(
+    'path',
+    type=click.Path(
+        exists=True,
+        file_okay=False,
+        resolve_path=True,
+        path_type=Path,
+    ),
+)
+@click.option('--dry-run', is_flag=True, help='Validate without writes.')
+def import_ris(
+    path: Path,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Import a complete OGI RIS download, including local documents.
+
+    Runs the same imports as the individual RIS commands, in dependency
+    order, committing each stage and batches of 100 businesses. Repeat
+    the command to resume.
+    Run org upgrades first. This command performs no HTTP requests.
+    """
+    try:
+        archive = OGIArchive(path)
+    except (ValueError, KeyError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+
+    def import_archive(request: OrgRequest, app: OrgApp) -> None:
+        if dry_run:
+            counts = {
+                name: len(pages) for name, pages in archive.pages.items()
+            }
+            click.echo(f'OGI validated (no changes): {counts}')
+            return
+        totals: dict[str, int] = {}
+        for section in SECTIONS:
+            batches: list[set[str] | None] = [None]
+            if section == 'political-business':
+                ids = sorted(archive.pages[section])
+                batches = [
+                    set(ids[offset : offset + 100])
+                    for offset in range(0, len(ids), 100)
+                ]
+            for batch in batches:
+                counts = archive.importer(app.session()).run(section, batch)
+                transaction.commit()
+                for key, count in counts.items():
+                    if key != 'unavailable_documents':
+                        totals[key] = totals.get(key, 0) + count
+                click.echo(f'OGI {section} imported: {counts}')
+        totals['unavailable_documents'] = len(archive.unavailable)
+        click.echo(f'OGI RIS imported: {totals}')
+
+    return import_archive
+
+
+@cli.command(name='recreate-future-kaba-authorizations')
+def recreate_future_kaba_authorizations(
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """
+    Recreates future dormakaba authorizations for each resource
+
+    onegov-org --select '/foo/bar' recreate-future-kaba-authorizations
+    """
+    from onegov.org.views.reservation import format_reservation_date
+
+    first_header = True
+
+    def recreate_kaba_authorizations(
+        request: OrgRequest,
+        app: OrgApp
+    ) -> None:
+        nonlocal first_header
+        printed_header = False
+        resources = ResourceCollection(app.libres_context)
+        for resource in resources.ordered_by_type():
+            resource.bind_to_libres_context(app.libres_context)
+            clients = KabaClient.from_resource(resource, request.app)
+            if not clients:
+                continue
+
+            components: dict[str, list[str]] = {}
+            for site_id, component in resource.kaba_components:  # type: ignore[attr-defined]
+                components.setdefault(site_id, []).append(component)
+
+            if not components:
+                continue
+
+            # get all future reservations and tickets
+            query: Query[tuple[Reservation, Ticket]]
+            query = resource.reservations_with_tickets_query(  # type:ignore[attr-defined]
+                start=utcnow(),
+                exclude_pending=True,
+                only_managed=True
+            ).with_entities(Reservation, Ticket).options(
+                undefer(Reservation.data),
+                undefer(Ticket.handler_data)
+            )
+            created = 0
+            failed_revocations = 0
+            failed_creations = 0
+            key_codes_for_ticket: dict[UUID, str] = {}
+            for reservation, ticket in query:
+                data = reservation.data
+                if data is None:
+                    data = reservation.data = {}
+
+                if 'key_code' in ticket.handler_data:
+                    code = ticket.handler_data['key_code']
+                    key_codes_for_ticket[ticket.id] = code
+                elif ticket.id in key_codes_for_ticket:
+                    code = key_codes_for_ticket[ticket.id]
+                else:
+                    tag_meta = data.get('ticket_tag_meta', {})
+                    code = tag_meta.get('Kaba Code', KabaClient.random_code())
+                    ticket.handler_data['key_code'] = code
+                    key_codes_for_ticket[ticket.id] = code
+
+                lead_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lead_time',
+                        request.app.org.default_key_code_lead_time
+                    )
+                )
+                lag_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lag_time',
+                        request.app.org.default_key_code_lag_time
+                    )
+                )
+                start = reservation.display_start() - lead_delta
+                end = reservation.display_end() + lag_delta
+                formatted = format_reservation_date(reservation, request)
+                name = f'{ticket.number} ({resource.title}, {formatted})'
+                kaba = data.get('kaba') or {}
+                old_auth_ids = kaba.get('auth_ids', {})
+                auth_ids = {}
+                for site_id, group in components.items():
+                    try:
+                        # if there is an old visit, revoke it
+                        old_auth_id = old_auth_ids.get(site_id)
+                        if old_auth_id and start > utcnow():
+                            try:
+                                clients[site_id].revoke_pin_access(old_auth_id)
+                            except (KeyError, KabaApiError):
+                                failed_revocations += 1
+
+                        if start > utcnow():
+                            auth_ids[site_id] = clients[
+                                site_id
+                            ].create_pin_access(
+                                code=code,
+                                name=name,
+                                message='Managed through OneGov Cloud',
+                                start=start,
+                                end=end,
+                                components=group,
+                            )
+                    except (KeyError, KabaApiError):
+                        failed_creations += 1
+                    else:
+                        created += 1
+                        data['kaba'] = {
+                            'code': code,
+                            'auth_ids': auth_ids,
+                        }
+
+            if not printed_header and (created or failed_creations):
+                printed_header = True
+                if first_header:
+                    first_header = False
+                else:
+                    click.echo('\n----------------------------------------')
+                click.secho(
+                    f'Recreating visits of {request.app.org.name}',
+                    fg='blue'
+                )
+            if created:
+                click.secho(
+                    f'Successfully recreated {created} authorizations '
+                    f'for {resource.title}.',
+                    fg='green'
+                )
+            if failed_creations:
+                click.secho(
+                    f'Failed to recreate {failed_creations} authorizations '
+                    f'for {resource.title}.',
+                    fg='yellow' if created > failed_creations else 'red'
+                )
+            if failed_revocations:
+                click.secho(
+                    f'Failed to revoke {failed_revocations} old '
+                    f'authorizations for {resource.title}.',
+                    fg='yellow'
+                )
+
+    return recreate_kaba_authorizations

@@ -1,12 +1,19 @@
 import pytest
+import queue
 
 from datetime import date
 from uuid import UUID
 
+from onegov.core.utils import Bunch
 from onegov.pas.importer.json_import import (
     MembershipImporter,
     PeopleImporter,
     OrganizationImporter,
+)
+from onegov.pas.importer.orchestrator import (
+    KubImporter,
+    UpdateResult,
+    _fetch_custom_data_worker,
 )
 from onegov.pas.models import (
     PASCommission,
@@ -19,7 +26,7 @@ from onegov.pas.utils import is_active_kantonsrat_member
 
 from typing import Any, cast, TYPE_CHECKING
 if TYPE_CHECKING:
-    from onegov.pas.importer.types import MembershipData
+    from onegov.pas.importer.types import MembershipData, OrganizationData
     from sqlalchemy.orm import Session
 
 
@@ -213,6 +220,28 @@ def test_organization_importer_existing(
     assert party_count == 1
 
 
+def test_organization_importer_imports_intercantonal_commission(
+    session: Session,
+) -> None:
+    importer = OrganizationImporter(session)
+    organization = cast(
+        'OrganizationData',
+        {
+            'id': 'a8e8fd19-d0aa-42f7-9515-22cdc26b89e3',
+            'name': 'Interkantonale Kommission',
+            'organizationTypeTitle': 'Interkantonale Kommission',
+        },
+    )
+
+    commission_map, _, _, _, _, processed_counts = importer.bulk_import(
+        [organization]
+    )
+
+    commission = commission_map[organization['id']]
+    assert commission.type == 'intercantonal'
+    assert processed_counts['commissions'] == 1
+
+
 def test_membership_importer_role_transition(
     session: Session,
 ) -> None:
@@ -233,6 +262,7 @@ def test_membership_importer_role_transition(
     commission = PASCommission(
         name='Kommission Gesundheit und Soziales',
         external_kub_id=UUID('a8e8fd19-d0aa-42f7-9515-22cdc26b89e3'),
+        type='intercantonal',
     )
     session.add_all([parl, commission])
     session.flush()
@@ -253,7 +283,7 @@ def test_membership_importer_role_transition(
             'organization': {
                 'id': commission_kub_id,
                 'name': 'Kommission Gesundheit und Soziales',
-                'organizationTypeTitle': 'Kommission',
+                'organizationTypeTitle': 'Interkantonale Kommission',
             },
             'person': {
                 'id': person_kub_id,
@@ -278,7 +308,7 @@ def test_membership_importer_role_transition(
             'organization': {
                 'id': commission_kub_id,
                 'name': 'Kommission Gesundheit und Soziales',
-                'organizationTypeTitle': 'Kommission',
+                'organizationTypeTitle': 'Interkantonale Kommission',
             },
             'person': {
                 'id': person_kub_id,
@@ -437,7 +467,7 @@ def test_membership_importer_keeps_open_kantonsrat_role(
     assert str(roles[0].end) == '2020-12-17'
     assert str(roles[1].start) == '2024-12-20'
     assert roles[1].end is None
-    assert is_active_kantonsrat_member(parliamentarian)
+    assert is_active_kantonsrat_member(parliamentarian, date(2026, 7, 1))
 
 
 def test_membership_importer_merges_duplicate_kub_memberships(
@@ -672,3 +702,104 @@ def sample_memberships() -> list[dict[str, Any]]:
             'end': None,
         },
     ]
+
+
+def test_kub_importer_maps_phone_numbers() -> None:
+    parliamentarian = PASParliamentarian(
+        first_name='Anna',
+        last_name='Muster',
+        phone_business='041 000 00 00',
+    )
+    phone_numbers: list[dict[str, Any]] = [
+        {
+            'phoneNumber': '041 728 26 78',
+            'phoneCategoryText': 'Geschäftliche Nummer (Zentrale)',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '031 504 78 18',
+            'phoneCategoryText': 'Geschäftliche Nummer (Durchwahl)',
+            'isDefault': True,
+        },
+        {
+            'phoneNumber': '041 728 33 11',
+            'phoneCategoryText': 'Private Telefonnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '079 123 45 67',
+            'phoneCategoryText': 'Private Mobilnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '+41 61 400 20 33',
+            'phoneCategoryText': None,
+            'isDefault': False,
+        },
+    ]
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        updated = importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        )
+
+    assert sorted(updated) == [
+        'phone_business', 'phone_mobile', 'phone_private'
+    ]
+    assert parliamentarian.phone_business == '031 504 78 18'
+    assert parliamentarian.phone_private == '041 728 33 11'
+    assert parliamentarian.phone_mobile == '079 123 45 67'
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        assert importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        ) == []
+
+
+def test_kub_custom_data_worker_reads_top_level_custom_fields() -> None:
+    # Shape of api/v2/people/<uuid> since 2026-07-14: no 'customValues',
+    # custom fields are top-level and partially camelCase
+    person_data = {
+        'id': 'e89b875a-195f-4b03-928b-3f723b4d8360',
+        'personalnummer': '5393',
+        'vertragsnummer': '3',
+        'wahlkreis': 'Cham',
+        'beruf': 'Business Analyst',
+        'adressAnrede': 'Frau Kantonsrätin',
+        'briefAnrede': 'Sehr geehrte Frau Muster',
+        'buergerort': 'Cham',
+        'addresses': [],
+        'phoneNumbers': [],
+        'sex': 2,
+    }
+    response = Bunch(
+        raise_for_status=lambda: None,
+        json=lambda: person_data,
+    )
+    session = Bunch(get=lambda url, timeout: response)
+    parliamentarian = Bunch(
+        id='p1',
+        title='Muster Anna',
+        external_kub_id=person_data['id'],
+    )
+    parliamentarian_queue: queue.Queue[Any] = queue.Queue()
+    parliamentarian_queue.put(parliamentarian)
+    result_queue: queue.Queue[UpdateResult] = queue.Queue()
+
+    _fetch_custom_data_worker(
+        parliamentarian_queue,
+        result_queue,
+        cast('Any', session),
+        'https://kub.example.org/api/v2',
+    )
+
+    result = result_queue.get_nowait()
+    assert result.error is None
+    assert result.custom_values == {
+        'personalnummer': '5393',
+        'vertragsnummer': '3',
+        'wahlkreis': 'Cham',
+        'beruf': 'Business Analyst',
+        'adressAnrede': 'Frau Kantonsrätin',
+        'briefAnrede': 'Sehr geehrte Frau Muster',
+    }

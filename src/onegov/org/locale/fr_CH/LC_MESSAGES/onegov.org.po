@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-09-07 14:57+0200\n"
+"POT-Creation-Date: 2026-11-27 11:54+0100\n"
 "PO-Revision-Date: 2026-08-14 12:33+0200\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: French\n"
@@ -429,6 +429,12 @@ msgstr "Prolonger d'un mois à la fin du mois"
 msgid "Extend by one year at the end of the year"
 msgstr "Prolonger d'un an à la fin de l'année"
 
+msgid "Extend by one year at a given date"
+msgstr "Prolonger d'un an à une date donnée"
+
+msgid "Extend on"
+msgstr "Prolonger à"
+
 msgid "Start"
 msgstr "Début"
 
@@ -653,10 +659,14 @@ msgid "Contact Information Sidebar"
 msgstr "Barre latérale des informations de contact"
 
 msgid ""
-"The contact information is displayed in the sidebar without field names."
+"The contact information is displayed in the sidebar of each individual entry "
+"page, without field names. To show a contact for the whole directory in the "
+"overview, use the contact field in the \"Contact\" section instead."
 msgstr ""
-"Les informations de contact sont affichées dans la barre latérale sans noms "
-"de champs."
+"Les informations de contact sont affichées dans la barre latérale de chaque "
+"entrée individuelle, sans nom de champ. Pour afficher un contact pour "
+"l'ensemble du répertoire dans l'aperçu, utilisez le champ de contact de la "
+"section « Contact »."
 
 msgid "Filters"
 msgstr "Filtres"
@@ -717,6 +727,12 @@ msgstr "Montant"
 
 msgid "Descending"
 msgstr "Descendant"
+
+msgid "Show search field restricted to directory entries"
+msgstr "Afficher un champ de recherche limité aux entrées du répertoire"
+
+msgid "Directory Search"
+msgstr "Recherche dans le répertoire"
 
 msgid "Pattern"
 msgstr "Modèle"
@@ -1585,11 +1601,11 @@ msgstr ""
 msgid "The domain of the URL is not allowed for iFrames."
 msgstr "Le domaine de l'URL n'est pas autorisé pour les iFrames"
 
-msgid "Destination"
-msgstr "Destination"
-
 msgid "- Root -"
 msgstr "- Page de base-"
+
+msgid "Destination"
+msgstr "Destination"
 
 msgid "Invalid destination selected"
 msgstr "Destination non valide sélectionnée"
@@ -1789,15 +1805,17 @@ msgstr "Statut"
 msgid "Submission/publication date"
 msgstr "Date de soumission/publication"
 
+msgid "Chronology"
+msgstr "Chronologie"
+
 msgid "Parliamentary Group(s)"
 msgstr "Groupe(s) parlementaire(s)"
 
-msgid "Participations"
-msgstr "Auteur / Participants"
-
-#. type:ignore[union-attr]
 msgid "No active parliamentary groups"
 msgstr "Aucun groupe parlementaire actif"
+
+msgid "Participations"
+msgstr "Auteur / Participants"
 
 msgid "Tag"
 msgstr "Étiquette"
@@ -1807,6 +1825,14 @@ msgstr "Commençant à"
 
 msgid "Ending at"
 msgstr "Finissant à"
+
+msgid "Internal"
+msgstr "Interne"
+
+msgid "Internal reservations ignore availability periods"
+msgstr ""
+"Les réservations internes ne tiennent pas compte des périodes de "
+"disponibilité"
 
 msgid "Quota"
 msgstr "Quota"
@@ -1863,6 +1889,19 @@ msgid "Duration is longer than the range between start and end time"
 msgstr ""
 "La durée est supérieure à l'intervalle entre l'heure de début et l'heure de "
 "fin."
+
+msgid "The end can be at most two years from the start"
+msgstr ""
+"La date de fin ne peut pas être postérieure de plus de deux ans à la date de "
+"début"
+
+msgid ""
+"The number of possible reservation dates is too large. Either lower the end "
+"date, or select fewer rooms / weekdays."
+msgstr ""
+"Le nombre de dates de réservation possibles est trop élevé. Veuillez soit "
+"avancer la date de fin, soit sélectionner moins de chambres ou moins de "
+"jours de la semaine."
 
 msgid "Describes what this reservation resource is about"
 msgstr "Décrit en quoi consiste cette ressource de réservation"
@@ -3103,6 +3142,11 @@ msgstr "Durée entre l'ouverture d'un ticket et son archivage automatique"
 msgid "Duration from archived state until deleted automatically"
 msgstr "Durée de l'état archivé jusqu'à la suppression automatique"
 
+msgid "Duration from audit trail entry creation until deleted automatically"
+msgstr ""
+"Durée entre la création d'une entrée du journal d'audit et sa suppression "
+"automatique"
+
 msgid "Firebase adminsdk credentials (JSON)"
 msgstr "Informations d'identification du kit d'administration Firebase (JSON)"
 
@@ -3577,6 +3621,8 @@ msgstr "Cela ne peut être effectué."
 msgid "Delete form"
 msgstr "Supprimer le formulaire"
 
+#.
+#. type:ignore
 msgid "Export"
 msgstr "Exporter"
 
@@ -3796,12 +3842,6 @@ msgstr "Des réservations existantes sont associées à cette ressource"
 #, python-format
 msgid "Every ${days} until ${end}"
 msgstr "Tous les ${days} jusqu'à ${end}"
-
-msgid "This event can't be edited."
-msgstr "Cet événement ne peut pas être édité."
-
-msgid "Imported events can not be edited."
-msgstr "Les événements importés ne peuvent pas être édités."
 
 msgid "Do you really want to delete this event?"
 msgstr "Voulez-vous vraiment supprimer cet événement ?"
@@ -4052,6 +4092,9 @@ msgstr "Sélectionnez une personne supplémentaire"
 msgid "List this function in the page of this person"
 msgstr "Afficher cette fonction sur la page de cette personne"
 
+msgid "Show pictures of people"
+msgstr "Afficher les photos des personnes"
+
 msgid "Use Western ordered names"
 msgstr "Utiliser des noms occidentaux ordonnés"
 
@@ -4209,6 +4252,24 @@ msgstr "Election"
 msgid "Parliamentary Statement"
 msgstr "Déclaration parlementaire"
 
+msgid "Decision"
+msgstr "Décision"
+
+msgid "Urgent Motion"
+msgstr "Motion urgente"
+
+msgid "Urgent Postulate"
+msgstr "Postulat urgent"
+
+msgid "Petition"
+msgstr "Pétition"
+
+msgid "Protocol"
+msgstr "Procès-verbal"
+
+msgid "Draft"
+msgstr "Projet"
+
 msgid "Miscellaneous"
 msgstr "Divers"
 
@@ -4315,6 +4376,9 @@ msgstr "Refuser l'inscription"
 
 msgid "Cancel registration"
 msgstr "Annuler l'inscription"
+
+msgid "Do you really want to cancel this registration?"
+msgstr "Voulez-vous vraiment annuler cette inscription ?"
 
 msgid "Edit submission"
 msgstr "Modifier votre envoi"
@@ -4647,8 +4711,8 @@ msgstr "Quantité"
 msgid "VAT"
 msgstr "TVA"
 
-#.
 #. credit card
+#.
 msgid "Payment"
 msgstr "Paiement"
 
@@ -4711,35 +4775,23 @@ msgstr "Propriétaire :"
 msgid "Kind:"
 msgstr "Type :"
 
-msgid "When"
-msgstr "Date"
-
-msgid "Action"
-msgstr "Action"
-
-msgid "Who"
-msgstr "Utilisateur"
-
-msgid "Target table"
-msgstr "Table cible"
-
-msgid "Target ID"
-msgstr "ID cible"
-
-msgid "Current page"
-msgstr "Page actuelle"
-
-msgid "JSON Snapshot"
-msgstr "Instantané JSON"
+msgid "Changes"
+msgstr "Modifications"
 
 msgid "Before update"
 msgstr "Avant modification"
 
+msgid "Copy JSON"
+msgstr "Copier le JSON"
+
+msgid "Copied to Clipboard!"
+msgstr "Copié dans le presse-papiers!"
+
+msgid "JSON Snapshot"
+msgstr "Instantané JSON"
+
 msgid "After update"
 msgstr "Après modification"
-
-msgid "No audit entries yet."
-msgstr "Aucune entrée dans le journal d’audit."
 
 msgid ""
 "The audit trail shows when and by whom records were created, changed or "
@@ -4748,14 +4800,20 @@ msgstr ""
 "Le journal d’audit indique quand et par qui des enregistrements ont été "
 "créés, modifiés ou supprimés."
 
-msgid "Page"
-msgstr "Page"
+msgid "Action"
+msgstr "Action"
+
+msgid "No audit entries yet."
+msgstr "Aucune entrée dans le journal d’audit."
+
+msgid "When"
+msgstr "Date"
 
 msgid "Target"
 msgstr "Cible"
 
-msgid "Contained subpages"
-msgstr "Sous-pages contenues"
+msgid "Who"
+msgstr "Utilisateur"
 
 msgid "Changed"
 msgstr "Modifié"
@@ -4763,14 +4821,14 @@ msgstr "Modifié"
 msgid "Deleted"
 msgstr "Supprimé"
 
-msgid "Copy JSON"
-msgstr "Copier le JSON"
-
 msgid "No directories defined yet."
 msgstr "Aucun dossier défini pour l'instant."
 
 msgid "No entries found."
 msgstr "Aucune entrée trouvée."
+
+msgid "Search"
+msgstr "Chercher"
 
 msgid "Propose entry"
 msgstr "Proposer une entrée"
@@ -5068,6 +5126,9 @@ msgstr "Chargement des sujets..."
 msgid "Skip navigation"
 msgstr "Ignorez la navigation"
 
+msgid "Close menu"
+msgstr "Fermer le menu"
+
 msgid "Straight to ..."
 msgstr "Directement à ..."
 
@@ -5077,15 +5138,9 @@ msgstr "Manuel d'utilisation"
 msgid "Back to the homepage"
 msgstr "Retour à la page d'accueil"
 
-msgid "Search"
-msgstr "Chercher"
-
 msgid "The form contains errors. Please check the marked fields."
 msgstr ""
 "Le formulaire contient des erreurs. Prière de vérifier les champs entourés."
-
-msgid "Copied to Clipboard!"
-msgstr "Copié dans le presse-papiers!"
 
 msgid "Healthy"
 msgstr "Santé"
@@ -6191,6 +6246,9 @@ msgstr "Origine"
 msgid "This is an imported event"
 msgstr "Il s'agit d'un événement importé"
 
+msgid "Sidebar"
+msgstr "Encadré"
+
 msgid "Search in Events"
 msgstr "Rechercher dans les événements"
 
@@ -6408,8 +6466,7 @@ msgstr ""
 "changer."
 
 msgid "You are viewing a limited summary of your confirmed reservations."
-msgstr ""
-"Vous consultez un résumé limité de vos réservations confirmées."
+msgstr "Vous consultez un résumé limité de vos réservations confirmées."
 
 msgid "Log in for full details"
 msgstr "Se connecter pour tous les détails"
@@ -6764,6 +6821,8 @@ msgstr ""
 "Pour supprimer cette allocation, toutes les réservations existantes doivent "
 "être annulées en premier."
 
+#.
+#. add blockers
 msgid "Blocker"
 msgstr "Bloqueur"
 
@@ -6851,8 +6910,8 @@ msgid "Delete availability period"
 msgstr "Supprimer la période de disponibilité"
 
 #.
-#. type:ignore[attr-defined]  # trigger updates
 #. type:ignore[attr-defined]
+#. type:ignore[attr-defined]  # trigger updates
 msgid "Your changes were saved"
 msgstr "Vos modifications ont été enregistrées"
 
@@ -6930,6 +6989,9 @@ msgstr ""
 
 msgid "Topics A-Z"
 msgstr "Sujets de A à Z"
+
+msgid "Contained subpages"
+msgstr "Sous-pages contenues"
 
 msgid "Audit Trail Entry"
 msgstr "Entrée du journal d’audit"
@@ -7343,6 +7405,13 @@ msgstr "Votre demande n'a pas pu être traitée automatiquement."
 
 msgid "Thank you for your submission!"
 msgstr "Merci pour votre contribution !"
+
+msgid ""
+"This event has been imported. Once saved, it will no longer be updated by "
+"the import."
+msgstr ""
+"Cet événement a été importé. Une fois enregistré, il ne sera plus mis à jour "
+"par l'importation."
 
 msgid "Your event was rejected"
 msgstr "Votre événement a été rejeté"
@@ -8050,8 +8119,8 @@ msgstr ""
 "Votre demande d'annulation a été soumise. Vous serez informé(e) une fois "
 "qu'elle aura été traitée."
 
-#.
 #. We adjust the wording for users that do not know what a ticket is
+#.
 msgid "Request Status"
 msgstr "Status Demand"
 
@@ -8199,11 +8268,11 @@ msgid "Data Retention Policy"
 msgstr "Politique de Conservation des Données"
 
 msgid ""
-"Proceed with caution. Tickets and the data they contain may be irrevocable "
-"deleted."
+"Proceed with caution. Tickets and the data they contain, as well as audit "
+"trail entries, may be irreversibly deleted."
 msgstr ""
-"Procédez avec prudence. Les billets et les données qu'ils contiennent "
-"peuvent être irrévocablement supprimés."
+"Procédez avec prudence. Les tickets et les données qu'ils contiennent, ainsi "
+"que les entrées du journal d'audit, peuvent être supprimés irréversiblement."
 
 msgid "Access (mTAN)"
 msgstr "Accès (mTAN)"
@@ -8622,6 +8691,31 @@ msgstr "L'utilisateur a bien été créé"
 
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Veuillez saisir votre adresse e-mail pour continuer"
+
+#~ msgid ""
+#~ "The contact information is displayed in the sidebar without field names."
+#~ msgstr ""
+#~ "Les informations de contact sont affichées dans la barre latérale sans "
+#~ "noms de champs."
+
+#~ msgid ""
+#~ "Proceed with caution. Tickets and the data they contain may be "
+#~ "irrevocable deleted."
+#~ msgstr ""
+#~ "Procédez avec prudence. Les billets et les données qu'ils contiennent "
+#~ "peuvent être irrévocablement supprimés."
+
+#~ msgid "Target table"
+#~ msgstr "Table cible"
+
+#~ msgid "Target ID"
+#~ msgstr "ID cible"
+
+#~ msgid "Current page"
+#~ msgstr "Page actuelle"
+
+#~ msgid "Page"
+#~ msgstr "Page"
 
 #~ msgid "Confirmation"
 #~ msgstr "Confirmation"

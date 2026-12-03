@@ -9,6 +9,7 @@ from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
 from onegov.org.models.external_link import (
     ExternalFormLink, ExternalResourceLink)
+from onegov.page import PageCollection
 from onegov.people import Person
 from sedate import utcnow
 from tests.onegov.api.test_views import patch_collection_json  # noqa: F401
@@ -210,6 +211,10 @@ def test_view_api(
         data(item)['title']
         for item in collection('/api/topics').items
     } == {'Organisation', 'Themen', 'Kontakt'}
+
+    # test page_size
+    assert len(collection('/api/topics').items) > 1
+    assert len(collection('/api/topics?page_size=1').items) == 1
 
 
 @patch('onegov.websockets.integration.connect')
@@ -514,7 +519,12 @@ def test_api_events_no_n_plus_one(client: Client) -> None:
     from onegov.core.utils import Bunch
     from onegov.org.api import EventApiEndpoint
 
-    request: Any = Bunch(app=client.app, identity=None)
+    request: Any = Bunch(
+        app=client.app,
+        identity=None,
+        is_manager=False,
+        is_member=False,
+    )
     occurrences = EventApiEndpoint(request).collection.batch
     assert len(occurrences) > 1
 
@@ -536,6 +546,35 @@ def test_api_events_no_n_plus_one(client: Client) -> None:
 
     # all eager-loaded: no per-row lazy queries
     assert statements == [], f'unexpected lazy queries: {statements}'
+
+
+def test_api_events_tags_filter_custom_tags(client: Client) -> None:
+    import yaml
+    from onegov.event import OccurrenceCollection
+
+    client.login_admin()  # prevent rate limit
+
+    settings = client.get('/event-settings')
+    settings.form['event_filter_type'] = 'tags'
+    settings.form.submit().follow()
+
+    fs = client.app.filestorage
+    assert fs is not None
+    with fs.open('eventsettings.yml', 'w') as f:
+        yaml.dump({'event_tags': ['Singing', 'Christmas']}, f)
+    client.app.cache.delete('custom_event_tags')
+
+    used_tags = OccurrenceCollection(client.app.session()).used_tags
+    assert used_tags
+    assert not used_tags & {'Singing', 'Christmas'}
+
+    endpoints = Collection.from_json(client.get('/api').body)
+    tags = next(
+        x.values for x in endpoints.queries[0].data if x.name == 'tags'
+    )
+    # configured tags are listed even if unused, as well as tags of
+    # future events that are not configured
+    assert tags == sorted(used_tags | {'Singing', 'Christmas'})
 
 
 def test_api_events_no_n_plus_one_cache(client: Client) -> None:
@@ -914,6 +953,35 @@ def test_api_people_endpoint_hides_unpublished_entries(client: Client) -> None:
     assert 'Person Hidden' not in titles
 
     client.get(f'/api/people/{hidden_id.hex}', status=404)
+
+
+def test_api_shows_private_content_to_editors(client: Client) -> None:
+    session = client.app.session()
+    forms = FormCollection(session).definitions
+    pages = PageCollection(session)
+    news_root = pages.by_path('/news/')
+    assert news_root is not None
+    for access in ('private', 'secret'):
+        forms.add(
+            f'API {access} form',
+            parsed=ParsedForm.from_formcode('E-Mail *= @@@'),
+            type='custom',
+            meta={'access': access},
+        )
+        pages.add(
+            news_root,
+            title=f'API {access} news',
+            type='news',
+            meta={'access': access},
+        )
+    transaction.commit()
+
+    client.login_editor()
+    for endpoint, kind in (('forms', 'form'), ('news', 'news')):
+        collection = client.get(f'/api/{endpoint}').json['collection']
+        titles = {api_item_data(item)['title'] for item in collection['items']}
+        assert {f'API private {kind}', f'API secret {kind}'} <= titles
+        assert collection['total_items_count'] == len(collection['items'])
 
 
 def test_api_directory_content_hash(client: Client) -> None:

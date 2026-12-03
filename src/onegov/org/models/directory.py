@@ -15,8 +15,13 @@ from onegov.form import as_internal_id, Extendable, FormSubmission
 from onegov.form.submissions import prepare_for_submission
 from onegov.org import _
 from onegov.org.models.extensions import (
-    CoordinatesExtension, GeneralFileLinkExtension, PublicationExtension,
-    DeletableContentExtension)
+    ContactExtension,
+    CoordinatesExtension,
+    GeneralFileLinkExtension,
+    PublicationExtension,
+    DeletableContentExtension,
+    InlinePhotoAlbumExtension,
+)
 from onegov.org.models.extensions import AccessExtension
 from onegov.org.models.message import DirectoryMessage
 from onegov.org.observer import observes
@@ -376,8 +381,14 @@ class DirectorySubmissionAction:
                 'change-rejection-withdrawn')
 
 
-class ExtendedDirectory(Directory, AccessExtension, Extendable,
-                        GeneralFileLinkExtension):
+class ExtendedDirectory(
+    Directory,
+    AccessExtension,
+    ContactExtension,
+    Extendable,
+    GeneralFileLinkExtension,
+    InlinePhotoAlbumExtension,
+):
     __mapper_args__ = {'polymorphic_identity': 'extended'}
 
     fts_type_title = _('Directories')
@@ -416,14 +427,12 @@ class ExtendedDirectory(Directory, AccessExtension, Extendable,
     minimum_price_total: dict_property[float | None] = meta_property()
     payment_method: dict_property[PaymentMethod | None] = meta_property()
 
-    search_widget_config: dict_property[dict[str, Any] | None] = (
-        content_property()
-    )
-
     marker_icon: dict_property[str | None] = content_property()
     marker_color: dict_property[str | None] = content_property()
 
     overview_two_columns: dict_property[bool | None] = content_property()
+    # search field limited to this directory
+    enable_search: dict_property[bool | None] = content_property()
     numbering: dict_property[str | None] = content_property()
     numbers: dict_property[str | None] = content_property()
 
@@ -627,6 +636,7 @@ class ExtendedDirectoryEntryCollection(
         published_only: bool = False,
         past_only: bool = False,
         upcoming_only: bool = False,
+        exclude_mtan_protected: bool = False,
         # FIXME: Consider making this required, since it's more reliable
         #        than filtering access after the fact, for now we'll only
         #        use it in the API.
@@ -638,6 +648,7 @@ class ExtendedDirectoryEntryCollection(
         self.published_only = published_only
         self.past_only = past_only
         self.upcoming_only = upcoming_only
+        self.exclude_mtan_protected = exclude_mtan_protected
 
     if TYPE_CHECKING:
         directory: ExtendedDirectory
@@ -684,6 +695,8 @@ class ExtendedDirectoryEntryCollection(
                 *(
                     self.model_class.meta['access'].astext == access
                     for access in available_accesses
+                    if not self.exclude_mtan_protected
+                    or access != 'mtan'
                 ),
                 self.model_class.meta['access'].is_(None)
             ))

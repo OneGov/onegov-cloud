@@ -310,7 +310,8 @@ class UploadMultipleWidget(FileInput):
                 kwargs.setdefault('required', True)
             input_html = self.render_input(field, **kwargs)
             return simple_template.format(input_html) + Markup('\n').join(
-                Markup('<small class="error">{}</small>').format(error)
+                Markup('<small class="error">{}</small>').format(
+                    field.gettext(error))
                 for error in field.errors
             )
         else:
@@ -322,7 +323,8 @@ class UploadMultipleWidget(FileInput):
                     wrapper_css_class='error' if subfield.errors else '',
                     **kwargs
                 ) + Markup('\n').join(
-                    Markup('<small class="error">{}</small>').format(error)
+                    Markup('<small class="error">{}</small>').format(
+                        field.gettext(error))
                     for error in subfield.errors
                 ) for subfield in field
             )
@@ -333,6 +335,21 @@ class UploadMultipleWidget(FileInput):
                 input_html=input_html
             )
             return existing_html + simple_template.format(additional_html)
+
+
+class CropperUploadWidget(UploadWidget):
+
+    def __call__(
+        self,
+        field: UploadField,  # type:ignore[override]
+        **kwargs: Any
+    ) -> Markup:
+        field.meta.request.include('cropper')
+        if 'wrapper_css_class' in kwargs:
+            kwargs['wrapper_css_class'] += ' cropper-upload-widget'
+        else:
+            kwargs['wrapper_css_class'] = 'cropper-upload-widget'
+        return super().__call__(field, **kwargs)
 
 
 class TextAreaWithTextModules(TextArea):

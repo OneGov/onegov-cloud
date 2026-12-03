@@ -1,8 +1,19 @@
 document.addEventListener("DOMContentLoaded", function () {
+    preventNumberInputScroll();
     handleBulkAddCommission();
     handleAttendanceFormSync();
     handleParliamentarianCounter();
 });
+
+
+function preventNumberInputScroll() {
+  document.addEventListener("wheel", function (event) {
+    if (event.target instanceof HTMLInputElement &&
+        event.target.type === "number") {
+      event.preventDefault();
+    }
+  }, { passive: false });
+}
 
 
 function handleBulkAddCommission() {
@@ -10,9 +21,13 @@ function handleBulkAddCommission() {
     // commission. Hides checkboxes for parliamentarians not in the
     // commission.
 
-   if (!window.location.href.includes('new-commission-bulk')) {
-        return;
-    }
+  const url = window.location.href;
+  if (
+    !url.includes('new-commission-bulk')
+    && !url.includes('new-file-study-bulk')
+  ) {
+    return;
+  }
 
   const commissionSelect = document.getElementById("commission_id");
   const parliamentarianList = document.getElementById("parliamentarian_id");
@@ -21,7 +36,7 @@ function handleBulkAddCommission() {
   let commissionParliamentarians = {};
   let isInitialLoad = true;
   const baseUrl = window.location.href.split("/").slice(0, -2).join("/");
-  fetch(`${baseUrl}/commissions/commissions-parliamentarians-json`)
+  fetch(commissionMembersUrl(baseUrl))
     .then((response) => response.json())
     .then((data) => {
       commissionParliamentarians = data;
@@ -33,7 +48,7 @@ function handleBulkAddCommission() {
       }
       isInitialLoad = false;
     })
-    .catch(error => {
+    .catch((error) => {
       console.error("DEBUG: Fetch error:", error);
     });
 
@@ -51,7 +66,7 @@ function handleBulkAddCommission() {
     const commissionOptions = commissionSelect.querySelectorAll('option');
     let firstValidCommission = null;
 
-    commissionOptions.forEach(option => {
+    commissionOptions.forEach((option) => {
       // Skip the empty/placeholder option
       if (!option.value) {
         return;
@@ -70,7 +85,10 @@ function handleBulkAddCommission() {
     });
 
     // If the selected commission is not in the data, default to first valid
-    if (commissionSelect.value && !commissionParliamentarians[commissionSelect.value]) {
+    if (
+      commissionSelect.value
+      && !(commissionParliamentarians[commissionSelect.value] || []).length
+    ) {
       commissionSelect.value = firstValidCommission || '';
     }
 
@@ -80,10 +98,16 @@ function handleBulkAddCommission() {
 
   function updateParliamentarians(commissionId) {
 
+    // A form re-rendered after a failed submit carries the user's selection
+    const submitted = new Set(isInitialLoad ? Array.from(
+      parliamentarianList.querySelectorAll('input[type="checkbox"]:checked'),
+      (checkbox) => checkbox.value
+    ) : []);
+
     // Hide all existing checkboxes first
     const allCheckboxes = parliamentarianList.querySelectorAll('li');
 
-    allCheckboxes.forEach(li => {
+    allCheckboxes.forEach((li) => {
       li.style.display = 'none';
       const checkbox = li.querySelector('input[type="checkbox"]');
       if (checkbox) {
@@ -105,7 +129,12 @@ function handleBulkAddCommission() {
         const li = existingCheckbox.closest('li');
         if (li) {
           li.style.display = 'block';
-          existingCheckbox.checked = true;
+          if (submitted.size) {
+            existingCheckbox.checked = submitted.has(parliamentarian.id);
+          } else if (url.includes('new-commission-bulk')) {
+            // Only check for commission bulk forms, not file study bulk forms
+            existingCheckbox.checked = true;
+          }
           if (!isInitialLoad) {
             li.classList.add("animate-in");
           }
@@ -142,6 +171,19 @@ function handleParliamentarianCounter() {
 
 
 
+function commissionMembersUrl(baseUrl) {
+  const url = new URL(
+    `${baseUrl}/commissions/commissions-parliamentarians-json`
+  );
+  const runId = new URLSearchParams(window.location.search)
+    .get('settlement_run_id');
+  if (runId) {
+    url.searchParams.set('settlement_run_id', runId);
+  }
+  return url;
+}
+
+
 function handleAttendanceFormSync() {
     // Prevent invalid combinations in dependent dropdowns
 
@@ -154,17 +196,19 @@ function handleAttendanceFormSync() {
   const parliamentarianSelect = document.getElementById("parliamentarian_id");
 
   // Only proceed if both elements exist (not all forms have both)
-  if (!commissionSelect || !parliamentarianSelect) {
+  if (!commissionSelect || !parliamentarianSelect
+      || parliamentarianSelect.tagName !== 'SELECT') {
     return;
   }
 
   // Store commission->parliamentarians and parliamentarian->commissions
   let commissionParliamentarians = {};
   let parliamentarianCommissions = {};
+  let loaded = false;
   const baseUrl = window.location.href.split("/").slice(0, -2).join("/");
 
 
-  fetch(`${baseUrl}/commissions/commissions-parliamentarians-json`)
+  fetch(commissionMembersUrl(baseUrl))
     .then((response) => {
       return response.json();
     })
@@ -172,16 +216,20 @@ function handleAttendanceFormSync() {
       commissionParliamentarians = data;
 
       // Build reverse mapping: parliamentarian -> commissions
-      Object.keys(data).forEach(commissionId => {
-        data[commissionId].forEach(parliamentarian => {
+      Object.keys(data).forEach((commissionId) => {
+        data[commissionId].forEach((parliamentarian) => {
           if (!parliamentarianCommissions[parliamentarian.id]) {
             parliamentarianCommissions[parliamentarian.id] = [];
           }
           parliamentarianCommissions[parliamentarian.id].push(commissionId);
         });
       });
+      loaded = true;
+      if (commissionSelect.value) {
+        filterParliamentariansByCommission(commissionSelect.value);
+      }
     })
-    .catch(error => {
+    .catch((error) => {
       console.error("DEBUG: Fetch error:", error);
     });
 
@@ -196,10 +244,13 @@ function handleAttendanceFormSync() {
   });
 
   function filterParliamentariansByCommission(commissionId) {
+    if (!loaded) {
+      return;
+    }
     const parliamentarianOptions = parliamentarianSelect.querySelectorAll('option');
 
     // Reset all options to visible
-    parliamentarianOptions.forEach(option => {
+    parliamentarianOptions.forEach((option) => {
       option.style.display = '';
       option.disabled = false;
     });
@@ -211,9 +262,9 @@ function handleAttendanceFormSync() {
     }
 
     const validParliamentarians = commissionParliamentarians[commissionId] || [];
-    const validIds = validParliamentarians.map(p => p.id.toString());
+    const validIds = validParliamentarians.map((p) => p.id.toString());
 
-    parliamentarianOptions.forEach(option => {
+    parliamentarianOptions.forEach((option) => {
       if (option.value && !validIds.includes(option.value)) {
         option.style.display = 'none';
         option.disabled = true;
@@ -229,10 +280,13 @@ function handleAttendanceFormSync() {
   }
 
   function filterCommissionsByParliamentarian(parliamentarianId) {
+    if (!loaded) {
+      return;
+    }
     const commissionOptions = commissionSelect.querySelectorAll('option');
 
     // Reset all options to visible
-    commissionOptions.forEach(option => {
+    commissionOptions.forEach((option) => {
       option.style.display = '';
       option.disabled = false;
     });
@@ -245,7 +299,7 @@ function handleAttendanceFormSync() {
 
     const validCommissions = parliamentarianCommissions[parliamentarianId] || [];
 
-    commissionOptions.forEach(option => {
+    commissionOptions.forEach((option) => {
       if (option.value && !validCommissions.includes(option.value)) {
         option.style.display = 'none';
         option.disabled = true;

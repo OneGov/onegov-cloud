@@ -69,12 +69,13 @@ def apply_visibility_filters[T: DeclarativeBase](
     query: Query[T],
     model_class: type[T],
 ) -> Query[T]:
-    role = getattr(request.identity, 'role', 'anonymous')
-    available_accesses = {
-        'admin': (),  # can see everything
-        'editor': (),  # can see everything
-        'member': ('member', 'mtan', 'public')
-    }.get(role, ('mtan', 'public'))
+    available_accesses: tuple[str, ...]
+    if request.is_manager:
+        available_accesses = ()  # can see everything
+    elif request.is_member:
+        available_accesses = ('member', 'mtan', 'public')
+    else:
+        available_accesses = ('mtan', 'public')
     if hasattr(model_class, 'meta') and available_accesses:
         query = query.filter(or_(
             *(
@@ -85,7 +86,7 @@ def apply_visibility_filters[T: DeclarativeBase](
         ))
 
     if (
-        role not in ('admin', 'editor')
+        not request.is_manager
         and hasattr(model_class, 'publication_started')
         and hasattr(model_class, 'publication_ended')
     ):
@@ -257,19 +258,25 @@ class PaginatedSumCollection[T: DeclarativeBase, IdT: PKType](Pagination[T]):
 
 class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
     app: OrgApp
+    request: OrgRequest
     endpoint = 'events'
     pk_type = UUID
 
     @cached_property
     def filters(self) -> Mapping[str, Collection[str] | str | None]:
         collection = self._base_collection
+
+        possible_sources = sorted(collection.used_sources)
+        possible_sources.append('null')
+
         filters: dict[str, Collection[str] | str | None] = {
             'search': 'Performs a full-text search for the given term',
             'start': 'Earliest event date '
             '(ISO-8601 encoded date: YYYY-MM-DD, defaults to today)',
             'end': 'Latest event date (ISO-8601 encoded date: YYYY-MM-DD)',
-            'locations': 'Can be specified multiple times',
-            'sources': sorted(collection.used_sources),
+            'locations': 'Can be specified multiple times, use "null" for '
+                         'events with no location',
+            'sources': possible_sources,
             'syndicate': ('true', 'false'),
             'highlight': ('true', 'false'),
         }
@@ -279,7 +286,11 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
         filter_type = self.app.org.event_filter_type
         if filter_type in ('tags', 'tags_and_filters'):
             used_tags = collection.used_tags
-            if not self.app.custom_event_tags:
+            custom_tags = self.app.custom_event_tags
+            if custom_tags:
+                # list all configured tags, even if currently unused
+                used_tags = used_tags | set(custom_tags)
+            else:
                 # built-in tags need to be translated
                 used_tags = {
                     self.request.translate(_(tag))
@@ -308,17 +319,19 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
     #       step is sufficient for determining the filters.
     @cached_property
     def _base_collection(self) -> OccurrenceCollection:
-        role = getattr(self.request.identity, 'role', 'anonymous')
-        available_accesses = {
-            'admin': (),  # can see everything
-            'editor': (),  # can see everything
-            'member': ('member', 'mtan', 'public')
-        }.get(role, ('mtan', 'public'))
+        available_accesses: tuple[str, ...]
+        if self.request.is_manager:
+            available_accesses = ()  # can see everything
+        elif self.request.is_member:
+            available_accesses = ('member', 'mtan', 'public')
+        else:
+            available_accesses = ('mtan', 'public')
         result = OccurrenceCollection(
             self.session,
             page=self.page or 0,
             available_accesses=available_accesses
         )
+        result.batch_size = self.batch_size
 
         filter_type = self.app.org.event_filter_type
         filter_config = self.app.org.event_filter_configuration
@@ -405,6 +418,7 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
         event = contains_eager(Occurrence.event)
         return result.set_query_options(
             event.joinedload(Event.image),
+            event.joinedload(Event.pdf),
             event.undefer(Event.content),
             undefer(Occurrence.content),
         )
@@ -425,7 +439,7 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
             'price': item.event.price,
             'start': item.start.isoformat(),
             'end': item.end.isoformat(),
-            'location': item.location,
+            'location': item.location or None,
             'source': source,
             'coordinates': get_geo_location(item),
         }
@@ -460,6 +474,7 @@ class NewsApiEndpoint(ApiEndpoint[News, int]):
     request: OrgRequest
     endpoint = 'news'
     pk_type = int
+    default_batch_size = 25
 
     @cached_property
     def filters(self) -> Mapping[str, Collection[str] | str | None]:
@@ -481,7 +496,7 @@ class NewsApiEndpoint(ApiEndpoint[News, int]):
             self.assert_valid_filter(key)
             if key == 'search':
                 result.term = self.scalarize_value(key, values)
-        result.batch_size = 25
+        result.batch_size = self.batch_size
         return result
 
     def item_data(self, item: News) -> dict[str, Any]:
@@ -521,6 +536,7 @@ class TopicApiEndpoint(ApiEndpoint[Topic, int]):
     app: OrgApp
     endpoint = 'topics'
     pk_type = int
+    default_batch_size = 25
 
     @cached_property
     def filters(self) -> Mapping[str, Collection[str] | str | None]:
@@ -542,7 +558,7 @@ class TopicApiEndpoint(ApiEndpoint[Topic, int]):
             self.assert_valid_filter(key)
             if key == 'search':
                 result.term = self.scalarize_value(key, values)
-        result.batch_size = 25
+        result.batch_size = self.batch_size
         return result
 
     def item_data(self, item: Topic) -> dict[str, Any]:
@@ -615,12 +631,7 @@ class DirectoryEntryApiEndpoint(ApiEndpoint[ExtendedDirectoryEntry, UUID]):
     app: OrgApp
     endpoint: str
     pk_type = UUID
-
-    @cached_property
-    def filters(self) -> Mapping[str, Collection[str] | str | None]:
-        if self.app.fts_search_enabled:
-            return {'search': 'Performs a full-text search for the given term'}
-        return {}
+    default_batch_size = 25
 
     def __init__(
         self,
@@ -628,9 +639,16 @@ class DirectoryEntryApiEndpoint(ApiEndpoint[ExtendedDirectoryEntry, UUID]):
         name: str,
         extra_parameters: dict[str, list[str]] | None = None,
         page: int | None = None,
+        batch_size: int | None = None,
     ):
-        super().__init__(request, extra_parameters, page)
+        super().__init__(request, extra_parameters, page, batch_size)
         self.endpoint = name
+
+    @cached_property
+    def filters(self) -> Mapping[str, Collection[str] | str | None]:
+        if self.app.fts_search_enabled:
+            return {'search': 'Performs a full-text search for the given term'}
+        return {}
 
     @property
     def title(self) -> str:
@@ -662,7 +680,7 @@ class DirectoryEntryApiEndpoint(ApiEndpoint[ExtendedDirectoryEntry, UUID]):
                     self.request,
                     term
                 )
-        result.batch_size = 25
+        result.batch_size = self.batch_size
 
         # eager-load the serialized entry data, batch only
         return result.set_query_options(
@@ -670,14 +688,15 @@ class DirectoryEntryApiEndpoint(ApiEndpoint[ExtendedDirectoryEntry, UUID]):
             selectinload(ExtendedDirectoryEntry.files),
         )
 
-    def for_page(self, page: int | None) -> DirectoryEntryApiEndpoint:
+    def for_page(self, page: int | None,
+                 batch_size: int | None) -> DirectoryEntryApiEndpoint:
         """ Return a new endpoint instance with the given page while keeping
         the current filters.
 
         """
 
         return self.__class__(self.request, self.endpoint,
-                              self.extra_parameters, page)
+                              self.extra_parameters, page, batch_size)
 
     def for_filter(self, **filters: Any) -> Self:
         """ Return a new endpoint instance with the given filters while

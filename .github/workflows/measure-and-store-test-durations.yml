@@ -72,7 +72,7 @@ jobs:
         python -m pip install --upgrade uv
         uv pip install pytest-split pytest-xdist
         # TEMPORARY: editable build so we don't need a path-fix in codecov
-        uv pip install -e .[test]
+        uv pip install -e . --group test
       env:
         # NOTE: Suppress uv warning
         UV_LINK_MODE: copy
@@ -106,7 +106,7 @@ jobs:
         LANG: C.UTF-8
         SKIP_DRIVER_MANAGER: '1'
 
-    - uses: EndBug/add-and-commit@290ea2c423ad77ca9c62ae0f5b224379612c0321 # v10.0.0
+    - uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
       with:
         add: .test_durations
         default_author: github_actions

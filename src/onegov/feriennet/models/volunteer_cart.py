@@ -1,22 +1,21 @@
 from itertools import groupby
-from onegov.activity import OccasionNeed
+from onegov.activity import Activity, BookingPeriod, Occasion, OccasionNeed
 from onegov.core.orm.sql import as_selectable_from_path
 from onegov.core.utils import module_path
 from onegov.feriennet import _
+from onegov.feriennet.policy import ActivityQueryPolicy
+from operator import attrgetter
 from sedate import overlaps
 from sqlalchemy import select
 
 
 from typing import Literal, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Collection, Iterable, Iterator, Sequence
     from datetime import datetime
-    from onegov.core.browser_session import BrowserSession
     from onegov.core.types import JSON_ro, RenderData
     from onegov.feriennet.layout import DefaultLayout
     from onegov.feriennet.request import FeriennetRequest
-    from sqlalchemy.engine import Result
-    from sqlalchemy.orm import Session
     from typing import NamedTuple
     from typing import Self
     from uuid import UUID
@@ -39,17 +38,44 @@ class VolunteerCart:
 
     """
 
-    def __init__(
-        self,
-        session: Session,
-        browser_session: BrowserSession
-    ) -> None:
-        self.session = session
-        self.browser_session = browser_session
+    def __init__(self, request: FeriennetRequest) -> None:
+        self.request = request
+        self.session = request.session
+        self.browser_session = request.browser_session
 
     @classmethod
     def from_request(cls, request: FeriennetRequest) -> Self:
-        return cls(request.session, request.browser_session)
+        return cls(request)
+
+    def eligible(self, need_ids: Collection[UUID]) -> set[UUID]:
+        """ Returns the given needs open for signups by the current user,
+        following the same rules as the public volunteer listing.
+
+        """
+        if not need_ids or not self.request.app.show_volunteers(self.request):
+            return set()
+
+        policy = ActivityQueryPolicy.for_identity(self.request.identity)
+        # wrapped in a derived table, so the policy's correlated occasion
+        # subquery doesn't correlate with the occasions joined below
+        activities = (
+            policy.granted_subset(self.session.query(Activity.id))
+            .subquery()
+            .select()
+        )
+
+        query = (
+            self.session.query(OccasionNeed.id)
+            .join(OccasionNeed.occasion)
+            .join(Occasion.period)
+            .filter(OccasionNeed.id.in_(need_ids))
+            .filter(OccasionNeed.accept_signups.is_(True))
+            .filter(Occasion.cancelled.is_(False))
+            .filter(Occasion.activity_id.in_(activities))
+            .filter(BookingPeriod.active.is_(True))
+            .filter(BookingPeriod.archived.is_(False))
+        )
+        return {need_id for need_id, in query}
 
     def add(self, need_id: UUID) -> None:
         items: list[UUID] = self.browser_session.get('volunteer_cart', [])
@@ -67,7 +93,9 @@ class VolunteerCart:
         return need_id in self.ids()
 
     def ids(self) -> Sequence[UUID]:
-        return self.browser_session.get('volunteer_cart', ())
+        ids = self.browser_session.get('volunteer_cart', ())
+        eligible = self.eligible(ids)
+        return [i for i in ids if i in eligible]
 
     def clear(self) -> None:
         if 'volunteer_cart' in self.browser_session:
@@ -76,17 +104,17 @@ class VolunteerCart:
     def card_items(
         self,
         need_id: UUID | None = None
-    ) -> Result[CardItemRow]:
+    ) -> Iterable[CardItemRow]:
         stmt = as_selectable_from_path(
             module_path('onegov.feriennet', 'queries/card_items.sql'))
 
         if need_id is None:
-            need_ids = self.browser_session.get('volunteer_cart', ())
+            need_ids = self.ids()
         else:
             need_ids = (need_id, )
 
         query = select(*stmt.c).where(stmt.c.need_id.in_(need_ids))
-        return self.session.execute(query)
+        return self.session.execute(query)  # type: ignore[return-value]
 
     def overlaps(self, need_id: UUID) -> bool:
         need = self.session.query(OccasionNeed).filter_by(id=need_id).first()
@@ -107,7 +135,7 @@ class VolunteerCart:
         localize: bool = True
     ) -> Iterator[RenderData]:
 
-        grouped = groupby(self.card_items().tuples(), key=lambda i: i.need_id)
+        grouped = groupby(self.card_items(), key=attrgetter('need_id'))
 
         def date(record: CardItemRow) -> str:
             start = record.start
@@ -153,6 +181,14 @@ class VolunteerCartAction:
     ) -> JSON_ro:
 
         if self.action == 'add':
+            if not cart.eligible((self.target,)):
+                return {
+                    'success': False,
+                    'message': request.translate(
+                        _('Could not add item. It is not available.')
+                    ),
+                }
+
             if cart.has(self.target):
                 return {
                     'success': False,

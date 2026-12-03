@@ -12,6 +12,7 @@ from onegov.pas.models import Attendence
 from onegov.pas.models import SettlementRun, RateSet
 from onegov.user import Auth, User
 from sqlalchemy import exists
+from uuid import UUID
 
 
 from typing import TYPE_CHECKING
@@ -19,8 +20,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from onegov.pas.request import PasRequest
     from onegov.town6.request import TownRequest
+    from sqlalchemy.orm import Query
     from sqlalchemy.orm import Session
-    from uuid import UUID
 
 
 def get_global_tools(request: PasRequest) -> Iterator[Link | LinkGroup]:
@@ -217,8 +218,8 @@ def has_user_set_abschluss_for_commission(
         attendance_date: Date to check which settlement run it belongs to
 
     Returns:
-        True if parliamentarian has an attendance with abschluss=True for the
-        commission in the settlement run containing the given date.
+        True if the person or a bulk booking has closed the commission in
+        the settlement run containing the given date.
     """
     settlement_run = (
         session.query(SettlementRun)
@@ -234,7 +235,10 @@ def has_user_set_abschluss_for_commission(
 
     has_abschluss = session.query(
         exists().where(
-            (Attendence.parliamentarian_id == parliamentarian_id)
+            (
+                (Attendence.parliamentarian_id == parliamentarian_id)
+                | Attendence.bulk_edit_id.isnot(None)
+            )
             & (Attendence.commission_id == commission_id)
             & (Attendence.date >= settlement_run.start)
             & (Attendence.date <= settlement_run.end)
@@ -256,17 +260,34 @@ def get_current_rate_set(session: Session, run: SettlementRun) -> RateSet:
     return rat_set
 
 
+ABSCHLUSS_OPT_OUT_KEY = 'pas_abschluss_notification_opt_out'
+
+
+def notifiable_admins(session: Session) -> Query[User]:
+    return (
+        session.query(User)
+        .filter_by(role='admin', active=True)
+        .filter(User.username.contains('@'))
+        .order_by(User.username)
+    )
+
+
+def abschluss_notification_receivers(request: TownRequest) -> list[str]:
+    """ All admins except those opted out in the PAS settings. """
+    query = notifiable_admins(request.session)
+    opt_out_ids = request.app.org.meta.get(ABSCHLUSS_OPT_OUT_KEY)
+    if opt_out_ids:
+        query = query.filter(User.id.notin_(
+            [UUID(user_id) for user_id in opt_out_ids]
+        ))
+    return [user.username for user in query]
+
+
 def notify_admins_finalized(
     request: TownRequest, attendence: Attendence
 ) -> None:
-    """Send email notification to all admins if for one specific commission,"""
-    admin_emails = [
-        user.username
-        for user in request.session.query(User).filter_by(
-            role='admin', active=True
-        )
-        if user.username and '@' in user.username
-    ]
+    """ Notify the admins who have not opted out of Abschluss emails. """
+    admin_emails = abschluss_notification_receivers(request)
 
     if not admin_emails:
         return
