@@ -5,6 +5,7 @@ from webob.exc import HTTPForbidden
 from onegov.api.models import ApiKey
 from onegov.core.directives import fetch_form_class
 from onegov.core.elements import Link, Confirm, Intercooler
+from onegov.core.security import Private
 from onegov.core.security import Secret
 from onegov.core.templates import render_macro
 from onegov.event.models.event import EventFilterValue
@@ -372,6 +373,18 @@ def handle_ticket_data_deletion_settings(
         self, request, form, _('Data Retention Policy'),
         SettingsLayout(self, request),
     )
+
+
+@OrgApp.view(
+    model=Organisation, name='dismiss-data-retention-note',
+    permission=Private, request_method='POST'
+)
+def dismiss_data_retention_note(
+    self: Organisation,
+    request: OrgRequest,
+) -> None:
+    request.assert_valid_csrf_token()
+    request.browser_session['dismissed_data_retention_note'] = True
 
 
 @OrgApp.setting_form(

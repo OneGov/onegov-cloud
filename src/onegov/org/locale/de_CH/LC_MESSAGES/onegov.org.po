@@ -3146,8 +3146,10 @@ msgid "Duration from opening a ticket to its automatic archival"
 msgstr ""
 "Dauer vom Öffnen eines Tickets bis zu seiner automatischen Archivierung"
 
-msgid "Duration from archived state until deleted automatically"
-msgstr "Dauer vom archivierten Zustand bis zum automatischen Löschen"
+msgid ""
+"Duration from the archived state of a ticket until deleted automatically"
+msgstr ""
+"Dauer vom archivierten Zustand eines Tickets bis zum automatischen Löschen"
 
 msgid "Duration from audit trail entry creation until deleted automatically"
 msgstr ""
@@ -8697,6 +8699,15 @@ msgstr "Ein Konto wurde für Sie erstellt"
 
 msgid "The user was created successfully"
 msgstr "Der Benutzer wurde erfolgreich erstellt"
+
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "Die Datensparsamkeit ist noch nicht eingerichtet. Um personenbezogene Daten möglichst gering zu halten, überprüfen Sie bitte Ihre"
+
+msgid "Data retention settings"
+msgstr "Einstellungen zur Datensparsamkeit"
+
+msgid "The audit trail records changes to content and users, including who made them and when."
+msgstr "Der Audit Trail erfasst Änderungen an Inhalten und Benutzern, inklusive wer sie wann vorgenommen hat."
 
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Bitte geben Sie ihre E-Mail Adresse ein um fortzufahren"

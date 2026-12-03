@@ -204,7 +204,7 @@ def town_handle_footer_settings(
     permission=Secret, form=DataRetentionPolicyForm,
     setting=_('Data Retention Policy'), icon='far fa-trash', order=60,
 )
-def town_handle_ticket_data_deletion_settings(
+def town_handle_ticket_data_retention_settings(
     self: Organisation,
     request: TownRequest,
     form: DataRetentionPolicyForm

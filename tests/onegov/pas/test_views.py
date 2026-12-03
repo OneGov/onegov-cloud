@@ -1777,3 +1777,25 @@ def test_commission_bulk_edit_keeps_added_members_in_group(
     assert remaining.parliamentarian_id.hex == alice_id
     assert remaining.bulk_edit_id == group_id
     assert remaining.type == attendence_type
+
+
+def test_no_data_retention_note(client: Client[TestPasApp]) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')

@@ -3151,8 +3151,11 @@ msgstr "Informazioni generali sotto l'elenco delle prenotazioni"
 msgid "Duration from opening a ticket to its automatic archival"
 msgstr "Durata dall'apertura di un ticket alla sua archiviazione automatica"
 
-msgid "Duration from archived state until deleted automatically"
-msgstr "Durata dello stato di archiviazione fino alla cancellazione automatica"
+msgid ""
+"Duration from the archived state of a ticket until deleted automatically"
+msgstr ""
+"Durata dello stato di archiviazione di un ticket fino alla cancellazione "
+"automatica"
 
 msgid "Duration from audit trail entry creation until deleted automatically"
 msgstr ""
@@ -8661,6 +8664,15 @@ msgstr "È stato creato un account per te"
 
 msgid "The user was created successfully"
 msgstr "Utente creato correttamente"
+
+msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
+msgstr "La minimizzazione dei dati non è ancora configurata. Per ridurre al minimo i dati personali, controllate le vostre"
+
+msgid "Data retention settings"
+msgstr "Impostazioni di conservazione dei dati"
+
+msgid "The audit trail records changes to content and users, including who made them and when."
+msgstr "Il registro di controllo registra le modifiche ai contenuti e agli utenti, incluso chi le ha effettuate e quando."
 
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Inserisci il tuo indirizzo e-mail per continuare"

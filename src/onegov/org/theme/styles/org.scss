@@ -775,6 +775,12 @@ $warning-icon: '\f071';
     padding: .75rem 2rem .75rem .875rem;
     vertical-align: middle;
 
+    &.callout-admin-notice {
+        margin: 0 0 .5rem;
+        padding: .5rem 2rem .5rem 1rem;
+        width: 100%;
+    }
+
     .close {
         color: $white;
         opacity: 1;
