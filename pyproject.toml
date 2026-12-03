@@ -35,7 +35,7 @@ dependencies = [
     "filedepot",
     "firebase-admin",
     "genshi",
-    "gunicorn",
+    "gunicorn[fast]",
     "humanize",
     "icalendar",
     "importscan",
