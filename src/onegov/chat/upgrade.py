@@ -87,3 +87,9 @@ def adopt_message_file_association_as_files(
             END IF;
         END $$;
     """))
+
+
+@upgrade_task('Drop chats table')
+def drop_chats_table(context: UpgradeContext) -> None:
+    if context.has_table('chats'):
+        context.operations.drop_table('chats')

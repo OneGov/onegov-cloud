@@ -1,12 +1,19 @@
 import pytest
+import queue
 
 from datetime import date
 from uuid import UUID
 
+from onegov.core.utils import Bunch
 from onegov.pas.importer.json_import import (
     MembershipImporter,
     PeopleImporter,
     OrganizationImporter,
+)
+from onegov.pas.importer.orchestrator import (
+    KubImporter,
+    UpdateResult,
+    _fetch_custom_data_worker,
 )
 from onegov.pas.models import (
     PASCommission,
@@ -695,3 +702,104 @@ def sample_memberships() -> list[dict[str, Any]]:
             'end': None,
         },
     ]
+
+
+def test_kub_importer_maps_phone_numbers() -> None:
+    parliamentarian = PASParliamentarian(
+        first_name='Anna',
+        last_name='Muster',
+        phone_business='041 000 00 00',
+    )
+    phone_numbers: list[dict[str, Any]] = [
+        {
+            'phoneNumber': '041 728 26 78',
+            'phoneCategoryText': 'Geschäftliche Nummer (Zentrale)',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '031 504 78 18',
+            'phoneCategoryText': 'Geschäftliche Nummer (Durchwahl)',
+            'isDefault': True,
+        },
+        {
+            'phoneNumber': '041 728 33 11',
+            'phoneCategoryText': 'Private Telefonnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '079 123 45 67',
+            'phoneCategoryText': 'Private Mobilnummer',
+            'isDefault': False,
+        },
+        {
+            'phoneNumber': '+41 61 400 20 33',
+            'phoneCategoryText': None,
+            'isDefault': False,
+        },
+    ]
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        updated = importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        )
+
+    assert sorted(updated) == [
+        'phone_business', 'phone_mobile', 'phone_private'
+    ]
+    assert parliamentarian.phone_business == '031 504 78 18'
+    assert parliamentarian.phone_private == '041 728 33 11'
+    assert parliamentarian.phone_mobile == '079 123 45 67'
+
+    with KubImporter('token', 'https://kub.example.org/api/v2') as importer:
+        assert importer._update_phone_fields(
+            parliamentarian, phone_numbers
+        ) == []
+
+
+def test_kub_custom_data_worker_reads_top_level_custom_fields() -> None:
+    # Shape of api/v2/people/<uuid> since 2026-07-14: no 'customValues',
+    # custom fields are top-level and partially camelCase
+    person_data = {
+        'id': 'e89b875a-195f-4b03-928b-3f723b4d8360',
+        'personalnummer': '5393',
+        'vertragsnummer': '3',
+        'wahlkreis': 'Cham',
+        'beruf': 'Business Analyst',
+        'adressAnrede': 'Frau Kantonsrätin',
+        'briefAnrede': 'Sehr geehrte Frau Muster',
+        'buergerort': 'Cham',
+        'addresses': [],
+        'phoneNumbers': [],
+        'sex': 2,
+    }
+    response = Bunch(
+        raise_for_status=lambda: None,
+        json=lambda: person_data,
+    )
+    session = Bunch(get=lambda url, timeout: response)
+    parliamentarian = Bunch(
+        id='p1',
+        title='Muster Anna',
+        external_kub_id=person_data['id'],
+    )
+    parliamentarian_queue: queue.Queue[Any] = queue.Queue()
+    parliamentarian_queue.put(parliamentarian)
+    result_queue: queue.Queue[UpdateResult] = queue.Queue()
+
+    _fetch_custom_data_worker(
+        parliamentarian_queue,
+        result_queue,
+        cast('Any', session),
+        'https://kub.example.org/api/v2',
+    )
+
+    result = result_queue.get_nowait()
+    assert result.error is None
+    assert result.custom_values == {
+        'personalnummer': '5393',
+        'vertragsnummer': '3',
+        'wahlkreis': 'Cham',
+        'beruf': 'Business Analyst',
+        'adressAnrede': 'Frau Kantonsrätin',
+        'briefAnrede': 'Sehr geehrte Frau Muster',
+    }

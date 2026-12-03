@@ -1335,6 +1335,7 @@ class PlaceAutocompleteField(StringField):
 
 class FormcodeField(TextAreaField):
 
+    render_kw: dict[str, Any]
     data: ParsedForm | None  # type: ignore[assignment]
     default: ParsedForm | Callable[[], ParsedForm] | None  # type: ignore[assignment]
 

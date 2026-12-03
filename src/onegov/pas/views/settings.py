@@ -1,4 +1,5 @@
 from onegov.core.security.permissions import Personal
+from onegov.core.security.permissions import Secret
 
 from onegov.org.models import Organisation
 from onegov.pas import _
@@ -15,13 +16,16 @@ from onegov.pas.collections.import_log import ImportLogCollection
 from onegov.pas.collections.parliamentary_group import (
     PASParliamentaryGroupCollection
 )
+from onegov.pas.forms.settings import AbschlussNotificationSettingsForm
 from onegov.pas.layouts import DefaultLayout
+from onegov.pas.layouts.settings import AbschlussNotificationSettingsLayout
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.core.types import RenderData
     from onegov.pas.request import PasRequest
+    from webob import Response
 
 
 @PasApp.html(
@@ -96,6 +100,12 @@ def view_pas_settings(
                 'link': request.class_link(ImportLogCollection),
                 'icon': 'fa-history'
             },
+            {
+                'name': 'abschluss-notifications',
+                'title': _('Abschluss notifications'),
+                'link': request.link(self, 'abschluss-notifications'),
+                'icon': 'fa-envelope'
+            },
         ]
 
     if request.is_parliamentarian:
@@ -119,4 +129,34 @@ def view_pas_settings(
         'layout': layout,
         'title': _('PAS settings'),
         'shortcuts': shortcuts
+    }
+
+
+@PasApp.form(
+    model=Organisation,
+    name='abschluss-notifications',
+    template='form.pt',
+    permission=Secret,
+    form=AbschlussNotificationSettingsForm
+)
+def handle_abschluss_notification_settings(
+    self: Organisation,
+    request: PasRequest,
+    form: AbschlussNotificationSettingsForm
+) -> RenderData | Response:
+
+    layout = AbschlussNotificationSettingsLayout(self, request)
+
+    if form.submitted(request):
+        form.populate_obj(self)
+        request.success(_('Your changes were saved'))
+        return request.redirect(layout.pas_settings_url)
+
+    if not request.POST:
+        form.process(obj=self)
+
+    return {
+        'layout': layout,
+        'title': layout.title,
+        'form': form,
     }

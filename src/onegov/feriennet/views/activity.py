@@ -735,6 +735,7 @@ def view_activities_for_volunteers(
 
             query = query.filter(BookingPeriod.active == True)
             query = query.filter(BookingPeriod.archived == False)
+            query = query.filter(Occasion.cancelled == False)
 
             query = query.order_by(
                 BookingPeriod.active.desc(),

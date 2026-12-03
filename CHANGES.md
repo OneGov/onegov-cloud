@@ -1,8 +1,196 @@
 # Changes
 
+## 2026.65
+
+`2026-12-02` | [8418106f5c...aa5737ffb7](https://github.com/OneGov/onegov-cloud/compare/8418106f5c^...aa5737ffb7)
+
+### Core
+
+##### Updates to Sentry SDK v3
+
+`Feature` | [OGC-3689](https://linear.app/onegovcloud/issue/OGC-3689) | [a0ef08132e](https://github.com/onegov/onegov-cloud/commit/a0ef08132ebc9d78435ef8a869d7a08b993f5df6)
+
+### Directory
+
+##### Adds link back from entry to directory
+
+`Feature` | [OGC-3679](https://linear.app/onegovcloud/issue/OGC-3679) | [7a03134222](https://github.com/onegov/onegov-cloud/commit/7a031342221733ff1e12b77f9f28a63c4240688b)
+
+##### Adds contact information option for entire directory
+
+Makes use of `ContactExtension` used for pages/news and resources
+
+`Feature` | [OGC-3680](https://linear.app/onegovcloud/issue/OGC-3680) | [405d758fe2](https://github.com/onegov/onegov-cloud/commit/405d758fe2e0e2d86d39b919eb965cac86142623)
+
+##### Photo album in directories
+
+`Feature` | [OGC-3624](https://linear.app/onegovcloud/issue/OGC-3624) | [bb90d5ea3c](https://github.com/onegov/onegov-cloud/commit/bb90d5ea3c7fa82f17b558ae6dbe63b8b05d1ce5)
+
+##### Fix rendering in accordion mode
+
+`Bugfix` | [OGC-3625](https://linear.app/onegovcloud/issue/OGC-3625) | [8fb3253e30](https://github.com/onegov/onegov-cloud/commit/8fb3253e3045432a4824a757e141de3a9edbf0b7)
+
+### Event
+
+##### Adds --include-imported-source argument to fetch
+
+Makes it possible to import a subset of already imported events.
+
+`Feature` | [OGC-3616](https://linear.app/onegovcloud/issue/OGC-3616) | [9c4023a4ac](https://github.com/onegov/onegov-cloud/commit/9c4023a4ac53d7fbb2ba7f95be26a135a21f3035)
+
+##### Removes namspace from source for fetched events
+
+`Bugfix` | [OGC-3635](https://linear.app/onegovcloud/issue/OGC-3635) | [d86c7acbf1](https://github.com/onegov/onegov-cloud/commit/d86c7acbf1ca79f4a00ea8a1313c862ff5d65d3f)
+
+### Feriennet
+
+##### Revokes sessions when deleting a user.
+
+Deleted organisers could keep using their existing sessions. The
+`onegov-user delete` command had the same gap.
+
+`Bugfix` | [PRO-1623](https://linear.app/projuventute/issue/PRO-1623) | [5da242b311](https://github.com/onegov/onegov-cloud/commit/5da242b3118c0378b9a74887a79e7b83b5b13944)
+
+##### Removes private organiser details from activity search.
+
+Emergency contact, bank account and beneficiary of the organiser were
+part of the public activity index, so anonymous searches could probe
+them.
+
+`Bugfix` | [PRO-1623](https://linear.app/projuventute/issue/PRO-1623) | [409770c98a](https://github.com/onegov/onegov-cloud/commit/409770c98a1ea68d0cb5e1a34d710f50e946daf0)
+
+##### Restricts group invites to the invite's occasion.
+
+Bookings of other occasions could join a group, through the invite or a
+foreign group code on booking, which affected another family's matching
+score and broke the invite page.
+
+`Bugfix` | [PRO-1623](https://linear.app/projuventute/issue/PRO-1623) | [c29bc6f701](https://github.com/onegov/onegov-cloud/commit/c29bc6f701c829d631a3e305aed31aa8a389ff8b)
+
+##### Validates volunteer cart entries.
+
+Needs could be added to the volunteer cart and submitted by their id,
+even if the feature was disabled, the activity hidden, the period
+archived or signups closed. Cart entries now follow the same rules as
+the public volunteer listing.
+
+`Bugfix` | [PRO-1623](https://linear.app/projuventute/issue/PRO-1623) | [69953d1fbb](https://github.com/onegov/onegov-cloud/commit/69953d1fbb6494ff768e04cb9c7aec1ff00bb413)
+
+##### Hides private content from organisers in the API.
+
+The API collections treated editors as unrestricted by role name, but
+in Feriennet editors are organisers without access to private content.
+Collections now follow the app's manager/member policy and skip items
+that aren't visible, like the single item view already did.
+
+
+
+* marks flaky test
+
+`Bugfix` | [PRO-1634](https://linear.app/projuventute/issue/PRO-1634) | [8cfe014a3f](https://github.com/onegov/onegov-cloud/commit/8cfe014a3f9bd4b337b1712386782f4ec0ffa913)
+
+##### Restricts organisers on inherited ticket and payment rules.
+
+The model-specific permission rules inherited from org took precedence
+over the editor restriction, giving organisers access to all tickets.
+The inherited org payment views were reachable as well. However, these 
+are not feriennet's payments: feriennet bills through its own invoices
+(`BookingPeriodInvoice`), so the org /payments page is unused. It is not
+URL. Ticket details are now admin-only.
+
+`Bugfix` | [PRO-1633](https://linear.app/projuventute/issue/PRO-1633) | [4cd59aeb75](https://github.com/onegov/onegov-cloud/commit/4cd59aeb75d596ff2f61a13b3e0be396e6785dec)
+
+### Form
+
+##### Fix skipped translation of error messages for UploadMultipleWidget
+
+`Bugfix` | [NONE](#NONE) | [6cf317babb](https://github.com/onegov/onegov-cloud/commit/6cf317babb1e8005f43fcbd3b764e4e0c274b061)
+
+##### Fixes regression in form display of non-str valued choices
+
+`Bugfix` | [0376d08c3a](https://github.com/onegov/onegov-cloud/commit/0376d08c3a83cc4a2ba019a0bd537a1f00aa9060)
+
+### Org
+
+##### Cli import for ogi-scraper data (people, directories, news)
+
+`Feature` | [OGC-3441](https://linear.app/onegovcloud/issue/OGC-3441) | [fa81f7df3c](https://github.com/onegov/onegov-cloud/commit/fa81f7df3cb58be6a40d2dbdaab5a56db96c42da)
+
+##### Switches dormakaba integration from exivo API to resivo API
+
+There is no automated migration of old visits/components/credentials
+the integration will need to be reconfigured and components re-linked
+afterwards visits/authorizations can be recreated for all future
+reservations using a CLI command.
+
+`Feature` | [OGC-2904](https://linear.app/onegovcloud/issue/OGC-2904) | [9be469e655](https://github.com/onegov/onegov-cloud/commit/9be469e65509b7eee1dee7d0638cbe4e9b35ba7d)
+
+##### Fixes some edge-cases when creating/editing availability periods
+
+`Bugfix` | [ONEGOV-CLOUD-61H](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-61H) | [aa5737ffb7](https://github.com/onegov/onegov-cloud/commit/aa5737ffb7b7eac9b07853e3cbfac3aba7c73778)
+
+### Pas
+
+##### Shows a warning if personnel number doesn't exist.
+
+`Feature` | [bd0219c9e4](https://github.com/onegov/onegov-cloud/commit/bd0219c9e42d854ddbf6546bbb0c6c199f9b0aec)
+
+##### Adds opt-out setting for Abschluss notifications.
+
+Admins can be deselected under PAS Einstellungen to stop receiving the
+Abschluss e-mail. Everyone else, including newly added admins, keeps
+receiving it.
+
+`Feature` | [OGC-3477](https://linear.app/onegovcloud/issue/OGC-3477) | [c960c8e6e8](https://github.com/onegov/onegov-cloud/commit/c960c8e6e839ea61a8402dc3c346b5fb69ef3f53)
+
+##### Import parliamentarian phone numbers from KUB.
+
+The KUB import never read phone numbers, so the private, mobile and
+business phone fields stayed empty for all parliamentarians.
+
+The numbers are now taken from `phoneNumbers` in the `people/<uuid>`
+response, which the custom data pass already fetches. They are mapped
+by category text; the default number wins within the same field.
+The `primaryPhoneNumber` on memberships is ignored on purpose, as it
+belongs to the membership context, not the person.
+
+`Bugfix` | [OGC-3699](https://linear.app/onegovcloud/issue/OGC-3699) | [6fd01e8cbe](https://github.com/onegov/onegov-cloud/commit/6fd01e8cbe03a84304676ed6d30cfcebc1d8fed4)
+
+##### Updates logic for sync due to change in kub.
+
+`Bugfix` | [OGC-3701](https://linear.app/onegovcloud/issue/OGC-3701) | [0f7c606426](https://github.com/onegov/onegov-cloud/commit/0f7c606426af9c1b7eea0cb289d86903edbb0a7f)
+
+### Reservation
+
+##### Adds additional setting for allocations
+
+Reservations on allocations that are not partly available will always
+span the entire allocation, which conceptually is what they should do,
+but in some cases you still want to allow customers to arrive later and
+depart earlier than the entire time slot.
+
+There is now an additional sub-setting for allowing reservations times
+on non partly-available allocations to be adjusted by customers, so they
+can signal when they actually will be there, without letting other
+customers reserve the rest of the time slot.
+
+`Feature` | [OGC-3562](https://linear.app/onegovcloud/issue/OGC-3562) | [4a3f581330](https://github.com/onegov/onegov-cloud/commit/4a3f5813309165a29b9ecc7f71e0547cac3c14d3)
+
+### Ticket
+
+##### Show resource title on ticket
+
+`Feature` | [OGC-3564](https://linear.app/onegovcloud/issue/OGC-3564) | [60feee6801](https://github.com/onegov/onegov-cloud/commit/60feee680139b36430de3171cba54876fab6d1ab)
+
+### Town6
+
+##### Remove Chat
+
+`Bugfix` | [OGC-3620](https://linear.app/onegovcloud/issue/OGC-3620) | [9299c1e6db](https://github.com/onegov/onegov-cloud/commit/9299c1e6db823e106036ffcb4bf236b3780029a2)
+
 ## 2026.64
 
-`2026-11-26` | [19a771a43e...b968c359cd](https://github.com/OneGov/onegov-cloud/compare/19a771a43e^...b968c359cd)
+`2026-11-26` | [19a771a43e...991f29bf97](https://github.com/OneGov/onegov-cloud/compare/19a771a43e^...991f29bf97)
 
 ### Core
 
@@ -5451,38 +5639,4 @@ Display private address if available, otherwise show place of residence
 ##### Make parliamentarian labels gender neutral
 
 `Feature` | [OGC-2486](https://linear.app/onegovcloud/issue/OGC-2486) | [5d8720535d](https://github.com/onegov/onegov-cloud/commit/5d8720535d0c28a68aa2e83502a2116301ace794)
-
-## 2025.36
-
-`2025-07-25` | [93fd541297...444995fa15](https://github.com/OneGov/onegov-cloud/compare/93fd541297^...444995fa15)
-
-### Directories
-
-##### Give access to publication dates to editor role
-
-`Feature` | [OGC-2474](https://linear.app/onegovcloud/issue/OGC-2474) | [1cceecd334](https://github.com/onegov/onegov-cloud/commit/1cceecd33464402cda501b787fb31cfa784e4e41)
-
-### Events
-
-##### Allow header and footer information for event list
-
-`Feature` | [OGC-2415](https://linear.app/onegovcloud/issue/OGC-2415) | [029b2c80a8](https://github.com/onegov/onegov-cloud/commit/029b2c80a878fd77a3d558c4d571388f0aa396bd)
-
-### Org
-
-##### Avoids invalid ticket `state` parameter propagating to the view
-
-`Bugfix` | [93fd541297](https://github.com/onegov/onegov-cloud/commit/93fd5412978bf00b8963c28d56fc7a738322f04a)
-
-### Pay
-
-##### Properly filters our expected Worldline Saferpay payment errors
-
-`Bugfix` | [8ef5f37124](https://github.com/onegov/onegov-cloud/commit/8ef5f37124fd4e56b3f3ab730d181aa05e6cf1db)
-
-### Wil
-
-##### Event import - prevent setting coordiantes to invalid values
-
-`Bugfix` | [OGC-2380](https://linear.app/onegovcloud/issue/OGC-2380) | [867117fc85](https://github.com/onegov/onegov-cloud/commit/867117fc8565efa154eb5e82849ba6aba8d26aa8)
 

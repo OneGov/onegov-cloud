@@ -100,6 +100,7 @@ class ReservationForm(Form):
             })
         }
         if auto_fill_data:
+            assert isinstance(self.ticket_tag.render_kw, dict)
             self.ticket_tag.render_kw[
                 'data_auto_fill'] = json.dumps(auto_fill_data)
 

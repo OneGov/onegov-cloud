@@ -232,3 +232,70 @@ def test_export_xlsx(client: Client[TestPasApp]) -> None:
         (Decimal(str(row[8])) for row in control_rows),
         Decimal('0'),
     )
+
+
+def test_settlement_run_warns_about_missing_payroll_numbers(
+    client: Client[TestPasApp],
+) -> None:
+
+    client.login_admin()
+    session = client.app.session()
+
+    transaction.begin()
+    complete = PASParliamentarian(
+        first_name='Peter',
+        last_name='Komplett',
+        gender='male',
+        personnel_number='PN123',
+        contract_number='C123',
+    )
+    incomplete = PASParliamentarian(
+        first_name='Petra',
+        last_name='Unvollständig',
+        gender='female',
+        personnel_number='PN456',
+    )
+    unpaid = PASParliamentarian(
+        first_name='Paul',
+        last_name='Ohnesitzung',
+        gender='male',
+    )
+    session.add_all([complete, incomplete, unpaid])
+    session.add_all(
+        [
+            PASParliamentarianRole(
+                parliamentarian=p, role='member', start=date(2024, 1, 1)
+            )
+            for p in (complete, incomplete, unpaid)
+        ]
+    )
+    session.add_all(
+        [
+            Attendence(
+                parliamentarian=p,
+                date=date(2024, 1, 10),
+                duration=205,
+                type='plenary',
+            )
+            for p in (complete, incomplete)
+        ]
+    )
+    session.add(
+        SettlementRun(
+            name='Q1 2024',
+            start=date(2024, 1, 1),
+            end=date(2024, 3, 31),
+            active=True,
+        )
+    )
+    transaction.commit()
+
+    settl_id = (
+        session.query(SettlementRun).with_entities(SettlementRun.id).scalar()
+    )
+    page = client.get(f'/settlement-run/{settl_id}')
+
+    warning = page.pyquery('#panel-excel-exports .missing-payroll-numbers')
+    assert 'Personalnummer oder Vertragsnummer' in warning.text()
+    assert [a.text for a in warning.find('a')] == ['Unvollständig Petra']
+    assert not page.pyquery('#panel-pdf-exports .missing-payroll-numbers')

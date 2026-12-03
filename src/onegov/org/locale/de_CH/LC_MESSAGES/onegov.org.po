@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-10-29 16:05+0100\n"
+"POT-Creation-Date: 2026-12-01 13:26+0100\n"
 "PO-Revision-Date: 2026-08-14 12:33+0200\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: German\n"
@@ -524,6 +524,21 @@ msgstr "Jeweils bis"
 msgid "May be partially reserved"
 msgstr "Kann abschnittweise reserviert werden"
 
+msgid "Reservation start/end may differ from allocation start/end"
+msgstr ""
+"Start/Ende der Reservationen  dürfen Abweichen vom Start/Ende der "
+"Verfügbarkeit"
+
+msgid ""
+"Reservations will still block the entire allocation, but the time range the "
+"customer selected will be displayed in the various management and calendar "
+"views."
+msgstr ""
+"Reservationen blockieren weiterhin die gesamte Verfügbarkeit, aber der vom "
+"Kunde explizit ausgewählte Zeitbereich wird in den diversen revelvanten "
+"Ansichten angezeigt, wie z.B. die Belegungsansicht, oder im Kalender-"
+"Abonnement."
+
 msgid "Reservations per time slot"
 msgstr "Maximale Anzahl Reservationen per Zeiteinheit"
 
@@ -660,9 +675,14 @@ msgid "Contact Information Sidebar"
 msgstr "Kontaktinformation Seitenleiste"
 
 msgid ""
-"The contact information is displayed in the sidebar without field names."
+"The contact information is displayed in the sidebar of each individual entry "
+"page, without field names. To show a contact for the whole directory in the "
+"overview, use the contact field in the \"Contact\" section instead."
 msgstr ""
-"Die Kontaktinformation wird in der Seitenleiste ohne Feldnamen angezeigt."
+"Die Kontaktinformation wird in der Seitenleiste jedes einzelnen Eintrags "
+"ohne Feldnamen angezeigt. Um einen Kontakt für das ganze Verzeichnis in der "
+"Verzeichnisübersicht anzuzeigen, verwenden Sie stattdessen das Kontaktfeld "
+"im Abschnitt «Kontakt»."
 
 msgid "Filters"
 msgstr "Filter"
@@ -675,12 +695,6 @@ msgstr "Bilder für Darstellung als Thumbnail auf dem Eintrag"
 
 msgid "Overview layout with tiles"
 msgstr "Übersicht mit Kacheln"
-
-msgid "Directory Search"
-msgstr "Verzeichnissuche"
-
-msgid "Show search field restricted to directory entries"
-msgstr "Suchfeld für Verzeichniseinträge anzeigen"
 
 msgid "Address Block Title"
 msgstr "Addressblock Titel"
@@ -729,6 +743,12 @@ msgstr "Aufsteigend"
 
 msgid "Descending"
 msgstr "Absteigend"
+
+msgid "Show search field restricted to directory entries"
+msgstr "Suchfeld für Verzeichniseinträge anzeigen"
+
+msgid "Directory Search"
+msgstr "Verzeichnissuche"
 
 msgid "Pattern"
 msgstr "Muster"
@@ -1596,11 +1616,11 @@ msgstr ""
 msgid "The domain of the URL is not allowed for iFrames."
 msgstr "Die Domäne der URL ist für iFrames nicht zulässig."
 
-msgid "Destination"
-msgstr "Ziel"
-
 msgid "- Root -"
 msgstr "- Oberste Ebene -"
+
+msgid "Destination"
+msgstr "Ziel"
 
 msgid "Invalid destination selected"
 msgstr "Ungültiger Zielort gewählt"
@@ -1807,12 +1827,11 @@ msgstr "Chronologie"
 msgid "Parliamentary Group(s)"
 msgstr "Fraktion(en)"
 
-msgid "Participations"
-msgstr "Verfasser / Beteiligte"
-
-#. type:ignore[union-attr]
 msgid "No active parliamentary groups"
 msgstr "Keine aktiven Fraktionen"
+
+msgid "Participations"
+msgstr "Verfasser / Beteiligte"
 
 msgid "Tag"
 msgstr "Schlagwort"
@@ -3599,6 +3618,8 @@ msgstr "Dies kann nicht rückgängig gemacht werden."
 msgid "Delete form"
 msgstr "Formular löschen"
 
+#.
+#. type:ignore
 msgid "Export"
 msgstr "Export"
 
@@ -3738,10 +3759,6 @@ msgid "Recipients"
 msgstr "Empfänger"
 
 #.
-#. FIXME: Why are we using ResouceLayout and not ResourcesLayout? this is a
-#. weird hack, if you want to be able to use the ResourceLayout with
-#. ResourceCollection, then make it work in the Layout, not by patching the
-#. collection...
 #. type:ignore
 msgid "Export All"
 msgstr "Alle Exportieren"
@@ -4234,6 +4251,24 @@ msgstr "Wahl"
 
 msgid "Parliamentary Statement"
 msgstr "Parlamentarische Erklärung"
+
+msgid "Decision"
+msgstr "Beschluss"
+
+msgid "Urgent Motion"
+msgstr "Dringliche Motion"
+
+msgid "Urgent Postulate"
+msgstr "Dringliches Postulat"
+
+msgid "Petition"
+msgstr "Petition"
+
+msgid "Protocol"
+msgstr "Protokoll"
+
+msgid "Draft"
+msgstr "Vorlage"
 
 msgid "Miscellaneous"
 msgstr "Verschiedenes"
@@ -4797,6 +4832,9 @@ msgstr "Noch keine Verzeichnisse definiert."
 msgid "No entries found."
 msgstr "Keine Einträge gefunden."
 
+msgid "Search"
+msgstr "Suche"
+
 msgid "Propose entry"
 msgstr "Eintrag vorschlagen"
 
@@ -5101,14 +5139,8 @@ msgstr "Benutzerhandbuch"
 msgid "Back to the homepage"
 msgstr "Zurück zur Startseite"
 
-msgid "Search"
-msgstr "Suche"
-
 msgid "The form contains errors. Please check the marked fields."
 msgstr "Das Formular enthält Fehler. Bitte die markierten Felder überprüfen."
-
-msgid "Sidebar"
-msgstr "Seitenleiste"
 
 msgid "Healthy"
 msgstr "Intakt"
@@ -6215,6 +6247,9 @@ msgstr "Herkunft"
 msgid "This is an imported event"
 msgstr "Dies ist eine importierte Veranstaltung"
 
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
 msgid "Search in Events"
 msgstr "Suche in Veranstaltungen"
 
@@ -6780,6 +6815,8 @@ msgstr ""
 "Um die Verfügbarkeit zu löschen, müssen zuerst alle bestehenden "
 "Reservationen abgesagt werden."
 
+#.
+#. add blockers
 msgid "Blocker"
 msgstr "Sperrzeit"
 
@@ -8079,8 +8116,8 @@ msgstr ""
 "Ihre Stornierungsanfrage wurde eingereicht. Sie werden benachrichtigt, "
 "sobald sie bearbeitet wurde."
 
-#.
 #. We adjust the wording for users that do not know what a ticket is
+#.
 msgid "Request Status"
 msgstr "Status Anfrage"
 
@@ -8656,6 +8693,11 @@ msgid "Please enter your e-mail address in order to continue"
 msgstr "Bitte geben Sie ihre E-Mail Adresse ein um fortzufahren"
 
 #~ msgid ""
+#~ "The contact information is displayed in the sidebar without field names."
+#~ msgstr ""
+#~ "Die Kontaktinformation wird in der Seitenleiste ohne Feldnamen angezeigt."
+
+#~ msgid ""
 #~ "Proceed with caution. Tickets and the data they contain may be "
 #~ "irrevocable deleted."
 #~ msgstr ""
@@ -8962,21 +9004,3 @@ msgstr "Bitte geben Sie ihre E-Mail Adresse ein um fortzufahren"
 #~ "reserved yet."
 #~ msgstr ""
 #~ "Alle Einteilungen der Regel werden entfernt, sofern nicht reserviert."
-
-msgid "Decision"
-msgstr "Beschluss"
-
-msgid "Urgent Motion"
-msgstr "Dringliche Motion"
-
-msgid "Urgent Postulate"
-msgstr "Dringliches Postulat"
-
-msgid "Petition"
-msgstr "Petition"
-
-msgid "Protocol"
-msgstr "Protokoll"
-
-msgid "Draft"
-msgstr "Vorlage"

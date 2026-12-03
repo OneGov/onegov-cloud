@@ -1761,7 +1761,7 @@ $cleanup-link-icon: '\f0d0';
 $copy-link-icon: '\f0c5';
 $delete-link-icon: '\f014';
 $disabled-icon: '\f05e';
-$edit-link-icon: '\f03a';
+$edit-link-icon: '\f040';
 $save-link-icon: '\f0c7';
 $cancel-link-icon: '\f00d';
 $export-link-icon: '\f019';
@@ -2195,6 +2195,12 @@ div#redactor-droparea {
         font-size: 1.5rem;
         font-weight: normal;
     }
+}
+
+h2.ticket-group-subtitle {
+    color: $primary-color;
+    font-weight: bold;
+    margin-bottom: 1rem;
 }
 
 /*

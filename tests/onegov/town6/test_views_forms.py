@@ -124,6 +124,9 @@ def test_registration_ticket_workflow(client: Client) -> None:
     # user info1
     page = register(client, data_in_email=True)
 
+    # the form title is shown prominently as a ticket subtitle
+    assert 'Meetup' in page.pyquery('.ticket-group-subtitle').text()
+
     assert "bestätigen" in page
     assert "ablehnen" in page
 

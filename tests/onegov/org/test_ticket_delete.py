@@ -357,7 +357,14 @@ def test_ticket_deleted_submission_is_resilient(
 
     # now navigate to ticket submission is None
     ticket_url = ticket_close_url[:-6]
-    assert client.get(ticket_url).status_code == 200
+    page = client.get(ticket_url)
+    assert page.status_code == 200
+
+    # the group falls back to the stored ticket.group snapshot when the
+    # handler record is gone, both in the subtitle and the sidebar field
+    assert 'Newsletter' in page.pyquery('.ticket-group-subtitle').text()
+    assert 'Newsletter' in page.pyquery(
+        '.field-display-data.ticket-group').text()
 
 
 def test_has_future_reservations(client: Client[TestOrgApp]) -> None:

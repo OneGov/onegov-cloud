@@ -17,7 +17,6 @@ STATUS_CHANGED: Final = "changed"
 STATUS_READONLY: Final = "readonly"
 STATUS_INVALIDATED: Final = STATUS_CHANGED
 NO_SAVEPOINT_SUPPORT: Final[set[str]]
-SA_GE_14: Final[bool]
 
 class SessionDataManager:
     transaction_manager: ITransactionManager
