@@ -33,6 +33,7 @@ from onegov.pas.layouts import AttendenceCollectionLayout
 from onegov.pas.layouts import AttendenceLayout
 from onegov.pas.models import Attendence
 from onegov.pas.models import Change
+from onegov.pas.models import PASParliamentarian
 from onegov.pas.models import PresidentialAllowance
 from onegov.pas.models import SettlementRun
 from onegov.pas.models.attendence import TYPES
@@ -307,7 +308,11 @@ def view_bulk_attendence_pdf(
             Attendence.bulk_edit_id == self.bulk_edit_id,
             Attendence.type == self.type,
         )
-        .order_by(Attendence.parliamentarian_id)
+        .join(Attendence.parliamentarian)
+        .order_by(
+            PASParliamentarian.last_name,
+            PASParliamentarian.first_name,
+        )
         .all()
     )
     date_label = self.date.strftime('%d.%m.%Y')

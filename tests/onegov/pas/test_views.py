@@ -4,6 +4,7 @@ import pytest
 import transaction
 import zipfile
 from io import BytesIO
+from unittest.mock import Mock
 from pdfrw import PdfReader  # type: ignore[import-untyped]
 
 from onegov.pas.collections import PartyCollection
@@ -17,6 +18,7 @@ from onegov.pas.models import Attendence
 from onegov.pas.models import PASCommissionMembership
 from onegov.pas.models import PASParliamentarianRole
 from onegov.pas.models import SettlementRun
+import onegov.pas.views.attendence as attendence_views
 from onegov.user import UserCollection
 from uuid import UUID
 from webtest import Upload
@@ -542,6 +544,71 @@ def test_plenary_add_respects_unchecked_parliamentarians(
     query = client.app.session().query(Attendence)
     assert query.filter_by(parliamentarian_id=ids['Present']).count() == 1
     assert query.filter_by(parliamentarian_id=ids['Absent']).count() == 0
+
+
+def test_bulk_attendence_pdf_sorted_by_last_name(
+    client: Client[TestPasApp],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client.login_admin()
+    transaction.begin()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='Q1',
+            start=datetime.date(2024, 1, 1),
+            end=datetime.date(2024, 3, 31),
+            closed=False,
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    names = [
+        ('Zora', 'Zumbach'),
+        ('Anna', 'Meier'),
+        ('Beat', 'Arnold'),
+        ('Carl', 'Keller'),
+        ('Albert', 'Arnold'),
+        ('Doris', 'Brunner'),
+    ]
+    for first_name, last_name in names:
+        person = people.add(first_name=first_name, last_name=last_name)
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                start=datetime.date(2020, 1, 1),
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    session.flush()
+    transaction.commit()
+
+    page = client.get('/attendences/new-bulk')
+    page.form['date'] = '2024-02-04'
+    page.form['duration'] = '3'
+    page.form.submit().follow()
+
+    html = Mock()
+    html.write_pdf.return_value = b'%PDF'
+    html_factory = Mock(return_value=html)
+    monkeypatch.setattr(attendence_views, 'SafeHTML', html_factory)
+
+    attendance = client.app.session().query(Attendence).first()
+    assert attendance is not None
+    response = client.get(f'/attendence/{attendance.id}/bulk-attendence-pdf')
+    assert response.content_type == 'application/pdf'
+
+    rendered = html_factory.call_args.kwargs['string']
+    expected = [
+        'Arnold Albert',
+        'Arnold Beat',
+        'Brunner Doris',
+        'Keller Carl',
+        'Meier Anna',
+        'Zumbach Zora',
+    ]
+    positions = [rendered.index(name) for name in expected]
+    assert positions == sorted(positions)
 
 
 def test_attendance_blocked_outside_any_settlement_run(
