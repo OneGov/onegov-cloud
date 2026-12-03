@@ -631,10 +631,7 @@ class ReservationHandler(Handler):
         self, request: CoreRequest
     ) -> list[InvoiceItemMeta]:
         if self.submission:
-            form = request.get_form(
-                self.submission.form_class,
-                data=self.submission.data
-            )
+            form = self.submission.form_obj
             cost_object = self.resource.cost_object if self.resource else None
             item_extra = {'submission_id': self.submission.id}
             extras = form.invoice_items(
