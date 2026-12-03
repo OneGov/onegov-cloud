@@ -87,6 +87,7 @@ if TYPE_CHECKING:
     from watchdog.events import FileSystemEvent
 else:
     # FIXME: gunicorn needs to fix their use of inspect.signature
+    #        https://github.com/benoitc/gunicorn/discussions/3845
     Arbiter = object
 
 
