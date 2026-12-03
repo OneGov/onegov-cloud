@@ -84,23 +84,23 @@ def test_generic_widgets() -> None:
     if not TYPE_CHECKING:
         assert columns[0].tag == 'div'
         assert columns[0].attrib == {
-            'class': 'small-12 medium-1 columns my-first-column'
+            'class': 'col-12 col-md-1 my-first-column'
         }
         assert columns[1].tag == 'div'
         assert columns[1].attrib == {
-            'class': 'small-12 medium-1 columns my-second-column'
+            'class': 'col-12 col-md-1 my-second-column'
         }
         assert columns[2].tag == 'div'
         assert columns[2].attrib == {
-            'class': 'small-12 medium-1 columns my-third-column'
+            'class': 'col-12 col-md-1 my-third-column'
         }
         assert columns[3].tag == 'div'
         assert columns[3].attrib == {
-            'class': 'small-12 medium-1 columns my-fourth-column'
+            'class': 'col-12 col-md-1 my-fourth-column'
         }
         assert columns[4].tag == 'div'
         assert columns[4].attrib == {
-            'class': 'small-12 medium-1 columns my-fifth-column'
+            'class': 'col-12 col-md-1 my-fifth-column'
         }
 
         h1 = next(columns[0].iterchildren())

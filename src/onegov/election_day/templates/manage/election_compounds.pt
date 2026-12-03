@@ -6,13 +6,13 @@
         <div metal:use-macro="layout.macros['breadcrumbs']"></div>
 
         <div class="row manage-elections">
-            <div class="small-12 columns">
+            <div class="col-12">
                 <div class="row">
-                    <div class="small-12 medium-6 columns">
+                    <div class="col-12 col-md-6">
                         <h1>${title}</h1>
                     </div>
-                    <div class="small-12 medium-6 columns">
-                        <ul class="top-actions text-right">
+                    <div class="col-12 col-md-6">
+                        <ul class="top-actions text-end">
                             <li><a class="action-new" href="${new_election_compound}" i18n:translate>New compound</a></li>
                         </ul>
                     </div>
@@ -24,7 +24,7 @@
                     No compounds yet.
                 </p>
 
-                <table class="elections tablesaw" data-tablesaw-mode="stack" tal:condition="groups">
+                <table class="table table-striped elections tablesaw" data-tablesaw-mode="stack" tal:condition="groups">
                     <thead>
                         <tr>
                             <th i18n:translate>Title</th>
@@ -47,7 +47,7 @@
                     </tbody>
                 </table>
 
-                <div class="pagination-centered">
+                <div class="d-flex justify-content-center">
                     <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                 </div>
 

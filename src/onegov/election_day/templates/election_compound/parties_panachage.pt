@@ -21,7 +21,7 @@
             <h3 tal:content="layout.title()" />
 
             <div class="row">
-                <div class="small-12 small-centered large-10 columns">
+                <div class="col-12 mx-auto col-lg-10">
                     <figure metal:use-macro="layout.macros['parties_panachage_figure']" tal:define="model election_compound"/>
                 </div>
             </div>

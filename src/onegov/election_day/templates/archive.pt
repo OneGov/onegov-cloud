@@ -118,7 +118,7 @@
                             </span>
                         </h3>
 
-                        <table class="overview election tablesaw" data-tablesaw-mode="stack" tal:condition="type == 'election' and (domain != 'municipality' or municipal_view or municipality_view)">
+                        <table class="table table-striped overview election tablesaw" data-tablesaw-mode="stack" tal:condition="type == 'election' and (domain != 'municipality' or municipal_view or municipality_view)">
                             <thead>
                                 <tr>
                                     <th i18n:translate="">Election</th>
@@ -147,7 +147,7 @@
                             </tbody>
                         </table>
 
-                        <table class="overview vote tablesaw" data-tablesaw-mode="stack" tal:condition="type in ('vote', 'complex_vote') and (domain != 'municipality' or municipal_view or municipality_view)"
+                        <table class="table table-striped overview vote tablesaw" data-tablesaw-mode="stack" tal:condition="type in ('vote', 'complex_vote') and (domain != 'municipality' or municipal_view or municipality_view)"
                             tal:define="votes_started any(item.has_results for item in archive_items[date][domain][type])"
                         >
                             <thead>
@@ -310,7 +310,7 @@
         </div>
 
         <div class="row archive" tal:define="years python: municipality_collection.get_years() if municipality_view and municipality_collection else layout.archive.get_years()" tal:condition="years and show_archive_links">
-            <div class="columns small-12 small-centered">
+            <div class="col-12 mx-auto">
                 <h2 id="archive" i18n:translate="">Archive</h2>
                 <div class="archive-breadcrumbs">
                     <ul>

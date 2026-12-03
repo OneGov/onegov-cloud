@@ -21,12 +21,12 @@
             <h3 tal:content="layout.title()" />
             <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
 
-            <select class="map-data-select">
+            <select class="form-select map-data-select">
                 <option tal:repeat="(value, label) options" tal:attributes="value value">${label}</option>
             </select>
 
             <div class="row" tal:condition="layout.show_map">
-                <div class="small-12 small-centered medium-8 large-6 columns map-container">
+                <div class="col-12 mx-auto col-md-8 col-lg-6 map-container">
                     <figure>
                         <div tal:condition="data_url" class="${map_type}-map"
                             data-canton="${layout.principal.id}"

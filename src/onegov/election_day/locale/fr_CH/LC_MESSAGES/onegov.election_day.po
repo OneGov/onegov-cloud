@@ -1983,5 +1983,11 @@ msgstr "Aucune election selon le système proportionnel"
 msgid "The data source is not configured properly"
 msgstr "La source de données n'est pas configurée correctement"
 
+msgid "Toggle navigation"
+msgstr "Afficher/masquer la navigation"
+
+msgid "Close"
+msgstr "Fermer"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

@@ -16,26 +16,20 @@
     <tal:b metal:fill-slot="content">
 
         <div class="row archive">
-            <div class="columns small-12 small-centered">
+            <div class="col-12 mx-auto">
                 <div class="row" tal:condition="form|nothing">
-                    <div class="columns small-12 small-centered">
-                        <div class="tab-navigation clearfix" tal:condition="layout.menu">
-                            <nav class="top-bar clearfix" data-topbar data-options="back_text: &lt;; is_hover: false; mobile_show_parent_link: false" role="navigation">
-                                <div class="top-bar-section">
-                                    <ul class="left">
-
-                                        <tal:b repeat="(title, link, active) layout.menu">
-                                            <li tal:attributes="class python: 'active' if active else ''">
-                                                <a href="${link}">${title}</a>
-                                            </li>
-                                        </tal:b>
-
-                                    </ul>
-                                </div>
-                            </nav>
+                    <div class="col-12 mx-auto">
+                        <div class="tab-navigation" tal:condition="layout.menu">
+                            <ul class="nav nav-tabs">
+                                <tal:b repeat="(title, link, active) layout.menu">
+                                    <li class="nav-item">
+                                        <a href="${link}" tal:attributes="class python: 'nav-link active' if active else 'nav-link'; aria-current python: 'page' if active else None">${title}</a>
+                                    </li>
+                                </tal:b>
+                            </ul>
                         </div>
                     </div>
-                    <div class="columns small-12">
+                    <div class="col-12">
                         <h2 i18n:translate>Search in <tal:b i18n:name="title">${layout.tab_menu_title}</tal:b></h2>
                         <div metal:use-macro="layout.macros['form']" tal:define="form_method 'GET';button_class 'right'"/>
                     </div>
@@ -45,7 +39,7 @@
                     <hr>
 
                     <tal:b tal:condition="item_type == 'vote'">
-                        <table class="votes tablesaw" data-tablesaw-mode="stack">
+                        <table class="table table-striped votes tablesaw" data-tablesaw-mode="stack">
                             <thead>
                                 <tr>
                                     <th i18n:translate>Vote</th>
@@ -89,13 +83,13 @@
                                 </tal:b>
                             </tbody>
                         </table>
-                        <div class="pagination-centered">
+                        <div class="d-flex justify-content-center">
                             <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                         </div>
                     </tal:b>
 
                     <tal:b tal:condition="item_type in ['election', 'election_compound']">
-                        <table class="overview election tablesaw" data-tablesaw-mode="stack" tal:condition="item_type == 'election'">
+                        <table class="table table-striped overview election tablesaw" data-tablesaw-mode="stack" tal:condition="item_type == 'election'">
                             <thead>
                                 <tr>
                                     <th i18n:translate="">Election</th>
@@ -131,7 +125,7 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <div class="pagination-centered">
+                        <div class="d-flex justify-content-center">
                             <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                         </div>
                     </tal:b>

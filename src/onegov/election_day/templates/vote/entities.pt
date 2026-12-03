@@ -26,7 +26,7 @@
             <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
 
             <div class="row" tal:condition="layout.show_map">
-                <div class="small-12 small-centered medium-8 large-6 columns map-container">
+                <div class="col-12 mx-auto col-md-8 col-lg-6 map-container">
 
                     <div metal:use-macro="layout.macros['ballot-entities-map']" tal:define="embed True"/>
 

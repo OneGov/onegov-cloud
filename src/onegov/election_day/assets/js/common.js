@@ -11,16 +11,12 @@ $('.collapsible .more, .collapsible .less').click(function() {
 // sort tables wishing to be sorted
 $('table.sortable').tablesorter({widgets: ['staticRow']});
 
-// add backend dropdown actions
-$('ul.actions').each(function(_index, element) {
-    $(element).before(
-        $('<a></a>')
-            .attr('href', '#')
-            .attr('class', 'button split small action-button pull-right secondary')
-            .on('click', function() { $(element).toggle(); return false; })
-            .html($(this).data('title') + ' <span></span>')
-    ).hide();
-    $(element).parent('td').addClass('row-actions');
+// mark table cells containing backend dropdown actions
+$('ul.actions').closest('td').addClass('row-actions');
+
+// initialize bootstrap tooltips
+document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(element) {
+    bootstrap.Tooltip.getOrCreateInstance(element);
 });
 
 // redirect dropdowns

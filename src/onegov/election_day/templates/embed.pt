@@ -55,7 +55,7 @@
                 <tal:block metal:use-macro="layout.macros['parties-panachage-chart']" tal:define="embed False"/>
             </tal:b>
             <tal:block tal:condition="data_url|nothing">
-                <select class="map-data-select" tal:condition="options|False">
+                <select class="form-select map-data-select" tal:condition="options|False">
                     <option tal:repeat="(value, label) options" tal:attributes="value value">${label}</option>
                 </select>
                 <div class="${scope}-${type}"

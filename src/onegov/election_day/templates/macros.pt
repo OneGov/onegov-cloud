@@ -47,10 +47,10 @@
 
 <metal:redirect-dropdown define-macro="redirect-dropdown" i18n:domain="onegov.election_day">
     <div class="row">
-        <div class="small-12 columns">
+        <div class="col-12">
             <form tal:define="id name.lower()">
-                <label for="filter-${id}">${name}</label>
-                <select id="filter-${id}" name="filter-${id}" class="redirect-dropdown">
+                <label class="form-label" for="filter-${id}">${name}</label>
+                <select id="filter-${id}" name="filter-${id}" class="form-select redirect-dropdown">
                     <tal:block tal:repeat="(name, active, link) options">
                         <option tal:condition="active" selected>${name}</option>
                         <option tal:condition="not active" data-redirect="${link}">${name}</option>
@@ -63,103 +63,112 @@
 
 <metal:election-actions define-macro="election-actions" i18n:domain="onegov.election_day">
     <div tal:condition="request.is_logged_in" class="clearfix">
-        <div class="pull-right">
-            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                <li>
-                    <a i18n:translate="" class="action-view" href="${request.link(election)}">View</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-edit" href="${request.link(election, 'edit')}">Edit</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-upload" href="${request.link(election, 'upload')}">Upload results</a>
-                </li>
-                <li tal:condition="election.type == 'proporz' and election.has_results">
-                    <a i18n:translate="" class="action-upload" href="${request.link(election, 'upload-party-results')}">Upload party results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(election, 'clear')}">Clear results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(election, 'clear-media')}">Clear media</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-trigger" href="${request.link(election, 'trigger')}">Trigger notifications</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-delete" href="${request.link(election, 'delete')}">Delete</a>
-                </li>
-            </ul>
+        <div class="float-end">
+            <div class="dropdown">
+                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                <ul class="actions dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-view" href="${request.link(election)}">View</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-edit" href="${request.link(election, 'edit')}">Edit</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-upload" href="${request.link(election, 'upload')}">Upload results</a>
+                    </li>
+                    <li tal:condition="election.type == 'proporz' and election.has_results">
+                        <a i18n:translate="" class="dropdown-item action-upload" href="${request.link(election, 'upload-party-results')}">Upload party results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(election, 'clear')}">Clear results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(election, 'clear-media')}">Clear media</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-trigger" href="${request.link(election, 'trigger')}">Trigger notifications</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-delete" href="${request.link(election, 'delete')}">Delete</a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </metal:election-actions>
 
 <metal:election-compound-actions define-macro="election-compound-actions" i18n:domain="onegov.election_day">
     <div tal:condition="request.is_logged_in" class="clearfix" tal:define="compound compound|election_compound">
-        <div class="pull-right">
-            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                <li>
-                    <a i18n:translate="" class="action-view" href="${request.link(compound)}">View</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-edit" href="${request.link(compound, 'edit')}">Edit</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-upload" href="${request.link(compound, 'upload')}">Upload results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-upload" href="${request.link(compound, 'upload-party-results')}">Upload party results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(compound, 'clear')}">Clear results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(compound, 'clear-media')}">Clear media</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-trigger" href="${request.link(compound, 'trigger')}">Trigger notifications</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-delete" href="${request.link(compound, 'delete')}">Delete</a>
-                </li>
-            </ul>
+        <div class="float-end">
+            <div class="dropdown">
+                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                <ul class="actions dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-view" href="${request.link(compound)}">View</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-edit" href="${request.link(compound, 'edit')}">Edit</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-upload" href="${request.link(compound, 'upload')}">Upload results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-upload" href="${request.link(compound, 'upload-party-results')}">Upload party results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(compound, 'clear')}">Clear results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(compound, 'clear-media')}">Clear media</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-trigger" href="${request.link(compound, 'trigger')}">Trigger notifications</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-delete" href="${request.link(compound, 'delete')}">Delete</a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </metal:election-compound-actions>
 
 <metal:vote-actions define-macro="vote-actions" i18n:domain="onegov.election_day">
     <div tal:condition="request.is_logged_in" class="clearfix">
-        <div class="pull-right">
-            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                <li>
-                    <a i18n:translate="" class="action-view" href="${request.link(vote)}">View</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-edit" href="${request.link(vote, 'edit')}">Edit</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-upload" href="${request.link(vote, 'upload')}">Upload results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(vote, 'clear')}">Clear results</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-clear" href="${request.link(vote, 'clear-media')}">Clear media</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-trigger" href="${request.link(vote, 'trigger')}">Trigger notifications</a>
-                </li>
-                <li>
-                    <a i18n:translate="" class="action-delete" href="${request.link(vote, 'delete')}">Delete</a>
-                </li>
-            </ul>
+        <div class="float-end">
+            <div class="dropdown">
+                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                <ul class="actions dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-view" href="${request.link(vote)}">View</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-edit" href="${request.link(vote, 'edit')}">Edit</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-upload" href="${request.link(vote, 'upload')}">Upload results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(vote, 'clear')}">Clear results</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-clear" href="${request.link(vote, 'clear-media')}">Clear media</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-trigger" href="${request.link(vote, 'trigger')}">Trigger notifications</a>
+                    </li>
+                    <li>
+                        <a i18n:translate="" class="dropdown-item action-delete" href="${request.link(vote, 'delete')}">Delete</a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </metal:vote-actions>
 
 <metal:intermediate-results-popup define-macro="intermediate-results-popup" i18n:domain="onegov.election_day">
     <tal:b tal:condition="skip_rendering|nothing">
-        <div class="panel">
+        <div class="card card-body bg-body-tertiary mb-3">
             <h5>${help_text}</h5>
         </div>
     </tal:b>
@@ -167,7 +176,7 @@
 
 <metal:ballot-entities-table define-macro="ballot-entities-table" i18n:domain="onegov.election_day">
     <table
-        class="ballot-entities-table results tablesaw sortable"
+        class="table table-striped ballot-entities-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -220,7 +229,7 @@
 
 <metal:ballot-districts-table define-macro="ballot-districts-table" i18n:domain="onegov.election_day">
     <table
-        class="results tablesaw sortable"
+        class="table table-striped results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap="">
@@ -268,7 +277,7 @@
 
 <metal:ballot-statistics-table define-macro="ballot-statistics-table" i18n:domain="onegov.election_day">
     <table
-        class="ballot-statistics-table results tablesaw sortable"
+        class="table table-striped ballot-statistics-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -392,7 +401,7 @@
 
     </div>
     <tal:block tal:repeat="(name,conn) connections.items()">
-        <table class="results">
+        <table class="table table-striped results">
             <thead>
                 <tr>
                     <th><span i18n:translate="">List connection</span> ${name}</th>
@@ -431,7 +440,7 @@
 
 <metal:election-compound-seat-allocation-table define-macro="election-compound-seat-allocation-table" i18n:domain="onegov.election_day">
     <table
-        class="results tablesaw sortable"
+        class="table table-striped results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -457,7 +466,7 @@
 
 <metal:election-compound-districts-table define-macro="election-compound-districts-table" i18n:domain="onegov.election_day">
     <table
-        class="election-compound-districts-table results tablesaw sortable"
+        class="table table-striped election-compound-districts-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -525,7 +534,7 @@
 
 <metal:election-compound-superregions-table define-macro="election-compound-superregions-table" i18n:domain="onegov.election_day">
     <table
-        class="election-compound-superregions-table results tablesaw sortable"
+        class="table table-striped election-compound-superregions-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -588,7 +597,7 @@
 
 <metal:election-statistics-table define-macro="election-statistics-table" i18n:domain="onegov.election_day">
     <table
-    class="results tablesaw sortable"
+    class="table table-striped results tablesaw sortable"
     data-tablesaw-mode="columntoggle"
     data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
     data-tablesaw-minimap=""
@@ -650,7 +659,7 @@
 
 <metal:election-compound-statistics-table define-macro="election-compound-statistics-table" i18n:domain="onegov.election_day">
     <table
-    class="results tablesaw sortable"
+    class="table table-striped results tablesaw sortable"
     data-tablesaw-mode="columntoggle"
     data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
     data-tablesaw-minimap=""
@@ -710,7 +719,7 @@
 
 <metal:election-compound-candidates-table define-macro="election-compound-candidates-table" i18n:domain="onegov.election_day">
     <table
-        class="election-compound-candidates-table results tablesaw sortable"
+        class="table table-striped election-compound-candidates-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -745,7 +754,7 @@
 <metal:election-candidates-table define-macro="election-candidates-table" i18n:domain="onegov.election_day">
     <table
         tal:condition="layout.has_candidates"
-        class="election-candidates-table results tablesaw collapsible collapsed sortable"
+        class="table table-striped election-candidates-table results tablesaw collapsible collapsed sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -790,7 +799,7 @@
 <metal:election-candidates-by-entity-table define-macro="election-candidates-by-entity-table" i18n:domain="onegov.election_day">
     <table
         tal:condition="layout.has_candidates"
-        class="election-candidates-by-entity-table results tablesaw sortable"
+        class="table table-striped election-candidates-by-entity-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -824,7 +833,7 @@
 
 <metal:election-lists-table define-macro="election-lists-table" i18n:domain="onegov.election_day">
     <table
-        class="election-lists-table results tablesaw sortable"
+        class="table table-striped election-lists-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -851,7 +860,7 @@
 
 <metal:election-compound-list-groups-table define-macro="election-compound-list-groups-table" i18n:domain="onegov.election_day">
     <table
-        class="election-compound-list-groups-table results tablesaw sortable"
+        class="table table-striped election-compound-list-groups-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -887,7 +896,7 @@
         </ul>
         <div class="percentage">
             <div class="yeas"></div>
-            <div class="nays right" style="width:${'{0:.2f}'.format(ballot.nays_percentage)}%"></div>
+            <div class="nays float-end" style="width:${'{0:.2f}'.format(ballot.nays_percentage)}%"></div>
         </div>
     </div>
 </metal:ballot-result-bar>
@@ -1096,24 +1105,25 @@
                 <legend>${fieldset.label}</legend>
                 <div class="formfields">
                     <metal:fields use-macro="layout.macros['fields']" tal:define="fields fieldset.fields.values()" />
-                    <div class="clearfix"></div>
                 </div>
             </fieldset>
             <tal:b condition="not:fieldset.is_visible">
                 <div class="formfields">
                     <metal:fields use-macro="layout.macros['fields']" tal:define="fields fieldset.fields.values()" />
-                    <div class="clearfix"></div>
                 </div>
             </tal:b>
         </tal:b>
         <tal:b condition="cancel|nothing">
-            <a class="button secondary cancel-button" href="${cancel}" i18n:translate="">Cancel</a>
+            <a class="btn btn-secondary cancel-button" href="${cancel}" i18n:translate="">Cancel</a>
         </tal:b>
-        <tal:b condition="not: button_text|nothing">
-            <input type="submit" value="Submit" class="button ${button_class|nothing}" i18n:attributes="value">
-        </tal:b>
-        <tal:b condition="button_text|nothing">
-            <input type="submit" value="${button_text}" class="button ${button_class|nothing}">
+        <tal:b define="legacy_button_class button_class|None;
+                       button_variant {'alert': 'btn-danger', 'right': 'btn-primary float-end'}.get(legacy_button_class, 'btn-primary')">
+            <tal:b condition="not: button_text|nothing">
+                <input type="submit" value="Submit" class="btn ${button_variant}" i18n:attributes="value">
+            </tal:b>
+            <tal:b condition="button_text|nothing">
+                <input type="submit" value="${button_text}" class="btn ${button_variant}">
+            </tal:b>
         </tal:b>
     </form>
 </metal:search>
@@ -1121,16 +1131,19 @@
 <metal:fields define-macro="fields" i18n:domain="onegov.election_day">
   <div class="row">
       <tal:block repeat="field fields">
-            <div class="small-12 columns medium-${field.render_kw['size']|12} field-type-${field.type.lower()}" tal:condition="not field.render_kw.get('hidden', False)|True">
+            <div class="col-12 col-md-${field.render_kw['size']|12} mb-3 field-type-${field.type.lower()}" tal:condition="not field.render_kw.get('hidden', False)|True">
                 <tal:block define="input_type field.widget.input_type|None">
                     <tal:block condition="input_type == 'hidden'">
                         ${field()}
-                        <p><small class="error" tal:repeat="error field.errors">${error}</small></p>
+                        <div class="invalid-feedback d-block" tal:repeat="error field.errors">${error}</div>
                     </tal:block>
 
                     <tal:block condition="input_type != 'hidden'" define="radio_field field.type == 'RadioField'; checkbox_fields (field.type == 'MultiCheckboxField' or field.type == 'OrderedMultiCheckboxField')">
                         <p class="visually-hidden" tal:condition="field.type == 'LazyWolvesField'" i18n:translate>The next field is a spam protection, please do not fill it out.</p>
-                        <label tal:attributes="class field.errors and 'error' or None" tal:condition="not checkbox_fields and not radio_field">
+                        <div tal:condition="field.type == 'BooleanField'" tal:attributes="class field.errors and 'form-check error' or 'form-check'">
+                            <metal:b use-macro="layout.macros['field']" />
+                        </div>
+                        <label tal:condition="not checkbox_fields and not radio_field and field.type != 'BooleanField'" tal:attributes="class field.errors and 'form-label d-block error' or 'form-label d-block'">
                             <metal:b use-macro="layout.macros['field']" />
                         </label>
 
@@ -1138,21 +1151,23 @@
                             <metal:b use-macro="layout.macros['field']" />
                         </div>
 
-                        <p tal:condition="field.errors"><small id="${field.name}-error" class="error" tal:repeat="error field.errors">${error}</small></p>
+                        <div id="${field.name}-error" class="invalid-feedback d-block" tal:repeat="error field.errors">${error}</div>
                     </tal:block>
                </tal:block>
             </div>
-            <div class="clearfix" tal:condition="field.render_kw['clear']|True"></div>
+            <div class="w-100" tal:condition="field.render_kw['clear']|True"></div>
         </tal:block>
   </div>
 </metal:fields>
 
 <metal:field define-macro="field" i18n:domain="onegov.election_day">
     <tal:block condition="field.type == 'BooleanField'">
-        ${field(placeholder=request.translate(field.description))}
-        <span class="label-text">${field.label.text}</span>
-        <span tal:condition="field.description|nothing" data-tooltip aria-haspopup="true" class="has-tip" title="${field.description}">?</span>
-        <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
+        ${field(placeholder=request.translate(field.description), class_='form-check-input' + (' is-invalid' if field.errors else ''))}
+        <label class="form-check-label" for="${field.id}">
+            <span class="label-text">${field.label.text}</span>
+            <span tal:condition="field.description|nothing" class="has-tip" data-bs-toggle="tooltip" tabindex="0" title="${field.description}">?</span>
+            <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
+        </label>
     </tal:block>
     <tal:block condition="field.type != 'BooleanField'">
 
@@ -1163,10 +1178,15 @@
 
             See onegov.core.i18n.get_translation_bound_meta.render_field
         -->
-        <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or '')); long_description form.additional_field_help(field); content field(placeholder=description if not long_description else '')">
+        <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or ''));
+                       long_description form.additional_field_help(field);
+                       input_type field.widget.input_type|None;
+                       input_class python: ('form-select' if field.type in ('SelectField', 'SelectMultipleField') else 'form-control' if (input_type and input_type not in ('checkbox', 'radio', 'submit')) or field.type in ('TextAreaField', 'CssField') else None);
+                       input_class python: input_class and (input_class + ' is-invalid' if field.errors else input_class);
+                       content field(placeholder=description if not long_description else '', class_=input_class) if input_class else field(placeholder=description if not long_description else '')">
             <span class="label-text" tal:condition="(not field.hide_label)|(not field.render_kw['hide_label'])|True">${field.label.text}</span>
             <tal:b tal:condition="long_description">
-                <span data-tooltip aria-haspopup="true" class="has-tip" title="${long_description}">?</span>
+                <span class="has-tip" data-bs-toggle="tooltip" tabindex="0" title="${long_description}">?</span>
             </tal:b>
             <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
 
@@ -1182,7 +1202,7 @@
                            upper_apportionment_pdf getattr(layout.model, 'upper_apportionment_pdf', None);
                            lower_apportionment_pdf getattr(layout.model, 'lower_apportionment_pdf', None)">
         <div class="row related" tal:condition="layout.related_link or explanations_pdf or upper_apportionment_pdf or lower_apportionment_pdf">
-            <div class="columns small-12">
+            <div class="col-12">
                 <h2 i18n:translate="">Related link</h2>
                 <p>
                     <a tal:condition="layout.explanations_pdf" href="${request.link(layout.explanations_pdf)}" class="related-link" i18n:translate="">Explanations (PDF)</a>
@@ -1198,7 +1218,7 @@
 
 <metal:related_elections define-macro="related_elections" i18n:domain="onegov.election_day">
     <div class="row related" tal:define="related_elections layout.related_elections|layout.related_compounds|None" tal:condition="related_elections">
-        <div class="columns small-12">
+        <div class="col-12">
             <h2 i18n:translate="">Related elections</h2>
             <p tal:repeat="(title, link) related_elections">
                 <a href="${link}" class="related-link">${title}</a>
@@ -1218,18 +1238,18 @@
                 is_visible (abs(current_page.page-page.page) < 4) or repeat.page.start or repeat.page.end;
             ">
                 <tal:block condition="repeat.page.start and previous">
-                    <li role="none" class="arrow">
-                        <a role="menuitem" href="${request.link(previous)}" aria-label="Previous Page" i18n:attributes="aria-label"><i class="fa fa-chevron-left"></i></a>
+                    <li role="none" class="page-item arrow">
+                        <a role="menuitem" class="page-link" href="${request.link(previous)}" aria-label="Previous Page" i18n:attributes="aria-label"><i class="fa fa-chevron-left"></i></a>
                     </li>
                 </tal:block>
 
-                <li tal:condition="is_visible" role="none" class="${'current' if is_current else ''} ${repeat.page.start and 'first' or ''} ${repeat.page.end and 'last' or ''}">
-                    <a role="menuitem" href="${request.link(page)}">${page.page + 1}<span tal:condition="is_current" i18n:translate="" class="visually-hidden"> (active)</span></a>
+                <li tal:condition="is_visible" role="none" class="page-item ${'active' if is_current else ''} ${repeat.page.start and 'first' or ''} ${repeat.page.end and 'last' or ''}">
+                    <a role="menuitem" class="page-link" href="${request.link(page)}" tal:attributes="aria-current 'page' if is_current else None">${page.page + 1}<span tal:condition="is_current" i18n:translate="" class="visually-hidden"> (active)</span></a>
                 </li>
 
                 <tal:block condition="repeat.page.end and next">
-                    <li role="none" class="arrow">
-                        <a role="menuitem" href="${request.link(next)}" aria-label="Next Page" i18n:attributes="aria-label"><i class="fa fa-chevron-right"></i></a>
+                    <li role="none" class="page-item arrow">
+                        <a role="menuitem" class="page-link" href="${request.link(next)}" aria-label="Next Page" i18n:attributes="aria-label"><i class="fa fa-chevron-right"></i></a>
                     </li>
                 </tal:block>
             </tal:block>
@@ -1239,33 +1259,33 @@
 
 <metal:breadcrumbs define-macro="breadcrumbs" i18n:domain="onegov.election_day">
     <nav role="navigation" aria-label="You are here" i18n:attributes="aria-label">
-        <ul class="breadcrumbs" tal:condition="layout.breadcrumbs">
+        <ol class="breadcrumb" tal:condition="layout.breadcrumbs">
             <tal:block repeat="breadcrumb layout.breadcrumbs">
-                <li class="${breadcrumb[2]}"><a href="${breadcrumb[1]}">${breadcrumb[0]}</a></li>
+                <li class="breadcrumb-item ${breadcrumb[2]} ${'active' if repeat.breadcrumb.end else ''}" tal:attributes="aria-current 'page' if repeat.breadcrumb.end else None"><a href="${breadcrumb[1]}">${breadcrumb[0]}</a></li>
             </tal:block>
-        </ul>
+        </ol>
     </nav>
 </metal:breadcrumbs>
 
 <metal:tab_menu define-macro="tab_menu" i18n:domain="onegov.election_day">
-    <div class="tab-navigation clearfix" tal:condition="layout.menu">
-        <nav class="top-bar clearfix" data-topbar="" data-options="back_text: &lt;; is_hover: false; mobile_show_parent_link: false" role="navigation">
-            <ul class="title-area">
-                <li class="name menu-icon"><span>${layout.title()}</span></li>
-                <li class="toggle-topbar menu-icon"><a href="#"><span></span></a></li>
-            </ul>
-            <div class="top-bar-section">
-                <ul class="left">
+    <div class="tab-navigation" tal:condition="layout.menu">
+        <nav class="navbar navbar-expand-lg" aria-label="${layout.title()}">
+            <span class="navbar-brand d-lg-none">${layout.title()}</span>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#tab-menu" aria-controls="tab-menu" aria-expanded="false" aria-label="Toggle navigation" i18n:attributes="aria-label">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="tab-menu">
+                <ul class="navbar-nav">
                     <tal:block repeat="(title, link, active, submenu) layout.menu">
-                        <li tal:condition="not submenu" tal:attributes="class 'active' if active else '';aria-current 'true' if active else 'false'">
-                            <a href="${link}">${title}</a>
+                        <li tal:condition="not submenu" class="nav-item">
+                            <a href="${link}" tal:attributes="class 'nav-link active' if active else 'nav-link'; aria-current 'page' if active else None">${title}</a>
                         </li>
-                        <li tal:condition="submenu" tal:attributes="class 'has-dropdown active' if active else 'has-dropdown';aria-current 'true' if active else 'false'">
-                            <a href="#">${title}</a>
-                            <ul class="dropdown">
+                        <li tal:condition="submenu" class="nav-item dropdown">
+                            <a href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" tal:attributes="class 'nav-link dropdown-toggle active' if active else 'nav-link dropdown-toggle'">${title}</a>
+                            <ul class="dropdown-menu">
                                 <tal:block repeat="(title, link, active, submenu) submenu">
-                                    <li tal:attributes="class 'active' if active else '';aria-current 'true' if active else 'false'">
-                                        <a href="${link}">${title}</a>
+                                    <li>
+                                        <a href="${link}" tal:attributes="class 'dropdown-item active' if active else 'dropdown-item'; aria-current 'page' if active else None">${title}</a>
                                     </li>
                                 </tal:block>
                             </ul>
@@ -1278,14 +1298,14 @@
 </metal:tab_menu>
 
 <metal:status_callout define-macro="status_callout" i18n:domain="onegov.election_day">
-    <div class="panel" tal:condition="not:layout.completed">
+    <div class="card card-body bg-body-tertiary mb-3" tal:condition="not:layout.completed">
          <h5 i18n:translate="" tal:condition="not layout.has_results">No results yet</h5>
          <h5 i18n:translate="" tal:condition="layout.has_results">Intermediate results</h5>
          <p tal:condition="layout.has_results">
              <span i18n:translate="">Last change</span>: ${layout.format_date(layout.last_result_change, 'datetime_long')}
          </p>
     </div>
-    <div class="panel" tal:condition="layout.completed">
+    <div class="card card-body bg-body-tertiary mb-3" tal:condition="layout.completed">
         <p>
             <span i18n:translate="">Last change</span>: ${layout.format_date(layout.last_result_change, 'datetime_long')}
         </p>
@@ -1295,7 +1315,7 @@
 <metal:subscription_links define-macro="subscription_links" i18n:domain="onegov.election_day">
     <tal:block tal:condition="python: not request.browser_session.get('headerless')">
         <div class="row subscription-links" tal:condition="layout.principal.email_notification or layout.principal.sms_notification">
-            <div class="columns small-12" tal:define='both python: layout.principal.email_notification and layout.principal.sms_notification;
+            <div class="col-12" tal:define='both python: layout.principal.email_notification and layout.principal.sms_notification;
                                                       email_only python: layout.principal.email_notification and not layout.principal.sms_notification;
                                                       sms_only python: not layout.principal.email_notification and layout.principal.sms_notification'>
                 <h2 tal:condition="both" i18n:translate>Alerts</h2>
@@ -1319,14 +1339,14 @@
 
 <metal:election_day_link define-macro="election_day_link" i18n:domain="onegov.election_day">
     <nav role="navigation" aria-label="Breadcrumb Navigation">
-        <ul class="breadcrumbs back-links" tal:define="compound item.election_compound|None">
-            <li><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
-            <li><a href="${request.link(layout.archive.for_date(item.date.year))}">${item.date.year}</a></li>
-            <li><a href="${request.link(layout.archive.for_date(item.date))}">${layout.format_date(item.date, 'day_long')}</a></li>
-            <li tal:condition="item.domain_segment|None"><a href="${request.link(layout.municipality_archive.for_municipality(item.domain_segment))}">${layout.principal.municipality_display_name_by_slug.get(item.domain_segment, item.domain_segment)}</a></li>
-            <li tal:condition="compound"><a href="${request.link(compound)}"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item compound"/></a></li>
-            <li><a href="${request.link(item)}" aria-current="page"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item item"/></a></li>
-        </ul>
+        <ol class="breadcrumb back-links" tal:define="compound item.election_compound|None">
+            <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
+            <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date.year))}">${item.date.year}</a></li>
+            <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date))}">${layout.format_date(item.date, 'day_long')}</a></li>
+            <li class="breadcrumb-item" tal:condition="item.domain_segment|None"><a href="${request.link(layout.municipality_archive.for_municipality(item.domain_segment))}">${layout.principal.municipality_display_name_by_slug.get(item.domain_segment, item.domain_segment)}</a></li>
+            <li class="breadcrumb-item" tal:condition="compound"><a href="${request.link(compound)}"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item compound"/></a></li>
+            <li class="breadcrumb-item active" aria-current="page"><a href="${request.link(item)}"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item item"/></a></li>
+        </ol>
     </nav>
 </metal:election_day_link>
 
@@ -1395,29 +1415,29 @@
 
 <metal:election_factoids define-macro="election_factoids" i18n:domain="onegov.election_day">
     <tal:block tal:condition="not election.tacit">
-        <ul class="small-block-grid-1 medium-block-grid-4 factoids">
-            <li>
+        <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
+            <li class="col">
                 <span i18n:translate="">Turnout</span>
                 <strong>${'{0:.2f}'.format(election.turnout)} %</strong>
             </li>
-            <li>
+            <li class="col">
                 <span i18n:translate="">eligible Voters</span>
                 <strong>${layout.format_number(election.eligible_voters)}</strong>
             </li>
-            <li>
+            <li class="col">
                 <span i18n:translate="">Received Ballots</span>
                 <strong>${layout.format_number(election.received_ballots)}</strong>
             </li>
-            <li tal:condition="election.domain!='municipality'">
+            <li class="col" tal:condition="election.domain!='municipality'">
                 <span i18n:translate="">Counted</span>
                 <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress election.progress" /></strong>
             </li>
-            <li>
+            <li class="col">
                 <span i18n:translate="" tal:condition="layout.majorz">Seats</span>
                 <span i18n:translate="" tal:condition="layout.proporz">${layout.label('mandates')}</span>
                 <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress (election.allocated_mandates, election.number_of_mandates)" /></strong>
             </li>
-            <li tal:condition="layout.majorz and election.majority_type=='absolute'">
+            <li class="col" tal:condition="layout.majorz and election.majority_type=='absolute'">
                 <span i18n:translate="">Absolute majority</span>
                 <strong tal:condition="election.absolute_majority and layout.completed">${layout.format_number(election.absolute_majority or 0)}</strong>
             </li>
@@ -1426,12 +1446,12 @@
 </metal:election_factoids>
 
 <metal:election_compound_factoids define-macro="election_compound_factoids" i18n:domain="onegov.election_day">
-    <ul class="small-block-grid-1 medium-block-grid-4 factoids">
-        <li>
+    <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
+        <li class="col">
             <span i18n:translate="">Counted</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress election_compound.progress" /></strong>
         </li>
-        <li>
+        <li class="col">
             <span i18n:translate="" tal:condition="layout.majorz">Seats</span>
             <span i18n:translate="" tal:condition="layout.proporz">${layout.label('mandates')}</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress (election_compound.allocated_mandates, election_compound.number_of_mandates)" /></strong>
@@ -1440,28 +1460,28 @@
 </metal:election_compound_factoids>
 
 <metal:vote_factoids define-macro="vote_factoids" i18n:domain="onegov.election_day">
-    <ul class="small-block-grid-1 medium-block-grid-4 factoids">
-        <li>
+    <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
+        <li class="col">
             <span i18n:translate="turnout_vote">Voter turnout</span>
             <strong>${'{0:.2f}'.format(ballot.turnout)} %</strong>
         </li>
-        <li>
+        <li class="col">
             <span i18n:translate="eligible_voters_vote">eligible Voters</span>
             <strong>${layout.format_number(ballot.eligible_voters)}</strong>
         </li>
-        <li>
+        <li class="col">
             <span i18n:translate="">Cast Ballots</span>
             <strong>${layout.format_number(ballot.cast_ballots)}</strong>
         </li>
-        <li tal:condition="vote.domain!='municipality'">
+        <li class="col" tal:condition="vote.domain!='municipality'">
             <span i18n:translate="">Counted</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress ballot.progress" /></strong>
         </li>
-        <li tal:condition="vote.domain=='municipality'">
+        <li class="col" tal:condition="vote.domain=='municipality'">
             <span i18n:translate="">Empty votes</span>
             <strong>${layout.format_number(ballot.empty)}</strong>
         </li>
-        <li tal:condition="vote.domain=='municipality'">
+        <li class="col" tal:condition="vote.domain=='municipality'">
             <span i18n:translate="">Invalid votes</span>
             <strong>${layout.format_number(ballot.invalid)}</strong>
         </li>
@@ -1517,7 +1537,7 @@
 
 <metal:upload_errors define-macro="upload_errors" i18n:domain="onegov.election_day">
     <div class="after-upload" tal:condition="errors">
-        <div class="alert-box alert" i18n:translate="">
+        <div class="alert alert-danger" i18n:translate="">
             Your results could not be uploaded.
         </div>
         <tal:block metal:use-macro="layout.macros['file_import_errors']" />
@@ -1560,26 +1580,20 @@
 
 <metal:party-strengths-table define-macro="party-strengths-table" i18n:domain="onegov.election_day">
     <tal:block tal:define="voters_counts layout.model.voters_counts|False; year year|None">
-        <div class="tab-navigation clearfix" tal:condition="party_years and not year">
-            <nav class="top-bar" data-topbar="" role="navigation">
-                <ul class="title-area">
-                    <li class="name menu-icon"><span i18n:translate="">Year</span></li>
-                    <li class="toggle-topbar menu-icon"><a href="#"><span></span></a></li>
-                </ul>
-                <div class="top-bar-section">
-                    <ul class="left tabs" data-tab="">
-                        <tal:block tal:repeat="year sorted(party_years, reverse=True)">
-                            <li tal:attributes="class 'active' if repeat.year.start else ''"><a href="#panel_${year}">${year}</a></li>
-                        </tal:block>
-                    </ul>
-                </div>
-            </nav>
+        <div class="tab-navigation" tal:condition="party_years and not year">
+            <ul class="nav nav-tabs" role="tablist" aria-label="Year" i18n:attributes="aria-label">
+                <tal:block tal:repeat="year sorted(party_years, reverse=True)">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" role="tab" data-bs-toggle="tab" data-bs-target="#panel_${year}" aria-controls="panel_${year}" tal:attributes="class 'nav-link active' if repeat.year.start else 'nav-link'; aria-selected 'true' if repeat.year.start else 'false'">${year}</button>
+                    </li>
+                </tal:block>
+            </ul>
         </div>
-        <div class="tabs-content" tal:condition="party_years">
+        <div class="tab-content" tal:condition="party_years">
             <tal:block tal:repeat="current_year sorted(party_years, reverse=True)">
-                <div tal:attributes="class 'content active' if repeat.current_year.start or year == current_year else 'content'" id="panel_${current_year}" tal:condition="not year or year == current_year">
+                <div role="tabpanel" tal:attributes="class 'tab-pane fade show active' if repeat.current_year.start or year == current_year else 'tab-pane fade'" id="panel_${current_year}" tal:condition="not year or year == current_year">
                     <table
-                        class="results tablesaw sortable"
+                        class="table table-striped results tablesaw sortable"
                         data-tablesaw-mode="columntoggle"
                         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
                         data-tablesaw-minimap=""
@@ -1629,7 +1643,7 @@
 <metal:candidate-statistics define-macro="candidate-statistics" i18n:domain="onegov.election_day">
     <div class="candidate-statistics" tal:condition="candidate_statistics">
         <table
-            class="statistics tablesaw sortable"
+            class="table table-striped statistics tablesaw sortable"
             data-tablesaw-mode="columntoggle"
             data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
             data-tablesaw-minimap=""

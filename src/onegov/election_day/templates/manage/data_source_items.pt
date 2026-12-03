@@ -6,16 +6,16 @@
         <div metal:use-macro="layout.macros['breadcrumbs']"></div>
 
         <div class="row manage-data-source-items">
-            <div class="small-12 columns">
+            <div class="col-12">
 
                 <h2><small>${source.name} / ${source.token}</small></h2>
 
                 <div class="row">
-                    <div class="small-12 medium-6 columns">
+                    <div class="col-12 col-md-6">
                         <h1>${title}</h1>
                     </div>
-                    <div class="small-12 medium-6 columns">
-                        <ul class="top-actions text-right">
+                    <div class="col-12 col-md-6">
+                        <ul class="top-actions text-end">
                             <li><a class="action-new" href="${new_item}" i18n:translate>New mapping</a></li>
                         </ul>
                     </div>
@@ -25,7 +25,7 @@
                     No mappings yet.
                 </p>
 
-                <table class="data_source_items tablesaw" data-tablesaw-mode="stack" tal:condition="items">
+                <table class="table table-striped data_source_items tablesaw" data-tablesaw-mode="stack" tal:condition="items">
                     <thead>
                         <tr>
                             <th>${item_name}</th>
@@ -40,19 +40,22 @@
                         <td>${item.number}</td>
                         <td>${item.district}</td>
                         <td class="right-aligned">
-                            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                                <li>
-                                    <a i18n:translate class="action-delete" href="${request.link(item, 'delete')}">Delete</a>
-                                </li>
-                                <li>
-                                    <a i18n:translate class="action-edit" href="${request.link(item, 'edit')}">Edit</a>
-                                </li>
-                            </ul>
+                            <div class="dropdown">
+                                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                                <ul class="actions dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a i18n:translate class="dropdown-item action-delete" href="${request.link(item, 'delete')}">Delete</a>
+                                    </li>
+                                    <li>
+                                        <a i18n:translate class="dropdown-item action-edit" href="${request.link(item, 'edit')}">Edit</a>
+                                    </li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
                 </table>
 
-                <div class="pagination-centered">
+                <div class="d-flex justify-content-center">
                     <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                 </div>
 

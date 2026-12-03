@@ -6,17 +6,17 @@
         <div metal:use-macro="layout.macros['breadcrumbs']"></div>
 
         <div class="row manage-subscribers">
-            <div class="small-12 columns">
+            <div class="col-12">
 
                 <div class="row">
-                    <div class="small-12 medium-9 columns">
+                    <div class="col-12 col-md-9">
                         <h1>
                             <tal:block>${title}</tal:block>
                             <tal:block tal:condition="subscribers">(${count})</tal:block>
                         </h1>
                     </div>
-                    <div class="small-12 medium-3 columns">
-                        <ul class="top-actions text-right">
+                    <div class="col-12 col-md-3">
+                        <ul class="top-actions text-end">
                             <li><a class="action-export" href="${request.link(layout.model, 'export')}" i18n:translate>Export</a></li>
                             <li><a class="action-cleanup" href="${request.link(layout.model, 'cleanup')}" i18n:translate>Cleanup</a></li>
                         </ul>
@@ -24,26 +24,22 @@
                 </div>
 
                 <div class="row">
-                    <div class="small-12 medium-9 columns">
-                        <a tal:condition="not layout.model.active_only" href="${request.link(layout.model.for_active_only(True))}" class="pull-right">
+                    <div class="col-12 col-md-9">
+                        <a tal:condition="not layout.model.active_only" href="${request.link(layout.model.for_active_only(True))}" class="float-end">
                              <i class="fa fa-eye" aria-hidden="true"></i>
                              <span i18n:translate>All</span>
                          </a>
-                        <a tal:condition="layout.model.active_only" href="${request.link(layout.model.for_active_only(False))}" class="pull-right">
+                        <a tal:condition="layout.model.active_only" href="${request.link(layout.model.for_active_only(False))}" class="float-end">
                             <i class="fa fa-eye-slash" aria-hidden="true"></i>
                             <span i18n:translate>Active only</span>
                         </a>
                     </div>
-                    <div class="small-12 medium-3 columns">
+                    <div class="col-12 col-md-3">
                         <form>
-                            <div class="row collapse">
-                                <div class="small-10 columns">
-                                    <input type="text" name="term" value="${term}"/>
-                                </div>
-                                <div class="small-2 columns">
-                                    <span class="postfix"><i class="fa fa-search" aria-hidden="true"></i></span>
-                                </div>
-                              </div>
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="term" value="${term}"/>
+                                <span class="input-group-text"><i class="fa fa-search" aria-hidden="true"></i></span>
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -52,7 +48,7 @@
                     No subscribers yet.
                 </p>
 
-                <table class="subscribers tablesaw" data-tablesaw-mode="stack" tal:condition="subscribers">
+                <table class="table table-striped subscribers tablesaw" data-tablesaw-mode="stack" tal:condition="subscribers">
                     <thead>
                         <tr>
                             <th>${address_title}</th>
@@ -77,16 +73,19 @@
                         <td tal:condition="subscriber.active">✔︎</td>
                         <td tal:condition="not subscriber.active">✘︎</td>
                         <td class="right-aligned">
-                            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                                <li tal:condition="not subscriber.active"><a i18n:translate class="action-activate" href="${request.link(subscriber, 'activate')}">Activate</a></li>
-                                <li tal:condition="subscriber.active"><a i18n:translate class="action-deactivate" href="${request.link(subscriber, 'deactivate')}">Deactivate</a></li>
-                                <li><a i18n:translate class="action-delete" href="${request.link(subscriber, 'delete')}">Delete</a></li>
-                            </ul>
+                            <div class="dropdown">
+                                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                                <ul class="actions dropdown-menu dropdown-menu-end">
+                                    <li tal:condition="not subscriber.active"><a i18n:translate class="dropdown-item action-activate" href="${request.link(subscriber, 'activate')}">Activate</a></li>
+                                    <li tal:condition="subscriber.active"><a i18n:translate class="dropdown-item action-deactivate" href="${request.link(subscriber, 'deactivate')}">Deactivate</a></li>
+                                    <li><a i18n:translate class="dropdown-item action-delete" href="${request.link(subscriber, 'delete')}">Delete</a></li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
                 </table>
 
-                <div tal:condition="subscribers" class="pagination-centered">
+                <div tal:condition="subscribers" class="d-flex justify-content-center">
                     <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                 </div>
 

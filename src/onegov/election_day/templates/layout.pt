@@ -42,55 +42,61 @@
     <script tal:condition="layout.app.sentry_dsn" src="${layout.sentry_init_path}"></script>
 </head>
 <body tal:attributes="layout.custom_body_attributes|{}">
-    <div class="row accessibility-links">
+    <div class="container accessibility-links">
         <a accesskey="0" class="show-only-on-tab" href="${layout.homepage_link}" i18n:translate="">Homepage</a>
         <a accesskey="1" class="show-only-on-tab" href="#content" i18n:translate="">Content</a>
         <a accesskey="3" class="show-only-on-tab" href="${request.link(layout.principal, 'sitemap')}" i18n:translate="">Sitemap</a>
     </div>
-    <div tal:condition="not request.browser_session.get('headerless')" class="row header" tal:define="position request.app.principal.logo_position|'left'">
-        <tal:block tal:condition="position == 'left'">
-            <div class="small-12 medium-4 medium-push-8 columns text-right">
-                <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
-            </div>
-            <div class="small-12 medium-8 medium-pull-4 small-only-text-center columns">
-                <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
-                    <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing" >
-                </a>
-            </div>
-        </tal:block>
-        <tal:block tal:condition="position == 'right'">
-            <div class="small-12 columns text-right">
-                <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
-            </div>
-            <div class="small-12 columns text-right">
-                <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
-                    <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing">
-                </a>
-            </div>
-        </tal:block>
+    <div tal:condition="not request.browser_session.get('headerless')" class="container">
+        <div class="row header" tal:define="position request.app.principal.logo_position|'left'">
+            <tal:block tal:condition="position == 'left'">
+                <div class="col-12 col-md-4 order-md-2 text-end">
+                    <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
+                </div>
+                <div class="col-12 col-md-8 order-md-1 text-center text-md-start">
+                    <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
+                        <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing" >
+                    </a>
+                </div>
+            </tal:block>
+            <tal:block tal:condition="position == 'right'">
+                <div class="col-12 text-end">
+                    <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
+                </div>
+                <div class="col-12 text-end">
+                    <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
+                        <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing">
+                    </a>
+                </div>
+            </tal:block>
+        </div>
     </div>
 
     <div class="before-content">
-        <div class="row">
-            <div class="columns small-12">
-                <div metal:define-slot="before-content"></div>
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <div metal:define-slot="before-content"></div>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="content" id="content">
-        <div class="row">
-          <div class="small-12 columns" id="alert-boxes">
-            <div tal:repeat="message request.consume_messages()" data-alert class="alert-box ${message.type}">
-              <tal:block tal:content="message.text" />
-              <a href="#" class="close">&times;</a>
+        <div class="container">
+            <div class="row">
+                <div class="col-12" id="alert-boxes">
+                    <div tal:repeat="message request.consume_messages()" class="alert alert-${message.bs_type} alert-dismissible fade show" role="alert">
+                        <tal:block tal:content="message.text" />
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" i18n:attributes="aria-label"></button>
+                    </div>
+                </div>
             </div>
-          </div>
-        </div>
 
-        <div class="row">
-            <div class="columns small-12">
-                <div metal:define-slot="content"></div>
+            <div class="row">
+                <div class="col-12">
+                    <div metal:define-slot="content"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -99,58 +105,62 @@
         <h2 class="visually-hidden" i18n:translate>
             Footer
         </h2>
-        <div class="row">
-            <div class="small-12 medium-4 medium-push-4 columns text-center">
-                <h3 class="visually-hidden" i18n:translate>
-                    Language
-                </h3>
-                <ul class="locales horizontal">
-                    <li tal:repeat="(name, url) layout.locales">
-                        <a tal:condition="request.locale not in url" href="${url}">${name}</a>
-                        <strong tal:condition="request.locale in url">${name}</strong>
-                    </li>
-                </ul>
-            </div>
-            <div class="small-12 medium-4 medium-pull-4 columns small-only-text-center">
-                <ul class="additional-links">
-                    <li>&copy; ${layout.copyright_year} ${layout.principal.name}</li>
-                    <li>
-                        <ul class="horizontal">
-                            <li>
-                                <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud</a>
-                            </li>
-                            <li>
-                                <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}">${layout.app.version}</a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li>
-                        <ul class="horizontal">
-                            <li>
-                                <a class="open-data-link" href="${layout.opendata_link}" i18n:translate>Open Data</a>
-                            </li>
-                            <li>
-                                <a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}" i18n:translate>Sitemap</a>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-            <div class="small-12 medium-4 columns small-only-text-center medium-text-right manage-links">
-                <p tal:condition="layout.login_link"><a href="${layout.login_link}" i18n:translate>Login</a></p>
-                <tal:block condition="layout.logout_link" >
-                <p>
-                    <span i18n:translate>You are logged in: </span>
-                    <a href="${layout.manage_link}" i18n:translate>Manage</a> |
-                    <a href="${layout.logout_link}" i18n:translate>Logout</a><br>
-                </p>
-                </tal:block>
+        <div class="container">
+            <div class="row">
+                <div class="col-12 col-md-4 order-md-2 text-center">
+                    <h3 class="visually-hidden" i18n:translate>
+                        Language
+                    </h3>
+                    <ul class="locales horizontal list-inline">
+                        <li class="list-inline-item" tal:repeat="(name, url) layout.locales">
+                            <a tal:condition="request.locale not in url" href="${url}">${name}</a>
+                            <strong tal:condition="request.locale in url">${name}</strong>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-12 col-md-4 order-md-1 text-center text-md-start">
+                    <ul class="additional-links list-unstyled">
+                        <li>&copy; ${layout.copyright_year} ${layout.principal.name}</li>
+                        <li>
+                            <ul class="horizontal list-inline">
+                                <li class="list-inline-item">
+                                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud</a>
+                                </li>
+                                <li class="list-inline-item">
+                                    <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}">${layout.app.version}</a>
+                                </li>
+                            </ul>
+                        </li>
+                        <li>
+                            <ul class="horizontal list-inline">
+                                <li class="list-inline-item">
+                                    <a class="open-data-link" href="${layout.opendata_link}" i18n:translate>Open Data</a>
+                                </li>
+                                <li class="list-inline-item">
+                                    <a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}" i18n:translate>Sitemap</a>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-12 col-md-4 order-md-3 text-center text-md-end manage-links">
+                    <p tal:condition="layout.login_link"><a href="${layout.login_link}" i18n:translate>Login</a></p>
+                    <tal:block condition="layout.logout_link" >
+                    <p>
+                        <span i18n:translate>You are logged in: </span>
+                        <a href="${layout.manage_link}" i18n:translate>Manage</a> |
+                        <a href="${layout.logout_link}" i18n:translate>Logout</a><br>
+                    </p>
+                    </tal:block>
+                </div>
             </div>
         </div>
     </footer>
     <footer tal:condition="request.browser_session.get('headerless')">
-        <div class="row">
-            <div class="small-12 columns">&copy; ${layout.copyright_year} ${layout.principal.name}</div>
+        <div class="container">
+            <div class="row">
+                <div class="col-12">&copy; ${layout.copyright_year} ${layout.principal.name}</div>
+            </div>
         </div>
     </footer>
     <tal:block tal:content="layout.principal.analytics|nothing" />

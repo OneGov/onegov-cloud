@@ -6,14 +6,14 @@
         <div metal:use-macro="layout.macros['breadcrumbs']"></div>
 
         <div class="row manage-screens">
-            <div class="small-12 columns">
+            <div class="col-12">
 
                 <div class="row">
-                    <div class="small-12 medium-6 columns">
+                    <div class="col-12 col-md-6">
                         <h1>${title}</h1>
                     </div>
-                    <div class="small-12 medium-6 columns">
-                        <ul class="top-actions text-right">
+                    <div class="col-12 col-md-6">
+                        <ul class="top-actions text-end">
                             <li><a class="action-new" href="${new_screen}" i18n:translate>New screen</a></li>
                             <li><a class="action-export" href="${export}" i18n:translate>Export</a></li>
                         </ul>
@@ -24,7 +24,7 @@
                     No screens yet.
                 </p>
 
-                <table class="screens tablesaw" data-tablesaw-mode="stack" tal:condition="screens">
+                <table class="table table-striped screens tablesaw" data-tablesaw-mode="stack" tal:condition="screens">
                     <thead>
                         <tr>
                             <th i18n:translate>Number</th>
@@ -42,22 +42,25 @@
                         <td tal:condition="screen.model"><a href="${request.link(screen.model)}">${screen.model.title}</a></td>
                         <td tal:condition="not: screen.model">-</td>
                         <td class="right-aligned">
-                            <ul class="actions" data-title="Actions" i18n:attributes="data-title">
-                                <li>
-                                    <a i18n:translate class="action-delete" href="${request.link(screen)}">View</a>
-                                </li>
-                                <li>
-                                    <a i18n:translate class="action-edit" href="${request.link(screen, 'edit')}">Edit</a>
-                                </li>
-                                <li>
-                                    <a i18n:translate class="action-delete" href="${request.link(screen, 'delete')}">Delete</a>
-                                </li>
-                            </ul>
+                            <div class="dropdown">
+                                <button class="btn btn-secondary btn-sm dropdown-toggle action-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Actions</button>
+                                <ul class="actions dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a i18n:translate class="dropdown-item action-delete" href="${request.link(screen)}">View</a>
+                                    </li>
+                                    <li>
+                                        <a i18n:translate class="dropdown-item action-edit" href="${request.link(screen, 'edit')}">Edit</a>
+                                    </li>
+                                    <li>
+                                        <a i18n:translate class="dropdown-item action-delete" href="${request.link(screen, 'delete')}">Delete</a>
+                                    </li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
                 </table>
 
-                <div class="pagination-centered">
+                <div class="d-flex justify-content-center">
                     <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model;" />
                 </div>
 

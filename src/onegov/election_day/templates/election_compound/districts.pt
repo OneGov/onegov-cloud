@@ -21,7 +21,7 @@
             <h3 tal:content="layout.title()" />
 
             <div class="row" tal:condition="layout.show_map">
-                <div class="small-12 small-centered medium-8 large-6 columns map-container">
+                <div class="col-12 mx-auto col-md-8 col-lg-6 map-container">
 
                     <tal:block metal:use-macro="layout.macros['election-compound-districts-map']" tal:define="embed True"/>
 

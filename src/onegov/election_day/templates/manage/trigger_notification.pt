@@ -6,10 +6,10 @@
         <span class="shortcode large" tal:condition="shortcode|nothing">${shortcode}</span>
         <h1>${title}</h1>
         <h2 tal:condition="subtitle|nothing" class="subheader">${subtitle}</h2>
-        <div class="panel warning" tal:condition="callout|nothing">
+        <div class="alert alert-warning" tal:condition="callout|nothing">
              <p>${callout}</p>
         </div>
-        <div class="panel">
+        <div class="card card-body bg-body-tertiary mb-3">
             <p i18n:translate>This will trigger the following notifications:</p>
             <ul>
                 <li i18n:translate>
@@ -28,7 +28,7 @@
                  <a href="${request.link(request.app.principal, 'trigger-notifications')}" i18n:translate>Trigger notifications</a>.
             </p>
         </div>
-        <div class="panel">
+        <div class="card card-body bg-body-tertiary mb-3">
             <p i18n:translate>Last notifications:</p>
             <ul tal:condition="last_notifications">
                 <li tal:repeat="last_notification last_notifications[:20]">
@@ -41,8 +41,8 @@
         </div>
         <p tal:condition="message|nothing">${message}</p>
         <div tal:condition="show_form|True" class="row">
-            <div class="small-12 columns">
-                <div tal:condition="form.error_message|form.errors|nothing" data-alert class="alert-box alert">
+            <div class="col-12">
+                <div tal:condition="form.error_message|form.errors|nothing" class="alert alert-danger">
                     <tal:block tal:condition="not:form.error_message|nothing" i18n:translate>The form contains errors. Please check the marked fields.</tal:block>
                     <tal:block tal:condition="form.error_message|nothing" i18n:translate>${form.error_message}</tal:block>
                 </div>

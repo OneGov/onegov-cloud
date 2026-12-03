@@ -1965,5 +1965,11 @@ msgstr "Nessuna elezione secondo il sistema proporzionale"
 msgid "The data source is not configured properly"
 msgstr "L'origine dati non è configurata correttamente"
 
+msgid "Toggle navigation"
+msgstr "Mostra/nascondi la navigazione"
+
+msgid "Close"
+msgstr "Chiudi"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

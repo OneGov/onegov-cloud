@@ -1966,5 +1966,11 @@ msgstr "Keine Proporzwahl"
 msgid "The data source is not configured properly"
 msgstr "Die Datenquellekonfiguration ist ungültig"
 
+msgid "Toggle navigation"
+msgstr "Navigation umschalten"
+
+msgid "Close"
+msgstr "Schliessen"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"
