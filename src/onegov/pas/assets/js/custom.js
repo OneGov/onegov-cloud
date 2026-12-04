@@ -186,6 +186,7 @@ function fetchCommissionMembers() {
 function restrictSelectOptions(select, allowedValues) {
   // Hides options not in allowedValues; null shows all options
   let cleared = false;
+  const remaining = [];
   select.querySelectorAll('option').forEach((option) => {
     const allowed = !allowedValues || !option.value
       || allowedValues.includes(option.value);
@@ -195,11 +196,13 @@ function restrictSelectOptions(select, allowedValues) {
       option.selected = false;
       cleared = true;
     }
+    if (allowed && option.value) {
+      remaining.push(option);
+    }
   });
-  // A single select would otherwise silently fall back to the first
-  // remaining option, clear it visibly instead
   if (cleared && !select.multiple) {
-    select.value = '';
+    // auto-select a lone remaining option, otherwise clear the field
+    select.value = remaining.length === 1 ? remaining[0].value : '';
   }
   $(select).trigger('chosen:updated');
 }
