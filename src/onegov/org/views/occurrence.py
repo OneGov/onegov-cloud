@@ -58,7 +58,6 @@ def get_filters(
             CoreLink(
                 text=link_title(keyword, value),
                 active=value in selected,
-                url='#',
                 rounded=keyword in radio_fields,
                 attrs={
                     'rel': 'nofollow',
