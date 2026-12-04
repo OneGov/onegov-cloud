@@ -181,7 +181,7 @@ def test_imported_business_links_without_agenda(client: Client) -> None:
         political_business_type='protocol',
         meta={'self_id': '10', 'ogi_meeting_ids': ['20']},
     )
-    business.chronology = '<p>Bericht <strong>Inhalt</strong></p>'
+    business.brief_minutes = '<p>Bericht <strong>Inhalt</strong></p>'
     hidden = PoliticalBusiness(
         title='Hidden Protocol',
         political_business_type='protocol',
