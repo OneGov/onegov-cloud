@@ -3,10 +3,31 @@ from typing import TYPE_CHECKING
 
 from freezegun import freeze_time
 from onegov.newsletter import RecipientCollection
+from onegov.org.models import RISParliamentarian
 from onegov.org.models import RISParliamentarianCollection
+from onegov.org.models import RISParliamentarianRole
+from onegov.parliament.models.parliamentarian_role import (
+    PARLIAMENTARIAN_ROLES
+)
 
 if TYPE_CHECKING:
     from .conftest import Client
+
+
+def test_parliamentarian_role_labels(client: Client) -> None:
+    session = client.app.session()
+    parliamentarian = RISParliamentarian(first_name='First', last_name='Last')
+    session.add(parliamentarian)
+    session.flush()
+
+    for value, label in PARLIAMENTARIAN_ROLES.items():
+        role = RISParliamentarianRole(
+            parliamentarian_id=parliamentarian.id,
+            role=value,
+        )
+        session.add(role)
+        session.flush()
+        assert role.role_label == label
 
 
 def test_parliamentarian_creation_requires_private_permission(
