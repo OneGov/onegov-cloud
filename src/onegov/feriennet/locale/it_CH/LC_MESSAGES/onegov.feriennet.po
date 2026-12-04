@@ -3592,3 +3592,32 @@ msgstr "L'email del mittente non è disponibile"
 #, python-format
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} partecipanti registrati"
+
+msgid "Your account will be deleted"
+msgstr "Il suo account verrà eliminato"
+
+msgid "The login link is invalid or has expired."
+msgstr "Il link di accesso non è valido o è scaduto."
+
+msgid "You have been logged in. Your account will be kept."
+msgstr "Accesso effettuato. Il suo account verrà mantenuto."
+
+#, python-format
+msgid ""
+"You have not logged in for over ${years} years. If you do not log in by "
+"${date}, your account and all associated data will be permanently deleted."
+msgstr ""
+"Non effettua l'accesso da oltre ${years} anni. Se non effettua l'accesso "
+"entro il ${date}, il suo account e tutti i dati associati verranno eliminati "
+"definitivamente."
+
+msgid "To keep your account, simply log in using the following link:"
+msgstr ""
+"Per mantenere il suo account, effettui semplicemente l'accesso tramite il "
+"seguente link:"
+
+msgid "Log in and keep my account"
+msgstr "Accedi e mantieni il mio account"
+
+msgid "If you no longer need your account, you do not have to do anything."
+msgstr "Se non ha più bisogno del suo account, non deve fare nulla."
