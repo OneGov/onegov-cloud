@@ -79,18 +79,28 @@ def test_is_president_for_attendance() -> None:
     )
 
     # a plenary session defers to the kantonsrat president
-    plenary = _obj(type='plenary', date=date(2021, 6, 1))
+    plenary = _obj(
+        type='plenary', date=date(2021, 6, 1),
+        presidential_substitute=False)
     assert is_president_for_attendance(president, plenary) is True
 
     # a commission session without a commission id is never president
     no_commission = _obj(
-        type='commission', commission_id=None, date=date(2021, 6, 1))
+        type='commission', commission_id=None, date=date(2021, 6, 1),
+        presidential_substitute=False)
     assert is_president_for_attendance(president, no_commission) is False
 
     # a commission session defers to has_commission_presidency
     commission = _obj(
-        type='commission', commission_id='c1', date=date(2021, 6, 1))
+        type='commission', commission_id='c1', date=date(2021, 6, 1),
+        presidential_substitute=False)
     assert is_president_for_attendance(president, commission) is True
+
+    # a presidential substitute is always paid like the presidency
+    substitute = _obj(
+        type='commission', commission_id=None, date=date(2021, 6, 1),
+        presidential_substitute=True)
+    assert is_president_for_attendance(president, substitute) is True
 
 
 def test_last_name_sort_key_orders_by_last_name() -> None:
