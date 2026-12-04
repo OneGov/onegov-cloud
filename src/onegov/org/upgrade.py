@@ -26,6 +26,7 @@ from onegov.org.models import (
 from onegov.org.models.political_business import (
     POLITICAL_BUSINESS_STATUS,
     POLITICAL_BUSINESS_TYPE,
+    PoliticalBusiness,
 )
 from onegov.org.utils import annotate_html
 from onegov.page import Page, PageCollection
@@ -36,6 +37,7 @@ from onegov.user import User, UserGroup
 from zope.sqlalchemy import mark_changed
 from sqlalchemy import Boolean, Column, Enum, ForeignKey, Text, UUID, text
 from sqlalchemy.orm import undefer, selectinload, load_only
+from sqlalchemy.orm.attributes import flag_modified
 
 
 from typing import Any, TYPE_CHECKING
@@ -1189,3 +1191,18 @@ def clear_exivo_credentials_and_kaba_components(
            SET meta = meta - 'kaba_components'
          wHERE meta ? 'kaba_components'
     """))
+
+
+@upgrade_task('Rename political business chronology to brief_minutes')
+def rename_political_business_chronology(context: UpgradeContext) -> None:
+    if not context.has_table('par_political_businesses'):
+        return
+
+    businesses = context.session.query(PoliticalBusiness).options(
+        undefer(PoliticalBusiness.content)
+    )
+    for business in businesses:
+        content = business.content
+        if 'chronology' in content:
+            content['brief_minutes'] = content.pop('chronology')
+            flag_modified(business, 'content')

@@ -940,7 +940,7 @@ class OGIImporter:
                 text(data.get('Geschäftsart'))
             ]
             business.status = statuses.get(text(data.get('Status')))
-            business.chronology = str(
+            business.brief_minutes = str(
                 sanitize_html(markup(data.get('Beschreibung', [])))
             )
             participants = data.get(
