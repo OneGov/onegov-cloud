@@ -1,8 +1,117 @@
 # Changes
 
+## 2026.66
+
+`2026-12-04` | [97a5631e31...a18c5a6acc](https://github.com/OneGov/onegov-cloud/compare/97a5631e31^...a18c5a6acc)
+
+### Event
+
+##### Use intercooler filter links to stop bots from crawling
+
+Adds a filters view that sorts the non-XHR requests out redirecting them to the bare collection view
+
+`Feature` | [OGC-3694](https://linear.app/onegovcloud/issue/OGC-3694) | [831279dfc7](https://github.com/onegov/onegov-cloud/commit/831279dfc756807b82bcd962b99874f861d81868)
+
+##### Remove duplicated url in href attribute for filters
+
+`Bugfix` | [OGC-3694](https://linear.app/onegovcloud/issue/OGC-3694) | [766c89270d](https://github.com/onegov/onegov-cloud/commit/766c89270df91f1b900d4143921ccdbc41a00885)
+
+### Org
+
+##### Encouraging settings text for data minimization
+
+`Feature` | [OGC-3697](https://linear.app/onegovcloud/issue/OGC-3697) | [2bd9b97456](https://github.com/onegov/onegov-cloud/commit/2bd9b974564cddd58a56065736ad37a447d8b819)
+
+##### Admin call out upon login if no data minimization policy
+
+`Feature` | [OGC-3695](https://linear.app/onegovcloud/issue/OGC-3695) | [2ee2605013](https://github.com/onegov/onegov-cloud/commit/2ee2605013bd28589da823b3635af47093c9f749)
+
+##### Fixes bug when refreshing invoice items in some RSV ticket views
+
+`Bugfix` | [OGC-3719](https://linear.app/onegovcloud/issue/OGC-3719) | [877998c154](https://github.com/onegov/onegov-cloud/commit/877998c154a045f55117357ac16ec50342ba0fdd)
+
+##### Fixes device filter for exivo device query
+
+`Bugfix` | [OGC-2904](https://linear.app/onegovcloud/issue/OGC-2904) | [a18c5a6acc](https://github.com/onegov/onegov-cloud/commit/a18c5a6acc2ad05d74fc1c3acc2c094521702665)
+
+### Pas
+
+##### Reduces duplication by extracting a function.
+
+`Feature` | [dd6ae41b5c](https://github.com/onegov/onegov-cloud/commit/dd6ae41b5c844be26753774edb50a75c990d0608)
+
+##### Adds sortable columns to the attendence overview.
+
+`Feature` | [OGC-3604](https://linear.app/onegovcloud/issue/OGC-3604) | [74ffe7f052](https://github.com/onegov/onegov-cloud/commit/74ffe7f0521be68183aaa049c093cc767c17f56b)
+
+##### Shows plenary member selection in five columns sorted by last name.
+
+`Feature` | [OGC-3601](https://linear.app/onegovcloud/issue/OGC-3601) | [158534bf29](https://github.com/onegov/onegov-cloud/commit/158534bf29becd73d03b787d8c6d5e7075cda02b)
+
+##### Adds Excel export of attendances for commission presidents.
+
+`Feature` | [OGC-3610](https://linear.app/onegovcloud/issue/OGC-3610) | [02b3d389a5](https://github.com/onegov/onegov-cloud/commit/02b3d389a5009d1a16e2d5b614bbe2a971e4ec04)
+
+##### Renames commission closure checkbox label.
+
+Also removes the Abschluss checkbox from the plenary bulk edit form: it
+was only inherited from the commission base form and has no effect, since
+plenary attendances have no commission to close.
+
+`Feature` | [OGC-3670](https://linear.app/onegovcloud/issue/OGC-3670) | [e69e141045](https://github.com/onegov/onegov-cloud/commit/e69e141045d08287898e0fbbd7589b4ef5a4a3d7)
+
+##### Commission presidents can now book hours retroactively for members.
+
+Commission presidents can select everyone who was a member during the
+current settlement run. Members who have since left are shown with
+their exit date, so they are not booked by accident.
+
+`Feature` | [OGC-3600](https://linear.app/onegovcloud/issue/OGC-3600) | [9728296d08](https://github.com/onegov/onegov-cloud/commit/9728296d0893ae3498e775bd589b8bbc1473e59f)
+
+##### Adds presidential substitute booking with president rate.
+
+Admins can book a substitute of the presidency for a plenary session,
+the file study of a commission or the meeting of an intercantonal
+commission. The substitute has to be a commission member and replaces a
+regular booking instead of being paid on top of it.
+
+`Feature` | [OGC-3608](https://linear.app/onegovcloud/issue/OGC-3608) | [f173de7201](https://github.com/onegov/onegov-cloud/commit/f173de72014bcb0be2379890ffcd3c825ff1d654)
+
+##### Sorts bulk attendance pdf by last name.
+
+`Bugfix` | [OGC-3718](https://linear.app/onegovcloud/issue/OGC-3718) | [36ad320681](https://github.com/onegov/onegov-cloud/commit/36ad320681fd92d2259183e970c7ea3806a6efbb)
+
+##### Fix failing tests [skip-ci]
+
+`Bugfix` | [NONE](#NONE) | [7a975b1827](https://github.com/onegov/onegov-cloud/commit/7a975b1827b128bd6fd6da2d3f5347c8aadf6ebd)
+
+### Server
+
+##### Replaces bjoern with gunicorn
+
+`Feature` | [OGC-3717](https://linear.app/onegovcloud/issue/OGC-3717) | [97a5631e31](https://github.com/onegov/onegov-cloud/commit/97a5631e31b2defe382128287157f079c77424ff)
+
+##### Fixes gunicorn errors getting swallowed by default logging
+
+With bjoern errors got printed to the output without going through
+Python's logging machinery. By default we disable all existing loggers
+which includes gunicorn's error logger. For now we force re-enable
+the error logger, so we keep the old behavior we had with bjoern.
+
+Longer term we should probably update our logging configuration and
+re-evaluate what should show up in the logs.
+
+`Bugfix` | [4ed53cccbe](https://github.com/onegov/onegov-cloud/commit/4ed53cccbe814383bbe081557523fe1ee6c64982)
+
+### Ticket
+
+##### Allow multiple file uploads on ticket notes/chats
+
+`Feature` | [OGC-3671](https://linear.app/onegovcloud/issue/OGC-3671) | [7584fad76e](https://github.com/onegov/onegov-cloud/commit/7584fad76ec212c5c244656e1cf24037b6d05ef8)
+
 ## 2026.65
 
-`2026-12-02` | [8418106f5c...aa5737ffb7](https://github.com/OneGov/onegov-cloud/compare/8418106f5c^...aa5737ffb7)
+`2026-12-02` | [8418106f5c...92a98d612a](https://github.com/OneGov/onegov-cloud/compare/8418106f5c^...92a98d612a)
 
 ### Core
 
@@ -5595,48 +5704,4 @@ Sentry: https://seantis-gmbh.sentry.io/issues/6778531266/
 ##### Makes form fields in edit meeting evenly wide.
 
 `Bugfix` | [OGC-2453](https://linear.app/onegovcloud/issue/OGC-2453) | [0727a45720](https://github.com/onegov/onegov-cloud/commit/0727a457205f90d675509f671f03f8275050d9ed)
-
-## 2025.37
-
-`2025-07-31` | [7f64381a29...a77c094060](https://github.com/OneGov/onegov-cloud/compare/7f64381a29^...a77c094060)
-
-### Dir
-
-##### Bring fields in same field set together
-
-`Bugfix` | [NONE](#NONE) | [af00a3b5c1](https://github.com/onegov/onegov-cloud/commit/af00a3b5c16c24414ed77881483fa0fbdc3dd900)
-
-### Org
-
-##### Adds ticket invoices with individual items
-
-This allows more robust modifications of ticket details with those
-modifications resulting in correct price changes. While also itemizing
-manually granted discounts or surcharges.
-
-`Feature` | [OGC-2321](https://linear.app/onegovcloud/issue/OGC-2321) | [69cd95cb21](https://github.com/onegov/onegov-cloud/commit/69cd95cb21bf0ab4857a842c0d05c97b32fe99b5)
-
-##### Fixes mTAN statistics not being sent for every month
-
-The previous fix actually introduced the problem it claimed to fix
-
-`Bugfix` | [OGC-2288](https://linear.app/onegovcloud/issue/OGC-2288) | [7591396b9a](https://github.com/onegov/onegov-cloud/commit/7591396b9aa9941fa7f286fb6487dbd7c5621035)
-
-### Pas
-
-##### Allows to copy rate set.
-
-`Feature` | [OGC-2443](https://linear.app/onegovcloud/issue/OGC-2443) | [e9c88617b2](https://github.com/onegov/onegov-cloud/commit/e9c88617b20557827b703420693ccd369aed1d91)
-
-### Ris
-
-##### Show parliamentarians place of residence
-
-Display private address if available, otherwise show place of residence
-
-`Feature` | [OGC-2487](https://linear.app/onegovcloud/issue/OGC-2487) | [7f64381a29](https://github.com/onegov/onegov-cloud/commit/7f64381a29f3eb772b43d19bf35f9474a70f3943)
-
-##### Make parliamentarian labels gender neutral
-
-`Feature` | [OGC-2486](https://linear.app/onegovcloud/issue/OGC-2486) | [5d8720535d](https://github.com/onegov/onegov-cloud/commit/5d8720535d0c28a68aa2e83502a2116301ace794)
 
