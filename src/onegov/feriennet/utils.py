@@ -6,11 +6,86 @@ if TYPE_CHECKING:
     from onegov.activity import Activity
     from onegov.activity import Occasion
     from onegov.activity.types import BoundedIntegerRange
+    from onegov.feriennet.app import FeriennetApp
     from onegov.feriennet.request import FeriennetRequest
+    from onegov.user import User
     from collections.abc import Iterable, Iterator
     from decimal import Decimal
+    from sqlalchemy.orm import Session
 
 NAME_SEPARATOR = '\u00A0'  # non-breaking space
+
+
+def delete_user_and_data(
+    session: Session,
+    user: User,
+    app: FeriennetApp,
+    *,
+    cascade_activities: bool = False
+) -> None:
+    """ Hard-deletes a user and all associated feriennet data.
+
+    With ``cascade_activities`` the user's own activities are deleted too,
+    including their occasions and *all* bookings on them (even other users').
+    Without it the caller must ensure the user organizes no activities, or a
+    foreign key violation is raised.
+
+    """
+    from onegov.activity import Activity, Attendee, Booking, Occasion
+    from onegov.activity.models.invoice import BookingPeriodInvoice
+    from onegov.activity.models.publication_request import PublicationRequest
+    from onegov.pay.models import InvoiceItem
+    from sqlalchemy.orm import joinedload, selectinload
+
+    if cascade_activities:
+        activities = session.query(Activity).filter_by(
+            username=user.username).all()
+        for activity in activities:
+            occasions = session.query(Occasion).filter_by(
+                activity_id=activity.id).all()
+            for occasion in occasions:
+                for booking in session.query(Booking).filter_by(
+                        occasion_id=occasion.id):
+                    session.delete(booking)
+                session.flush()
+                session.delete(occasion)  # dates/needs/volunteers cascade
+            for pr in session.query(PublicationRequest).filter_by(
+                    activity_id=activity.id):
+                session.delete(pr)
+            session.flush()
+            session.delete(activity)
+        session.flush()
+
+    attendees = session.query(Attendee).options(
+        joinedload(Attendee.bookings)
+    ).filter(Attendee.username == user.username).all()
+
+    for attendee in attendees:
+        for booking in attendee.bookings:
+            session.delete(booking)
+        session.flush()
+
+    invoices = session.query(BookingPeriodInvoice).filter(
+        BookingPeriodInvoice.user_id == user.id
+    ).options(
+        selectinload(BookingPeriodInvoice.items).selectinload(
+            InvoiceItem.payments
+        )
+    )
+    for invoice in invoices:
+        for item in invoice.items:
+            if item.payments:
+                item.payments = []
+                session.flush()
+            session.delete(item)
+        session.delete(invoice)
+
+    for attendee in attendees:
+        session.delete(attendee)
+
+    user.logout_all_sessions(app)
+    session.delete(user)
+    session.flush()
 
 
 def encode_name(first_name: str, last_name: str) -> str:

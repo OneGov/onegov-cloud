@@ -4,12 +4,11 @@ from onegov.activity.models.invoice import BookingPeriodInvoice
 from onegov.core.security import Secret
 from onegov.feriennet import FeriennetApp, _
 from onegov.feriennet.layout import UserLayout
+from onegov.feriennet.utils import delete_user_and_data
 from onegov.org.views.usermanagement import get_manage_user_form
-from onegov.pay.models import InvoiceItem
 from onegov.town6.views.usermanagement import (
     town_handle_manage_user, town_view_user)
 from onegov.user import User
-from sqlalchemy.orm import joinedload, selectinload
 
 
 from typing import TYPE_CHECKING
@@ -108,40 +107,8 @@ def delete_user(self: User, request: FeriennetRequest) -> None:
         return
 
     try:
-        attendees = session.query(Attendee).options(
-            joinedload(Attendee.bookings)
-        ).filter(Attendee.username == self.username).all()
-
-        # Delete bookings individually
-        for attendee in attendees:
-            for booking in attendee.bookings:
-                session.delete(booking)
-            session.flush()
-
-        # Delete invoice_items and invoices
-        invoices = session.query(BookingPeriodInvoice).filter(
-            BookingPeriodInvoice.user_id == self.id
-        ).options(
-            selectinload(BookingPeriodInvoice.items).selectinload(
-                InvoiceItem.payments
-            )
-        )
-        for invoice in invoices:
-            for item in invoice.items:
-                # unlink payments from invoice items
-                if item.payments:
-                    item.payments = []
-                    session.flush()
-                session.delete(item)
-            session.delete(invoice)
-
-        # Delete attendees
-        for attendee in attendees:
-            session.delete(attendee)
-
-        # Delete the user
-        self.logout_all_sessions(app)
-        session.delete(self)
+        # organizer guard above rules out activities, so no cascade needed
+        delete_user_and_data(session, self, app)
 
         name = self.realname or self.username
         request.success(_(

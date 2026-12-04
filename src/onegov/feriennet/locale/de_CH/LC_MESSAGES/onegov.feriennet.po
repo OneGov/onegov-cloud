@@ -3658,3 +3658,31 @@ msgstr "Die E-Mail-Adresse des Absenders ist nicht verfügbar"
 #, python-format
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} registierte Teilnehmende"
+
+msgid "Your account will be deleted"
+msgstr "Ihr Konto wird gelöscht"
+
+msgid "The login link is invalid or has expired."
+msgstr "Der Anmeldelink ist ungültig oder abgelaufen."
+
+msgid "You have been logged in. Your account will be kept."
+msgstr "Sie wurden angemeldet. Ihr Konto bleibt bestehen."
+
+#, python-format
+msgid ""
+"You have not logged in for over ${years} years. If you do not log in by "
+"${date}, your account and all associated data will be permanently deleted."
+msgstr ""
+"Sie haben sich seit über ${years} Jahren nicht mehr angemeldet. Wenn Sie "
+"sich nicht bis zum ${date} anmelden, werden Ihr Konto und alle zugehörigen "
+"Daten unwiderruflich gelöscht."
+
+msgid "To keep your account, simply log in using the following link:"
+msgstr ""
+"Um Ihr Konto zu behalten, melden Sie sich einfach über den folgenden Link an:"
+
+msgid "Log in and keep my account"
+msgstr "Anmelden und Konto behalten"
+
+msgid "If you no longer need your account, you do not have to do anything."
+msgstr "Wenn Sie Ihr Konto nicht mehr benötigen, müssen Sie nichts tun."
