@@ -58,18 +58,17 @@ def get_filters(
             CoreLink(
                 text=link_title(keyword, value),
                 active=value in selected,
-                url=(url := request.link(
-                    self.for_toggled_keyword_value(
-                        keyword,
-                        value,
-                        singular=keyword in radio_fields,
-                    ),
-                    name=view_name
-                )),
                 rounded=keyword in radio_fields,
                 attrs={
                     'rel': 'nofollow',
-                    'ic-get-from': url,
+                    'ic-get-from': request.link(
+                        self.for_toggled_keyword_value(
+                            keyword,
+                            value,
+                            singular=keyword in radio_fields,
+                        ),
+                        name=view_name
+                    ),
                     'ic-target': '#content',
                     'ic-select-from-response': '#content',
                 }
@@ -120,11 +119,11 @@ def view_occurrences(
         tags = [
             Link(
                 text=translation + f' ({self.tag_counts[tag]})',
-                url=(url := request.link(
-                    self.for_filter(tag=tag), name='filters')),
+                url='#',
                 attributes={
                     'rel': 'nofollow',
-                    'ic-get-from': url,
+                    'ic-get-from': request.link(
+                        self.for_filter(tag=tag), name='filters'),
                     'ic-target': '#content',
                     'ic-select-from-response': '#content',
                 },
@@ -135,11 +134,11 @@ def view_occurrences(
     locations = [
         Link(
             text=location,
-            url=(url := request.link(
-                self.for_filter(location=location), name='filters')),
+            url='#',
             attributes={
                 'rel': 'nofollow',
-                'ic-get-from': url,
+                'ic-get-from': request.link(
+                    self.for_filter(location=location), name='filters'),
                 'ic-target': '#content',
                 'ic-select-from-response': '#content',
             },
@@ -161,11 +160,11 @@ def view_occurrences(
     ranges = [
         Link(
             text=_('All'),
-            url=(url := request.link(
-                self.for_filter(start=None, end=None), name='filters')),
+            url='#',
             attributes={
                 'rel': 'nofollow',
-                'ic-get-from': url,
+                'ic-get-from': request.link(
+                    self.for_filter(start=None, end=None), name='filters'),
                 'ic-target': '#content',
                 'ic-select-from-response': '#content',
             },
@@ -174,12 +173,12 @@ def view_occurrences(
     ] + [
         Link(
             text=label,
-            url=(url := request.link(
-                self.for_filter(range=range, start=None, end=None),
-                name='filters')),
+            url='#',
             attributes={
                 'rel': 'nofollow',
-                'ic-get-from': url,
+                'ic-get-from': request.link(
+                    self.for_filter(range=range, start=None, end=None),
+                    name='filters'),
                 'ic-target': '#content',
                 'ic-select-from-response': '#content',
             },
