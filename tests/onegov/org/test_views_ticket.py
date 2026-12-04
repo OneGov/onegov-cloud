@@ -7,17 +7,23 @@ import transaction
 
 from datetime import date, timedelta, datetime
 from freezegun import freeze_time
-from onegov.chat import MessageCollection
-from onegov.core.utils import module_path
+from onegov.chat import MessageCollection, MessageFile
+from onegov.chat.upgrade import adopt_message_file_association_as_files
+from sqlalchemy import text
+from onegov.core.utils import Bunch, module_path
 from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
+from onegov.org.models import TicketChatMessage
 from onegov.reservation import ResourceCollection
+from onegov.ticket import TicketCollection
+from tests.shared.utils import create_image
 from textwrap import dedent
 from webtest import Upload
 
 
-from typing import Any, TYPE_CHECKING
+from typing import Any, cast, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.core.upgrade import UpgradeContext
     from tests.shared.client import ExtendedResponse
     from .conftest import Client
 
@@ -109,7 +115,7 @@ def test_tickets(client: Client) -> None:
     send_msg = ticket_page.request.url + '/message-to-submitter'
     send_msg_page = client.get(send_msg)
     assert send_msg_page.pyquery('#notify') == []
-    assert 'file' not in send_msg_page.form.fields
+    assert 'files' not in send_msg_page.form.fields
     assert 'email_attachment' in send_msg_page.form.fields
     hint = send_msg_page.pyquery('.field-notify_hint')
     assert "Die Einstellung" in hint.text()
@@ -121,9 +127,11 @@ def test_tickets(client: Client) -> None:
     status = anon.get(ticket_status)
 
     status.form['text'] = 'Invalid attachment'
-    status.form['file'] = Upload('not-a-pdf.txt', b'Invalid', 'text/plain')
+    status.form.set(
+        'files', [Upload('not-a-pdf.txt', b'Invalid', 'text/plain')], -1
+    )
     invalid = status.form.submit()
-    assert 'Dateien dieses Typs werden nicht unterstützt.' in invalid
+    assert "Dateien dieses Typs werden nicht unterstützt." in invalid
     assert len(os.listdir(client.app.maildir)) == 1
 
     status = anon.get(ticket_status)
@@ -131,8 +139,8 @@ def test_tickets(client: Client) -> None:
     pdf_path = module_path('tests.onegov.org', 'fixtures/sample.pdf')
     with open(pdf_path, 'rb') as pdf:
         pdf_content = pdf.read()
-    status.form['file'] = Upload(
-        'customer.pdf', pdf_content, 'application/pdf'
+    status.form.set(
+        'files', [Upload('customer.pdf', pdf_content, 'application/pdf')], -1
     )
     status = status.form.submit().follow()
 
@@ -150,6 +158,18 @@ def test_tickets(client: Client) -> None:
     assert attachment['Name'] == 'customer.pdf'
     assert base64.b64decode(attachment['Content']) == pdf_content
 
+    # multiple PDFs on a single chat message
+    status.form['text'] = 'Two documents'
+    status.form.set('files', [
+        Upload('first.pdf', pdf_content, 'application/pdf'),
+        Upload('second.pdf', pdf_content, 'application/pdf'),
+    ], -1)
+    status = status.form.submit().follow()
+
+    message_html = get_data_feed_messages(status)[-1]['html']
+    assert 'first.pdf' in message_html
+    assert 'second.pdf' in message_html
+
     ticket_url = ticket_page.request.path
     ticket_page = client.get(ticket_url)
     assert 'customer.pdf' in get_data_feed_messages(ticket_page)[2]['html']
@@ -160,9 +180,9 @@ def test_tickets(client: Client) -> None:
     assert page.pyquery('.pending-tickets').attr('data-count') == '0'
     assert page.pyquery('.closed-tickets').attr('data-count') == '1'
 
-    assert len(os.listdir(client.app.maildir)) == 3
+    assert len(os.listdir(client.app.maildir)) == 4
 
-    message = client.get_email(2)['TextBody']
+    message = client.get_email(3)['TextBody']
 
     assert "Ihre Anfrage wurde abgeschlossen" in message
     assert '/status' in message
@@ -182,12 +202,13 @@ def test_tickets(client: Client) -> None:
     ticket_page = ticket_page.click('Ticket wieder öffnen').follow()
     # ticket timeline
     timeline_messages = get_data_feed_messages(ticket_page)
-    assert len(timeline_messages) == 5
+    assert len(timeline_messages) == 6
     assert 'Ticket eröffnet.' in timeline_messages[0]['html']
     assert 'Ticket angenommen.' in timeline_messages[1]['html']
     assert 'Testmessage' in timeline_messages[2]['html']
-    assert 'Ticket geschlossen.' in timeline_messages[3]['html']
-    assert 'Ticket wieder geöffnet.' in timeline_messages[4]['html']
+    assert 'Two documents' in timeline_messages[3]['html']
+    assert 'Ticket geschlossen.' in timeline_messages[4]['html']
+    assert 'Ticket wieder geöffnet.' in timeline_messages[5]['html']
 
     tickets_page = client.get('/tickets/ALL/pending')
     assert len(tickets_page.pyquery('tr.ticket')) == 1
@@ -197,7 +218,7 @@ def test_tickets(client: Client) -> None:
     assert page.pyquery('.pending-tickets').attr('data-count') == '1'
     assert page.pyquery('.closed-tickets').attr('data-count') == '0'
 
-    message = client.get_email(3)['TextBody']
+    message = client.get_email(4)['TextBody']
 
     assert "Ihre Anfrage wurde wieder " in message
     assert '/status' in message
@@ -212,14 +233,14 @@ def test_tickets(client: Client) -> None:
     assert 'Ticket wieder öffnen' not in archived_ticket
     # ticket timeline
     timeline_messages = get_data_feed_messages(archived_ticket)
-    assert len(timeline_messages) == 7
-    assert 'Ticket archiviert.' in timeline_messages[6]['html']
+    assert len(timeline_messages) == 8
+    assert 'Ticket archiviert.' in timeline_messages[7]['html']
     archived_ticket = archived_ticket.click('Aus dem Archiv holen').follow()
     assert 'aus dem Archiv geholt' in archived_ticket
     # ticket timeline
     timeline_messages = get_data_feed_messages(archived_ticket)
-    assert len(timeline_messages) == 8
-    assert 'Ticket aus dem Archiv geholt.' in timeline_messages[7]['html']
+    assert len(timeline_messages) == 9
+    assert 'Ticket aus dem Archiv geholt.' in timeline_messages[8]['html']
     archived_ticket.click('Ticket archivieren').follow()
 
     # test security
@@ -715,14 +736,17 @@ def test_ticket_notes(client: Client) -> None:
 
     assert "I will investigate" not in page
 
-    # upload a file
+    # upload a single file
     page = page.click("Neue Notiz")
+    assert "Anhänge" in page
     page.form['text'] = "The profile is actually okay, I got an ID scan"
-    page.form['file'] = Upload('Test.txt', b'Proof')
+    page.form.set('files', [Upload('Test.txt', b'Proof')], -1)
     page = page.form.submit().follow()
 
     assert "The profile is actually okay" in page
     assert "Test.txt" in page
+
+    ticket_url = page.request.url
 
     # access the file
     file_url_ex = re.compile(r'http://localhost/storage/[A-Z0-9a-z]+')
@@ -739,6 +763,112 @@ def test_ticket_notes(client: Client) -> None:
     page = client.get('/timeline')
     assert "The profile is actually okay" in page
     assert "Test.txt" in page
+
+    # upload multiple files to a single note
+    page = client.get(ticket_url).click("Neue Notiz")
+    page.form['text'] = "Attaching the scan and the signed form"
+    page.form.set('files', [
+        Upload('Scan.txt', b'Scan content'),
+        Upload('Form.txt', b'Form content'),
+    ], -1)
+    page = page.form.submit().follow()
+
+    assert "Attaching the scan and the signed form" in page
+    assert "Scan.txt" in page
+    assert "Form.txt" in page
+
+    # both files are accessible with their respective content
+    file_urls = file_url_ex.findall(str(page))
+    bodies = {client.get(url).body for url in file_urls}
+    assert b"Scan content" in bodies
+    assert b"Form content" in bodies
+
+    # and both show up in the timeline
+    page = client.get('/timeline')
+    assert "Attaching the scan and the signed form" in page
+    assert "Scan.txt" in page
+    assert "Form.txt" in page
+
+
+def test_migrate_legacy_ticket_message_file(client: Client) -> None:
+    collection = FormCollection(client.app.session())
+    collection.definitions.add(
+        'Profile',
+        parsed=ParsedForm.from_formcode(dedent("E-Mail * = @@@\n")),
+        type='custom'
+    )
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/forms').click('Profile')
+    page.form['e_mail'] = 'foo@bar.baz'
+    page = page.form.submit().follow().form.submit().follow()
+    ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
+    ticket_url = ticket_page.request.path
+
+    # a pre-migration message with its attachment in the legacy association
+    session = client.app.session()
+    ticket = TicketCollection(session).query().one()
+    message = TicketChatMessage.bound_messages(session).add(
+        channel_id=ticket.number,
+        owner='admin@example.org',
+        text='Legacy attachment message',
+        meta={
+            'id': ticket.id.hex,
+            'handler_code': ticket.handler_code,
+            'group': ticket.group,
+            'origin': 'internal',
+        },
+    )
+    # the ORM no longer maps the legacy table, so populate it with raw SQL
+    legacy_file = MessageFile(name='legacy-doc.png', reference=create_image())
+    session.add(legacy_file)
+    session.flush()
+    session.execute(text("""
+        CREATE TABLE files_for_messages_file (
+            messages_id TEXT NOT NULL,
+            file_id TEXT NOT NULL,
+            CONSTRAINT uq_assoc_files_for_messages_file
+                UNIQUE (messages_id, file_id)
+        )
+    """))
+    session.execute(text("""
+        INSERT INTO files_for_messages_file (messages_id, file_id)
+        VALUES (:messages_id, :file_id)
+    """), {'messages_id': message.id, 'file_id': legacy_file.id})
+    transaction.commit()
+
+    # before the migration the attachment is invisible in the timeline
+    page = client.get(ticket_url)
+    assert 'Legacy attachment message' in page
+    assert 'legacy-doc.png' not in page
+
+    # run the migration (fresh session, the renders above closed the previous)
+    from zope.sqlalchemy import mark_changed
+    session = client.app.session()
+    adopt_message_file_association_as_files(cast('UpgradeContext', Bunch(
+        has_table=lambda table: session.execute(
+            text('SELECT to_regclass(:table)'), {'table': table}
+        ).scalar() is not None,
+        operations=Bunch(execute=session.execute),
+        session=session,
+    )))
+    # raw DDL bypasses the ORM, so flag the session as changed
+    mark_changed(session)
+    transaction.commit()
+
+    # now the attachment shows up in the timeline and is downloadable
+    page = client.get(ticket_url)
+    assert 'legacy-doc.png' in page
+    file_url = re.search(
+        r'http://localhost/storage/[A-Za-z0-9]+', str(page)
+    )
+    assert file_url is not None
+    assert client.get(file_url.group()).status_code == 200
+
+    # the attachment is now reachable through `files`
+    message = session.query(TicketChatMessage).one()
+    assert {f.name for f in message.files} == {'legacy-doc.png'}
 
 
 def test_ticket_chat(client: Client) -> None:
