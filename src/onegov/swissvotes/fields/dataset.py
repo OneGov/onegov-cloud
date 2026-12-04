@@ -1,3 +1,4 @@
+from datetime import datetime
 from dateutil.parser import parse
 from decimal import Decimal
 from onegov.form.fields import UploadField
@@ -11,6 +12,7 @@ from wtforms.validators import ValidationError
 
 
 from typing import Any
+from typing import cast
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -169,7 +171,11 @@ class SwissvoteDatasetField(UploadField):
                                 dayfirst=True
                             ).date()
                         elif cell.data_type == 'n':
-                            value = from_excel(cell.value).date()
+                            excel_date = from_excel(
+                                cast('float | int', cell.value)
+                            )
+                            assert isinstance(excel_date, datetime)
+                            value = excel_date.date()
                         elif cell.data_type == 'd':
                             assert hasattr(cell.value, 'date')
                             value = cell.value.date()
