@@ -4,7 +4,9 @@ from babel.numbers import format_decimal
 from datetime import date
 from decimal import Decimal
 from lxml import html
+from onegov.pas.i18n import _
 from onegov.pas.models.attendence import Attendence
+from onegov.pas.models.attendence import TYPES
 from onegov.pas.models.commission import PASCommission
 from onegov.pas.models.commission_membership import PASCommissionMembership
 from onegov.pas.models.party import Party
@@ -211,9 +213,13 @@ def is_president_for_attendance(
     attendance: Attendence,
 ) -> bool:
     """Whether the president rate applies. A plenary session has no
-    commission, there the Kantonsratspräsidium decides.
+    commission, there the Kantonsratspräsidium decides. A substitute of the
+    presidency is paid like the presidency.
 
     """
+    if attendance.presidential_substitute:
+        return True
+
     if attendance.type == 'plenary':
         return is_kantonsrat_president(parliamentarian, attendance.date)
 
@@ -224,6 +230,21 @@ def is_president_for_attendance(
         on_date=attendance.date,
         commission_id=attendance.commission_id,
     )
+
+
+def attendance_type_label(
+    request: CoreRequest,
+    attendance: Attendence,
+) -> str:
+    """The translated type, marking a substitute of the presidency since
+    it is paid with the president rate.
+
+    """
+    label = request.translate(TYPES[attendance.type])
+    if attendance.presidential_substitute:
+        marker = request.translate(_('Presidential substitute'))
+        label = f'{label} ({marker})'
+    return label
 
 
 def get_parliamentarians_with_settlements(

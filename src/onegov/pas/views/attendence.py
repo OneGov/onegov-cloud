@@ -6,6 +6,7 @@ from sqlalchemy import false
 
 from onegov.core.elements import BackLink, Confirm, Intercooler, Link
 from onegov.core.security import Private
+from onegov.core.security import Secret
 from onegov.core.templates import render_template
 from onegov.core.utils import module_path
 from onegov.core.utils import normalize_for_filename
@@ -30,6 +31,9 @@ from onegov.pas.forms import AttendenceForm
 from onegov.pas.forms.attendence import AttendenceAddFileStudyBulkForm
 from onegov.pas.forms.attendence import AttendenceCommissionBulkEditForm
 from onegov.pas.forms.attendence import AttendencePlenaryBulkEditForm
+from onegov.pas.forms.attendence import (
+    AttendencePresidentialSubstituteForm,
+)
 from onegov.pas.layouts import AttendenceCollectionLayout
 from onegov.pas.layouts import AttendenceLayout
 from onegov.pas.models import Attendence
@@ -1013,6 +1017,93 @@ def add_plenary_attendence(self: AttendenceCollection,
     }
 
 
+PRESIDENTIAL_SUBSTITUTE_TEXT = _(
+    'For persons substituting the presidency because the president is '
+    'absent: chairing a plenary session, file study for a commission or '
+    'chairing a meeting of an intercantonal commission. The booking is '
+    'paid with the president rate. For commission bookings, the person has '
+    'to be a member of the commission on the date of the meeting. Not to be '
+    'confused with the yearly allowance (Amtliche Mission).'
+)
+
+
+@PasApp.form(
+    model=AttendenceCollection,
+    name='new-presidential-substitute',
+    template='form.pt',
+    permission=Secret,
+    form=AttendencePresidentialSubstituteForm
+)
+def add_presidential_substitute_attendence(
+    self: AttendenceCollection,
+    request: PasRequest,
+    form: AttendencePresidentialSubstituteForm
+) -> RenderData | Response:
+    request.include('custom')
+    title = _('Presidential substitute allowance')
+    layout = AttendenceCollectionLayout(self, request)
+
+    if form.submitted(request):
+        assert form.date.data is not None
+        if error := validate_attendance_date(request.session, form.date.data):
+            request.alert(error)
+        else:
+            attendence = self.add(**form.get_useful_data())
+            Change.add(request, 'add', attendence)
+            request.success(_('Added a new attendence'))
+            return request.redirect(request.link(attendence))
+
+    layout.breadcrumbs.append(Link(title, '#'))
+    layout.edit_mode = True
+
+    return {
+        'layout': layout,
+        'title': title,
+        'form': form,
+        'form_width': 'large',
+        'text': PRESIDENTIAL_SUBSTITUTE_TEXT,
+    }
+
+
+@PasApp.form(
+    model=Attendence,
+    name='edit-presidential-substitute',
+    template='form.pt',
+    permission=Secret,
+    form=AttendencePresidentialSubstituteForm
+)
+def edit_presidential_substitute_attendence(
+    self: Attendence,
+    request: PasRequest,
+    form: AttendencePresidentialSubstituteForm
+) -> RenderData | Response:
+    request.include('custom')
+    layout = AttendenceLayout(self, request)
+
+    if form.submitted(request):
+        assert form.date.data is not None
+        if error := validate_attendance_date(request.session, form.date.data):
+            request.alert(error)
+        else:
+            form.populate_obj(self)
+            Change.add(request, 'edit', self)
+            request.success(_('Your changes were saved'))
+            return request.redirect(request.link(self))
+    elif not request.POST:
+        form.process(obj=self)
+
+    layout.breadcrumbs.append(Link(_('Edit'), '#'))
+    layout.edit_mode = True
+
+    return {
+        'layout': layout,
+        'title': _('Presidential substitute allowance'),
+        'form': form,
+        'form_width': 'large',
+        'text': PRESIDENTIAL_SUBSTITUTE_TEXT,
+    }
+
+
 @PasApp.html(
     model=Attendence,
     template='attendence.pt',
@@ -1056,6 +1147,11 @@ def edit_attendence(
             else 'edit-commission-bulk-attendences'
         )
         return request.redirect(request.link(self, name))
+
+    if self.presidential_substitute:
+        return request.redirect(
+            request.link(self, 'edit-presidential-substitute')
+        )
 
     if form.submitted(request):
         if not request.is_admin:

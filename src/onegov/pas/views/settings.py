@@ -95,6 +95,15 @@ def view_pas_settings(
                 'icon': 'fa-award',
             },
             {
+                'name': 'presidential-substitute',
+                'title': _('Presidential substitute allowance'),
+                'link': request.class_link(
+                    AttendenceCollection,
+                    name='new-presidential-substitute',
+                ),
+                'icon': 'fa-user-shield',
+            },
+            {
                 'name': 'import-logs',
                 'title': _('Import History'),
                 'link': request.class_link(ImportLogCollection),

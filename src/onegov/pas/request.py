@@ -113,6 +113,7 @@ class PasRequest(TownRequest[AppT]):
         )
         return all(
             record.type != 'plenary'
+            and not record.presidential_substitute
             and self.can_edit_commission_attendance(
                 record.date, record.commission_id, record.parliamentarian_id
             )

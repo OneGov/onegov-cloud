@@ -37,9 +37,9 @@ from onegov.pas.models import (
     Party,
     SettlementRun,
 )
-from onegov.pas.models.attendence import TYPES
 from onegov.pas.path import SettlementRunExport, SettlementRunAllExport
 from onegov.pas.utils import (
+    attendance_type_label,
     format_swiss_number,
     get_commissions_with_memberships,
     get_parliamentarians_with_settlements,
@@ -655,7 +655,7 @@ def _get_commission_settlement_data(
             (
                 attendence.date,
                 attendence.parliamentarian,
-                request.translate(TYPES[attendence.type]),
+                attendance_type_label(request, attendence),
                 attendence.calculate_value(),
                 compensation.base,
                 compensation.adjusted,
@@ -806,7 +806,7 @@ def _get_data_export_all(
         )
 
         # Build description of the session/meeting
-        translated_type = request.translate(TYPES[attendence.type])
+        translated_type = attendance_type_label(request, attendence)
 
         if attendence.type == 'plenary':
             type_desc = translated_type
@@ -885,7 +885,7 @@ def _get_party_settlement_data(
             )
         )
 
-        type_desc = request.translate(TYPES[attendence.type])
+        type_desc = attendance_type_label(request, attendence)
         if attendence.commission:
             type_desc = f'{type_desc} - {attendence.commission.name}'
 

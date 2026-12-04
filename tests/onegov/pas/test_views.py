@@ -1465,9 +1465,9 @@ def test_commission_abschluss_label(client: Client[TestPasApp]) -> None:
 def test_presidential_allowance_view(client: Client[TestPasApp]) -> None:
     client.login_admin()
 
-    # Step 1: PAS settings shows the Präsidialzulagen card
+    # Step 1: PAS settings shows the Amtliche Mission card
     settings = client.get('/').follow().click('PAS Einstellungen')
-    assert 'Präsidialzulagen' in settings
+    assert 'Amtliche Mission' in settings
 
     # Step 2: Create parliamentarians with president/VP roles
     # and settlement runs
@@ -2166,3 +2166,157 @@ def test_attendences_sortable_columns(client: Client[TestPasApp]) -> None:
     assert 'sort_order=desc' in filter_href.attr('href')
     page = client.get(filter_href.attr('href'))
     assert names(page) == ['Abt Beat']
+
+
+def test_presidential_substitute_booking(client: Client[TestPasApp]) -> None:
+    session = client.app.session()
+    session.add(SettlementRun(
+        name='Q1 2026',
+        start=datetime.date(2026, 1, 1),
+        end=datetime.date(2026, 3, 31),
+        active=True,
+        closed=False,
+    ))
+    parl = PASParliamentarianCollection(client.app).add(
+        first_name='Vera',
+        last_name='Vertretung',
+        email_primary='vera@example.org',
+    )
+    session.add(PASParliamentarianRole(
+        parliamentarian_id=parl.id,
+        role='member',
+        start=datetime.date(2020, 1, 1),
+        meta={'org_type': 'Kantonsrat'},
+    ))
+    outsider = PASParliamentarianCollection(client.app).add(
+        first_name='Otto',
+        last_name='Aussen',
+        email_primary='otto@example.org',
+    )
+    session.add(PASParliamentarianRole(
+        parliamentarian_id=outsider.id,
+        role='member',
+        start=datetime.date(2020, 1, 1),
+        meta={'org_type': 'Kantonsrat'},
+    ))
+    commissions = PASCommissionCollection(session)
+    for commission in (
+        commissions.add(name='Baukommission', type='normal'),
+        commissions.add(name='Konkordatsrat', type='intercantonal'),
+    ):
+        session.add(PASCommissionMembership(
+            parliamentarian_id=parl.id,
+            commission_id=commission.id,
+            role='member',
+            start=datetime.date(2025, 1, 1),
+            end=datetime.date(2026, 2, 3),
+        ))
+    transaction.commit()
+
+    client.login_editor()
+    forbidden = client.get(
+        '/attendences/new-presidential-substitute', expect_errors=True
+    )
+    assert forbidden.status_code == 403
+
+    client.login_admin()
+    settings = client.get('/').follow().click('PAS Einstellungen')
+    assert 'Amtliche Mission' in settings
+    page = settings.click('Zulage Präsidial Stv.')
+    page.form['parliamentarian_id'].select(text='Vertretung Vera')
+    page.form['type'] = 'plenary'
+    page.form['date'] = '2026-02-02'
+    page.form['duration'] = '3'
+    page = page.form.submit().follow()
+    assert 'Neue Anwesenheit hinzugefügt' in page
+    assert 'Präsidiale Stellvertretung' in page
+
+    attendance = session.query(Attendence).one()
+    assert attendance.presidential_substitute
+    assert attendance.commission_id is None
+    assert attendance.duration == 180
+
+    # The president of a normal commission is substituted for the file
+    # study only, the one of an intercantonal commission for the meeting
+    page = client.get('/attendences/new-presidential-substitute')
+    page.form['parliamentarian_id'].select(text='Vertretung Vera')
+    page.form['type'] = 'commission'
+    page.form['commission_id'].select(text='Baukommission')
+    page.form['date'] = '2026-02-03'
+    page.form['duration'] = '2'
+    page = page.form.submit()
+    assert 'Diese Buchungsart ist für diese Kommission nicht möglich' in page
+
+    page.form['type'] = 'study'
+    page = page.form.submit().follow()
+    assert 'Aktenstudium' in page
+    assert 'Baukommission' in page
+
+    # The substitute has to be a member of the commission on that date
+    page = client.get('/attendences/new-presidential-substitute')
+    page.form['parliamentarian_id'].select(text='Aussen Otto')
+    page.form['type'] = 'study'
+    page.form['commission_id'].select(text='Baukommission')
+    page.form['date'] = '2026-02-03'
+    page.form['duration'] = '2'
+    page = page.form.submit()
+    assert 'nicht in dieser Kommission' in page
+
+    page.form['parliamentarian_id'].select(text='Vertretung Vera')
+    page.form['date'] = '2026-02-10'
+    page = page.form.submit()
+    assert 'nicht in dieser Kommission' in page
+
+    page = client.get('/attendences/new-presidential-substitute')
+    page.form['parliamentarian_id'].select(text='Vertretung Vera')
+    page.form['type'] = 'commission'
+    page.form['commission_id'].select(text='Konkordatsrat')
+    page.form['date'] = '2026-02-03'
+    page.form['duration'] = '4'
+    page = page.form.submit().follow()
+    assert 'Konkordatsrat' in page
+
+    substitutes = session.query(Attendence).filter_by(
+        presidential_substitute=True
+    )
+    assert substitutes.count() == 3
+
+    # Editing keeps the booking a presidential substitute
+    edit = page.click('Bearbeiten').follow()
+    assert 'Zulage Präsidial Stv.' in edit
+    edit.form['duration'] = '5'
+    edit = edit.form.submit().follow()
+    assert 'Konkordatsrat' in edit
+
+    attendance = session.query(Attendence).filter_by(
+        type='commission'
+    ).one()
+    assert attendance.presidential_substitute
+    assert attendance.duration == 300
+
+    listing = client.get('/attendences')
+    assert listing.text.count('Präsidiale Stellvertretung') == 3
+
+    # The substitute replaces a regular booking, it is never paid on top
+    vera = PASParliamentarianCollection(client.app).query().filter_by(
+        last_name='Vertretung'
+    ).one()
+    session.add(Attendence(
+        parliamentarian_id=vera.id,
+        date=datetime.date(2026, 3, 2),
+        duration=240,
+        type='plenary',
+    ))
+    transaction.commit()
+
+    page = client.get('/attendences/new-presidential-substitute')
+    page.form['parliamentarian_id'].select(text='Vertretung Vera')
+    page.form['type'] = 'plenary'
+    page.form['date'] = '2026-03-02'
+    page.form['duration'] = '4'
+    page = page.form.submit()
+    assert 'Am 02.03.2026 existiert bereits eine reguläre Buchung' in page
+
+    page.form['date'] = '2026-03-03'
+    page = page.form.submit().follow()
+    assert 'Neue Anwesenheit hinzugefügt' in page

@@ -16,6 +16,7 @@ from onegov.pas.utils import get_attendance_parliamentarians
 from onegov.pas.utils import get_attendance_settlement_run
 from onegov.pas.utils import periods_overlap
 from onegov.pas.custom import AttendenceCollection
+from onegov.pas.models import Attendence
 from onegov.pas.models import PASCommission, PASCommissionMembership
 from onegov.pas.models import SettlementRun
 from onegov.pas.models.attendence import TYPES
@@ -31,7 +32,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Collection
     from onegov.core.request import CoreRequest
-    from onegov.pas.models import Attendence
     from onegov.pas.models import PASParliamentarian
     from onegov.pas.request import PasRequest
     from typing import Any
@@ -499,6 +499,180 @@ class AttendenceAddPlenaryForm(Form, SettlementRunBoundMixin):
                 for choice in self.parliamentarian_id.choices
                 if (value := coerce_uuid(choice.value)) is not None
             ]
+
+
+#: The president of a normal commission is only substituted for the file
+#: study, the one of an intercantonal commission only for the meeting.
+PRESIDENTIAL_SUBSTITUTE_TYPES: dict[str, str] = {
+    'plenary': _('Plenary session'),
+    'study': _('File study (commission)'),
+    'commission': _('Commission meeting (intercantonal commission)'),
+}
+
+PRESIDENTIAL_SUBSTITUTE_COMMISSION_TYPES: dict[str, str] = {
+    'study': 'normal',
+    'commission': 'intercantonal',
+}
+
+
+class AttendencePresidentialSubstituteForm(Form, SettlementRunBoundMixin):
+    """ Single booking for someone substituting the presidency, paid with
+    the president rate.
+
+    """
+
+    request: PasRequest
+
+    parliamentarian_id = ChosenSelectField(
+        label=_('Parliamentarian'),
+        validators=[InputRequired()],
+        coerce=coerce_uuid,
+    )
+
+    type = RadioField(
+        label=_('Type'),
+        choices=[
+            SelectChoice(value, label)
+            for value, label in PRESIDENTIAL_SUBSTITUTE_TYPES.items()
+        ],
+        validators=[InputRequired()],
+        default='plenary',
+    )
+
+    commission_id = ChosenSelectField(
+        label=_('Commission'),
+        validators=[InputRequired()],
+        coerce=coerce_uuid,
+        depends_on=('type', '!plenary'),
+    )
+
+    date = DateField(
+        label=_('Date'),
+        validators=[InputRequired()],
+        default=datetime.date.today
+    )
+
+    duration = DecimalField(
+        places=2,
+        label=_('Duration in hours'),
+        validators=[InputRequired(), NumberRange(min=0)],
+    )
+
+    def ensure_commission_type(self) -> bool:
+        commission_type = PRESIDENTIAL_SUBSTITUTE_COMMISSION_TYPES.get(
+            self.type.data or ''
+        )
+        if commission_type is None or not self.commission_id.data:
+            return True
+
+        commission = PASCommissionCollection(self.request.session).by_id(
+            self.commission_id.data
+        )
+        if commission is None or commission.type != commission_type:
+            assert isinstance(self.commission_id.errors, list)
+            self.commission_id.errors.append(
+                _('This booking type is not possible for this commission.')
+            )
+            return False
+        return True
+
+    def ensure_commission_membership(self) -> bool:
+        if (
+            self.type.data == 'plenary'
+            or not self.commission_id.data
+            or not self.parliamentarian_id.data
+            or not self.date.data
+        ):
+            return True
+
+        parliamentarian = PASParliamentarianCollection(
+            self.request.app
+        ).by_id(self.parliamentarian_id.data)
+        if parliamentarian is None or self.commission_id.data not in (
+            membership.commission_id
+            for membership in parliamentarian.commission_memberships_on(
+                self.date.data
+            )
+        ):
+            assert isinstance(self.commission_id.errors, list)
+            self.commission_id.errors.append(
+                _('Parliamentarian is not in this commission.')
+            )
+            return False
+        return True
+
+    def ensure_no_regular_booking(self) -> bool:
+        """ The substitute is paid with the president rate instead of the
+        member rate, never on top of it.
+
+        """
+        if (
+            not self.type.data
+            or not self.parliamentarian_id.data
+            or not self.date.data
+        ):
+            return True
+
+        commission_id = (
+            None if self.type.data == 'plenary' else self.commission_id.data
+        )
+        exists = self.request.session.query(
+            self.request.session.query(Attendence).filter(
+                Attendence.parliamentarian_id == self.parliamentarian_id.data,
+                Attendence.date == self.date.data,
+                Attendence.type == self.type.data,
+                Attendence.commission_id == commission_id,
+                Attendence.presidential_substitute.is_(False),
+            ).exists()
+        ).scalar()
+        if exists:
+            assert isinstance(self.parliamentarian_id.errors, list)
+            self.parliamentarian_id.errors.append(_(
+                'There is already a regular booking of this type on '
+                '${date}. Please remove it first, the substitute replaces it.',
+                mapping={'date': self.date.data.strftime('%d.%m.%Y')}
+            ))
+            return False
+        return True
+
+    def get_useful_data(self) -> dict[str, Any]:  # type:ignore[override]
+        result = super().get_useful_data()
+        if result.get('type') == 'plenary':
+            result['commission_id'] = None
+        result['duration'] = hours_to_minutes(result.get('duration'))
+        result['presidential_substitute'] = True
+        return result
+
+    def process_obj(self, obj: Attendence) -> None:  # type:ignore
+        super().process_obj(obj)
+        self.duration.data = minutes_to_hours(obj.duration)
+
+    def populate_obj(  # type: ignore[override]
+        self,
+        obj: Attendence,  # type: ignore[override]
+        exclude: Collection[str] | None = None,
+        include: Collection[str] | None = None
+    ) -> None:
+        super().populate_obj(obj, exclude, include)
+        obj.duration = hours_to_minutes(obj.duration)
+        obj.commission_id = obj.commission_id or None
+        if obj.type == 'plenary':
+            obj.commission_id = None
+        obj.presidential_substitute = True
+
+    def on_request(self) -> None:
+        self.set_default_value_to_settlement_run_start()
+        self.parliamentarian_id.choices = [
+            SelectChoice(p.id.hex, p.title)
+            for p in get_attendance_parliamentarians(self.request)
+        ]
+        self.commission_id.choices = [
+            SelectChoice(commission.id.hex, commission.title)
+            for commission in PASCommissionCollection(
+                self.request.session
+            ).query()
+        ]
+        self.commission_id.choices.insert(0, SelectChoice('', '-'))
 
 
 BULK_MEETING_TYPES: dict[str, str] = {

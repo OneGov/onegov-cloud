@@ -185,15 +185,22 @@ function fetchCommissionMembers() {
 
 function restrictSelectOptions(select, allowedValues) {
   // Hides options not in allowedValues; null shows all options
+  let cleared = false;
   select.querySelectorAll('option').forEach((option) => {
     const allowed = !allowedValues || !option.value
       || allowedValues.includes(option.value);
     option.style.display = allowed ? '' : 'none';
     option.disabled = !allowed;
-    if (!allowed) {
+    if (!allowed && option.selected) {
       option.selected = false;
+      cleared = true;
     }
   });
+  // A single select would otherwise silently fall back to the first
+  // remaining option, clear it visibly instead
+  if (cleared && !select.multiple) {
+    select.value = '';
+  }
   $(select).trigger('chosen:updated');
 }
 

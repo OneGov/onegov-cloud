@@ -222,3 +222,16 @@ def make_attendence_duration_fractional(context: UpgradeContext) -> None:
         type_=Numeric(10, 2),
         existing_nullable=False,
     )
+
+
+@upgrade_task('Add presidential_substitute column to par_attendence')
+def add_presidential_substitute_column_to_par_attendence(
+    context: UpgradeContext,
+) -> None:
+    if context.has_table('par_attendence'):
+        if not context.has_column('par_attendence', 'presidential_substitute'):
+            context.add_column_with_defaults(
+                'par_attendence',
+                Column('presidential_substitute', Boolean, nullable=False),
+                default=False,
+            )

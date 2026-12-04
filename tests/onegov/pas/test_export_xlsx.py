@@ -446,3 +446,88 @@ def test_attendences_xlsx_export_commission_president(
     assert sheet is not None
     assert len(list(sheet.iter_rows(values_only=True))) == 6
     assert len(rows('/attendences/xlsx?settlement_run_id=all')) == 7
+
+
+def test_export_xlsx_presidential_substitute(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    session = client.app.session()
+
+    transaction.begin()
+    session.add(RateSet(
+        year=2024,
+        cost_of_living_adjustment=Decimal('0'),
+        plenary_none_member_halfday=Decimal('100'),
+        plenary_none_president_halfday=Decimal('300'),
+        study_normal_member_halfhour=Decimal('20'),
+        study_normal_president_halfhour=Decimal('40'),
+    ))
+    parliamentarian = PASParliamentarian(
+        first_name='Vera',
+        last_name='Vertretung',
+        gender='female',
+    )
+    session.add(parliamentarian)
+    session.add(PASParliamentarianRole(
+        parliamentarian=parliamentarian,
+        role='member',
+        start=date(2024, 1, 1),
+    ))
+    commission = PASCommission(name='Baukommission', type='normal')
+    session.add(commission)
+    session.add_all([
+        Attendence(
+            parliamentarian=parliamentarian,
+            date=date(2024, 1, 10),
+            duration=180,
+            type='plenary',
+        ),
+        Attendence(
+            parliamentarian=parliamentarian,
+            date=date(2024, 1, 11),
+            duration=180,
+            type='plenary',
+            presidential_substitute=True,
+        ),
+        Attendence(
+            parliamentarian=parliamentarian,
+            date=date(2024, 1, 12),
+            duration=60,
+            type='study',
+            commission=commission,
+            presidential_substitute=True,
+        ),
+    ])
+    session.add(SettlementRun(
+        name='Q1 2024',
+        start=date(2024, 1, 1),
+        end=date(2024, 3, 31),
+        active=True
+    ))
+    transaction.commit()
+
+    settl_id = session.query(SettlementRun).with_entities(
+        SettlementRun.id).scalar()
+    page = client.get(f'/settlement-run/{settl_id}')
+
+    export_link = page.pyquery(
+        'a:contains("Buchungen Abrechnungslauf (Kontrollliste)")'
+    ).attr('href')
+    workbook = load_workbook(
+        BytesIO(client.get(export_link).body), data_only=True
+    )
+    rows = list(
+        workbook['Buchungen Abrechnungslauf'].iter_rows(
+            min_row=2, values_only=True
+        )
+    )
+    assert [(row[4], row[5], row[7]) for row in rows] == [
+        ('Plenarsitzung', None, 100),
+        ('Plenarsitzung (Präsidiale Stellvertretung)', None, 300),
+        (
+            'Aktenstudium (Präsidiale Stellvertretung)',
+            'Baukommission',
+            80,
+        ),
+    ]

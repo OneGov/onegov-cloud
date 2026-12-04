@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-12-02 00:37+0100\n"
+"POT-Creation-Date: 2026-12-04 01:21+0100\n"
 "PO-Revision-Date: 2021-03-03 16:24+0100\n"
 "Language-Team: German\n"
 "Language: de_CH\n"
@@ -112,6 +112,26 @@ msgstr ""
 
 msgid "Parliamentarian is not in this commission."
 msgstr "Parlamentarier:in ist nicht in dieser Kommission."
+
+msgid "Plenary session"
+msgstr "Plenarsitzung"
+
+msgid "File study (commission)"
+msgstr "Aktenstudium (Kommission)"
+
+msgid "Commission meeting (intercantonal commission)"
+msgstr "Kommissionssitzung (interkantonale Kommission)"
+
+msgid "This booking type is not possible for this commission."
+msgstr "Diese Buchungsart ist für diese Kommission nicht möglich."
+
+#, python-format
+msgid ""
+"There is already a regular booking of this type on ${date}. Please remove it "
+"first, the substitute replaces it."
+msgstr ""
+"Am ${date} existiert bereits eine reguläre Buchung dieser Art. Bitte diese "
+"zuerst entfernen, die Stellvertretung ersetzt sie."
 
 msgid "Commission meeting"
 msgstr "Kommissionssitzung"
@@ -325,9 +345,6 @@ msgstr "Prozent"
 msgid "President"
 msgstr "Präsident:in"
 
-msgid "Plenary session"
-msgstr "Plenarsitzung"
-
 msgid "half-day"
 msgstr "Halbtag"
 
@@ -401,6 +418,9 @@ msgstr "Massenbuchung Kommissionssitzung"
 
 msgid "File study (bulk)"
 msgstr "Massenbuchung Aktenstudium"
+
+msgid "Presidential substitute allowance"
+msgstr "Zulage Präsidial Stv."
 
 msgid "Add"
 msgstr "Hinzufügen"
@@ -484,7 +504,7 @@ msgid "Parties"
 msgstr "Parteien"
 
 msgid "Presidential allowances"
-msgstr "Präsidialzulagen"
+msgstr "Amtliche Mission"
 
 msgid "Add allowance"
 msgstr "Zulage hinzufügen"
@@ -560,6 +580,9 @@ msgstr ""
 
 msgid "Duration"
 msgstr "Dauer"
+
+msgid "Presidential substitute"
+msgstr "Präsidiale Stellvertretung"
 
 msgid "No meeting defined yet."
 msgstr "Noch keine Sitzung erfasst."
@@ -943,6 +966,21 @@ msgstr "Neue Plenarsitzung"
 
 msgid "Added plenary session"
 msgstr "Plenarsitzung hinzugefügt"
+
+msgid ""
+"For persons substituting the presidency because the president is absent: "
+"chairing a plenary session, file study for a commission or chairing a "
+"meeting of an intercantonal commission. The booking is paid with the "
+"president rate. For commission bookings, the person has to be a member of "
+"the commission on the date of the meeting. Not to be confused with the "
+"yearly allowance (Amtliche Mission)."
+msgstr ""
+"Für Personen, die das Präsidium vertreten, weil die Präsidentin oder der "
+"Präsident abwesend ist: Leitung einer Plenarsitzung, Aktenstudium für eine "
+"Kommission oder Sitzungsleitung einer interkantonalen Kommission. Die "
+"Buchung wird mit dem Präsidialsatz entschädigt. Bei Kommissionsbuchungen "
+"muss die Person am Sitzungsdatum Mitglied der Kommission sein. Nicht zu "
+"verwechseln mit der Jahreszulage (Amtliche Mission)."
 
 msgid "Your changes were saved"
 msgstr "Änderungen gespeichert"
