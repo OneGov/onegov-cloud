@@ -21,8 +21,8 @@
                 <dt i18n:translate>Picture</dt>
                 <dd>
                     <div class="person-card">
-                        <div class="person-card-portrait">
-                            <div class="cover-image" style='background-image: url("${request.link(parliamentarian.picture)}");'></div>
+                        <div class="person-card-portrait person-card-portrait-full">
+                            <img src="${request.link(parliamentarian.picture)}" alt="">
                         </div>
                     </div>
                 </dd>

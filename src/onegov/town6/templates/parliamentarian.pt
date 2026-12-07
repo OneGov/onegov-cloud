@@ -91,9 +91,8 @@
                             <h2 class="h3" i18n:translate>Personal details</h2>
                             <div tal:condition="parliamentarian.picture">
                                 <div class="person-card" style="margin-bottom: 1rem;">
-                                    <div class="person-card-portrait">
-                                        <div class="cover-image"
-                                             style='background-image: url("${request.link(parliamentarian.picture)}");'></div>
+                                    <div class="person-card-portrait person-card-portrait-full">
+                                        <img src="${request.link(parliamentarian.picture)}" alt="">
                                     </div>
                                 </div>
                             </div>
