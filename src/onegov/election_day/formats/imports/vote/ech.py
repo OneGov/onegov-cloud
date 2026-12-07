@@ -1,6 +1,6 @@
 from onegov.election_day import _
 from onegov.election_day.formats.imports.common import convert_ech_domain
-from onegov.election_day.formats.imports.common import EXPATS
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.models import Ballot
@@ -187,7 +187,7 @@ def import_votes_ech(
 
             # entity id
             entity_id = int(circle_info.counting_circle.counting_circle_id)
-            entity_id = 0 if entity_id in EXPATS else entity_id
+            entity_id = 0 if is_expats(entity_id) else entity_id
             ballot_result = existing_ballot_results.get(entity_id)
             if not ballot_result:
                 ballot_result = BallotResult(entity_id=entity_id)

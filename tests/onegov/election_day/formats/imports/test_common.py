@@ -4,6 +4,7 @@ from io import BytesIO
 from onegov.core.utils import module_path
 from onegov.election_day.formats.imports.common import load_csv
 from onegov.election_day.formats.imports.common import convert_ech_domain
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.models import Canton, Municipality
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceType
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceTypeType
@@ -192,3 +193,18 @@ def test_convert_ech_domain() -> None:
         assert supported is False
         assert domain == 'none'
         assert segment == ''
+
+
+def test_is_expats() -> None:
+    # real BFS municipality ids (highest in our static data is 6831)
+    assert not is_expats(1)
+    assert not is_expats(2701)  # Basel-Stadt
+    assert not is_expats(6831)
+    assert not is_expats(6999)
+
+    # out-of-range counting circle ids denote expats / Auslandschweizer
+    assert is_expats(7000)  # threshold
+    assert is_expats(8999)  # bs
+    assert is_expats(9170)  # sg
+    assert is_expats(19010)
+    assert is_expats(19260)

@@ -1,5 +1,5 @@
 from onegov.election_day import _
-from onegov.election_day.formats.imports.common import EXPATS
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.formats.imports.common import load_csv
@@ -97,7 +97,7 @@ def parse_election_result(
         errors.append(e.args[0])
 
     else:
-        if entity_id not in entities and entity_id in EXPATS:
+        if entity_id not in entities and is_expats(entity_id):
             entity_id = 0
 
         if entity_id and entity_id not in entities:

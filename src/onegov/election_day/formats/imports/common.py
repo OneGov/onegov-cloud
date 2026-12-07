@@ -46,36 +46,13 @@ if TYPE_CHECKING:
     ]
 
 
-EXPATS = (
-    # These are used by the BFS but not in the official data!
-    9170,  # sg
-    19010,
-    19020,
-    19030,
-    19040,
-    19050,
-    19060,
-    19070,
-    19080,
-    19090,
-    19100,
-    19110,
-    19120,
-    19130,
-    19140,
-    19150,
-    19160,
-    19170,
-    19180,
-    19190,
-    19200,
-    19210,
-    19220,
-    19230,
-    19240,
-    19250,
-    19260,
-)
+# BFS municipality ids top out at 6831; out-of-range counting circle ids
+# (9170 sg, 8999 bs, 19xxx) denote expats and are normalized to entity id 0.
+EXPATS_THRESHOLD = 7000
+
+
+def is_expats(entity_id: int) -> bool:
+    return entity_id >= EXPATS_THRESHOLD
 
 
 STATI: tuple[Status, ...] = (
