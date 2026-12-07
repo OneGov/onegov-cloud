@@ -491,13 +491,19 @@ class BookingPeriod(Base, BookingPeriodMixin, TimestampMixin):
 
             booking.cost = booking.occasion.total_cost
 
-    def archive(self) -> None:
+    def archive(self, force: bool = False) -> None:
         """ Moves all accepted activities with an occasion in this period
         into the archived state, unless there's already another occasion
         in a period newer than the current period.
 
+        Periods which have not been finalized can only be archived by force.
+
         """
-        assert self.confirmed and self.finalized or not self.finalizable
+        assert (
+            force
+            or self.confirmed and self.finalized
+            or not self.finalizable
+        )
 
         self.archived = True
         self.active = False

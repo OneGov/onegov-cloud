@@ -62,7 +62,8 @@ class Booking(Base, TimestampMixin):
 
     #: the user owning the booking
     username: Mapped[str] = mapped_column(
-        ForeignKey('users.username', onupdate='CASCADE')
+        ForeignKey('users.username', onupdate='CASCADE'),
+        index=True
     )
 
     #: the priority of the booking, a higher number = a higher priority
@@ -72,7 +73,10 @@ class Booking(Base, TimestampMixin):
     group_code: Mapped[str | None]
 
     #: the attendee behind this booking
-    attendee_id: Mapped[UUID] = mapped_column(ForeignKey('attendees.id'))
+    attendee_id: Mapped[UUID] = mapped_column(
+        ForeignKey('attendees.id'),
+        index=True
+    )
 
     #: the occasion this booking belongs to
     occasion_id: Mapped[UUID] = mapped_column(ForeignKey('occasions.id'))

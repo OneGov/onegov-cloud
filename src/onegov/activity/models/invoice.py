@@ -35,7 +35,8 @@ class BookingPeriodInvoice(Invoice):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey('users.id'),
         # NOTE: Same thing here as for period_id
-        nullable=True
+        nullable=True,
+        index=True
     )
     # FIXME: Do we need this backref? It's across module boundaries, so
     #        not the best for proper module isolation
