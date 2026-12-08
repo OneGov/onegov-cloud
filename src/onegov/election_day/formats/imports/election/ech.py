@@ -218,8 +218,13 @@ def import_information_delivery(
         assert group_info.election_group
         group = group_info.election_group
         assert group.domain_of_influence
+        counting_circles = {
+            int(circle.counting_circle_id)
+            for circle in group_info.counting_circle
+            if circle.counting_circle_id
+        }
         supported, domain, domain_segment = convert_ech_domain(
-            group.domain_of_influence, principal, entities
+            group.domain_of_influence, principal, entities, counting_circles
         )
         if not supported:
             doi = group.domain_of_influence
@@ -308,10 +313,11 @@ def import_information_delivery(
             )
             compound_id = information.referenced_election_association_id
             if compound_id:
-                compound = compounds[compound_id]
-                election.election_compound_id = compound.id
+                # set the relationship (not just the fk) so the compound's
+                # elections collection is populated for a fresh import
+                election.election_compound = compounds[compound_id]
             else:
-                election.election_compound_id = None
+                election.election_compound = None
 
             # update candidates
             existing_candidates = {
@@ -593,6 +599,9 @@ def import_result_delivery(
                     if principal.domain != 'municipality':
                         if name != election.domain_segment:
                             continue
+                if election.domain in ('region', 'district'):
+                    if district != election.domain_segment:
+                        continue
                 election_results[entity_id] = ElectionResult(
                     entity_id=entity_id,
                     name=name,
@@ -685,6 +694,17 @@ def import_result_delivery(
                 e_candidate = get_candidate(candidates, candidate_id, errors)
                 if e_candidate:
                     e_candidate.elected = True
+
+    # the elections' observer only fires on assignment, so propagate the
+    # freshly imported result changes to their compounds explicitly
+    compounds = {e.election_compound for e in elections if e.election_compound}
+    for compound in compounds:
+        changes = {
+            change
+            for member in compound.elections
+            if (change := member.last_result_change)
+        }
+        compound.last_result_change = max(changes) if changes else None
 
 
 def import_majority_election_result(
