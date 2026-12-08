@@ -1,8 +1,10 @@
+from datetime import date
 from io import BytesIO
 from onegov.election_day.formats import import_ech
 from onegov.election_day.models import Canton
 from onegov.election_day.models import Election
 from onegov.election_day.models import ElectionCompound
+from onegov.election_day.models import ProporzElection
 from xsdata_ech.e_ch_0155_5_2 import ElectionDescriptionInformationType
 from xsdata_ech.e_ch_0155_5_2 import TypeOfElectionType
 from xsdata_ech.e_ch_0252_2_0 import CountingCircleResultType
@@ -27,6 +29,8 @@ from xsdata.models.datatype import XmlDate
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+
+    from tests.onegov.election_day.conftest import ImportTestDatasets
 
 
 def create_delivery(
@@ -313,3 +317,107 @@ def test_import_ech_compound_last_result_change(session: Session) -> None:
     compound = session.query(ElectionCompound).filter_by(id='c-1').one()
     assert election.last_result_change is not None
     assert compound.last_result_change == election.last_result_change
+
+
+def test_import_ech_compound_tg_grossrat(
+    session: Session,
+    import_test_datasets: ImportTestDatasets
+) -> None:
+    # real-world eCH-0252 data: the Thurgau Grossratswahl 2024, where the
+    # five district (BZ) proporz elections are joined into a single cantonal
+    # compound via an election association
+
+    # information
+    info = import_test_datasets(
+        api_format='ech',
+        principal='tg',
+        dataset_name='compound_info'
+    )
+    errors, updated, deleted = next(iter(info.values()))
+    assert not errors
+
+    compounds = [u for u in updated if isinstance(u, ElectionCompound)]
+    assert len(compounds) == 1
+    compound = compounds[0]
+    assert compound.id == '5a8edd93-265e-44c6-90ca-aa0f35419151'
+    assert compound.domain == 'canton'
+    assert compound.date == date(2024, 4, 7)
+
+    elections = {u.id: u for u in updated if isinstance(u, Election)}
+    assert len(elections) == 5
+    assert {e.id for e in compound.elections} == set(elections)
+    for election in elections.values():
+        assert isinstance(election, ProporzElection)
+        assert election.domain == 'district'
+        assert election.election_compound == compound
+        assert election.candidates
+        assert election.lists
+    assert {e.domain_segment for e in elections.values()} == {
+        'Arbon', 'Frauenfeld', 'Kreuzlingen', 'Münchwilen', 'Weinfelden'
+    }
+    assert sum(len(e.candidates) for e in elections.values()) == 1014
+
+    # number of municipalities per district (counting circles)
+    entities = {
+        'Arbon': 12,
+        'Frauenfeld': 23,
+        'Kreuzlingen': 14,
+        'Münchwilen': 13,
+        'Weinfelden': 18,
+    }
+
+    # interim results: only a few municipalities per district have reported,
+    # the rest is padded as uncounted -> every election stays interim
+    result = import_test_datasets(
+        api_format='ech',
+        principal='tg',
+        dataset_name='compound_result_interim'
+    )
+    errors, updated, deleted = next(iter(result.values()))
+    assert not errors
+    session.flush()
+    session.expire_all()
+
+    for election in session.query(ProporzElection):
+        assert election.has_results is True
+        assert len(election.results) == entities[election.domain_segment]
+        assert sum(1 for r in election.results if r.counted) == 2
+        assert election.status == 'interim'
+
+    # final results: every municipality has reported -> every election final
+    result = import_test_datasets(
+        api_format='ech',
+        principal='tg',
+        dataset_name='compound_result'
+    )
+    errors, updated, deleted = next(iter(result.values()))
+    assert not errors
+    session.flush()
+    session.expire_all()
+
+    for election in session.query(ProporzElection):
+        assert len(election.results) == entities[election.domain_segment]
+        assert all(r.counted for r in election.results)
+        assert election.status == 'final'
+
+    # list votes are parsed in every district: (municipality, list) -> votes
+    list_votes = {
+        'Arbon': (4401, '3fbceae2-b116-4d1e-bc1b-47599e64d1f0', 13013),
+        'Frauenfeld': (4536, '0eedea65-76ca-4f6a-8adc-d184cf38f6f9', 757),
+        'Kreuzlingen': (4641, '2c1ebd31-25ce-487c-b005-bb25112a43db', 290),
+        'Münchwilen': (4551, '1e35a37b-d66a-4021-92b3-5d0604bbf588', 2990),
+        'Weinfelden': (4471, '16125eaa-9a12-4813-8d8a-a9d760e8768e', 4604),
+    }
+    for segment, (entity_id, list_id, votes) in list_votes.items():
+        election = session.query(ProporzElection).filter_by(
+            domain_segment=segment
+        ).one()
+        circle = next(r for r in election.results if r.entity_id == entity_id)
+        parsed = {lr.list.list_id: lr.votes for lr in circle.list_results}
+        assert parsed[list_id] == votes
+
+    # the member results propagate up to the compound
+    compound = session.query(ElectionCompound).filter_by(
+        id='5a8edd93-265e-44c6-90ca-aa0f35419151'
+    ).one()
+    assert compound.last_result_change is not None
