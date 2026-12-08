@@ -384,6 +384,12 @@ def test_import_ech_compound_tg_grossrat(
         assert sum(1 for r in election.results if r.counted) == 2
         assert election.status == 'interim'
 
+    # the compound is not complete while any member is still interim
+    compound = session.query(ElectionCompound).filter_by(
+        id='5a8edd93-265e-44c6-90ca-aa0f35419151'
+    ).one()
+    assert compound.completed is False
+
     # final results: every municipality has reported -> every election final
     result = import_test_datasets(
         api_format='ech',
@@ -396,9 +402,16 @@ def test_import_ech_compound_tg_grossrat(
     session.expire_all()
 
     for election in session.query(ProporzElection):
+        assert election.has_results is True
         assert len(election.results) == entities[election.domain_segment]
         assert all(r.counted for r in election.results)
         assert election.status == 'final'
+
+    # once every member is final, so is the compound
+    compound = session.query(ElectionCompound).filter_by(
+        id='5a8edd93-265e-44c6-90ca-aa0f35419151'
+    ).one()
+    assert compound.completed is True
 
     # list votes are parsed in every district: (municipality, list) -> votes
     list_votes = {
@@ -417,7 +430,4 @@ def test_import_ech_compound_tg_grossrat(
         assert parsed[list_id] == votes
 
     # the member results propagate up to the compound
-    compound = session.query(ElectionCompound).filter_by(
-        id='5a8edd93-265e-44c6-90ca-aa0f35419151'
-    ).one()
     assert compound.last_result_change is not None
