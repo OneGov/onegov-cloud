@@ -278,8 +278,8 @@ def test_ogi_import(org_app: TestOrgApp, tmp_path: Path) -> None:
     assert business.political_business_type == 'interpellation'
     assert business.status == 'zur_kenntnis_genommen'
     assert business.entry_date == date(2010, 1, 1)
-    assert '<script>' not in (business.chronology or '')
-    assert '<li>Inhalt &amp; mehr</li>' in (business.chronology or '')
+    assert '<script>' not in (business.brief_minutes or '')
+    assert '<li>Inhalt &amp; mehr</li>' in (business.brief_minutes or '')
     assert len(business.files) == 2
     assert len(business.participants) == 3
     assert len(business.parliamentary_groups) == 1

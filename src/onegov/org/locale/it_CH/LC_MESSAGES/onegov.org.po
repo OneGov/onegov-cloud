@@ -1821,8 +1821,8 @@ msgstr "Stato"
 msgid "Submission/publication date"
 msgstr "Data di invio/pubblicazione"
 
-msgid "Chronology"
-msgstr "Cronologia"
+msgid "Brief minutes"
+msgstr "Verbale sintetico"
 
 msgid "Parliamentary Group(s)"
 msgstr "Gruppo/i parlamentare/i"

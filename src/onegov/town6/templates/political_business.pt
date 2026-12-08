@@ -26,10 +26,6 @@
                             <dt i18n:translate>Submission/publication date</dt>
                             <dd><div tal:content="layout.format_date(business.entry_date, 'date')"></div></dd>
                         </div>
-                        <div tal:condition="business.chronology">
-                            <dt i18n:translate>Chronology</dt>
-                            <dd><div tal:content="chronology"></div></dd>
-                        </div>
                     </dl>
                     <div tal:repeat="image images">
                         <img src="${image['url']}" alt="${image['alt']}">
@@ -83,6 +79,11 @@
                     </span>
                 </li>
             </ul>
+        </div>
+
+        <div tal:condition="business.brief_minutes">
+            <h2 class="h3" i18n:translate>Brief minutes</h2>
+            <dd><div tal:content="brief_minutes"></div></dd>
         </div>
     </tal:b>
 </div>
