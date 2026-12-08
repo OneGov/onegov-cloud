@@ -166,7 +166,10 @@ def test_view_manage_election_compounds(election_day_app_gr: TestApp) -> None:
     assert "Bearbeiten" in delete.click("Abbrechen")
     manage = delete.form.submit().follow()
     assert "Noch keine Verbindungen" in manage
-    assert archive.query().count() == 2
+    # the compound cascade-deletes its member elections, so neither they nor
+    # their archived results (which would 404) may linger
+    assert archive.query().count() == 0
+    assert election_day_app_gr.session().query(ProporzElection).count() == 0
 
 
 def test_view_manage_votes(election_day_app_zg: TestApp) -> None:
