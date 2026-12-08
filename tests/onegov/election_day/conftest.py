@@ -8,6 +8,9 @@ import transaction
 from collections import OrderedDict
 from datetime import date
 from io import BytesIO
+# FIXME: completes the `invoices` table (pay's CHECK needs activity's
+#        period_id/user_id columns); drop once that's fixed in onegov.pay.
+import onegov.activity.models  # noqa: F401
 from onegov.core.crypto import hash_password
 from onegov.core.orm.observer import ScopedPropertyObserver
 from onegov.election_day import ElectionDayApp
