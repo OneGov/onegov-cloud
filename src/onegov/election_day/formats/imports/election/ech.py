@@ -338,10 +338,26 @@ def import_information_delivery(
                 candidates[candidate_id] = candidate
                 candidate.family_name = c_info.family_name or ''
                 candidate.first_name = c_info.call_name or ''
-                assert c_info.date_of_birth
+                if not c_info.date_of_birth:
+                    errors.add(
+                        FileImportError(
+                            _('Candidate ${id} is missing a date of birth.',
+                              mapping={'id': candidate_id}),
+                            filename=identification
+                        )
+                    )
+                    continue
                 date_of_birth = c_info.date_of_birth.to_date()
                 candidate.year_of_birth = date_of_birth.year
-                assert c_info.sex
+                if not c_info.sex:
+                    errors.add(
+                        FileImportError(
+                            _('Candidate ${id} is missing a sex.',
+                              mapping={'id': candidate_id}),
+                            filename=identification
+                        )
+                    )
+                    continue
                 candidate.gender = gender[c_info.sex]
                 if c_info.party_affiliation:
                     names = {
