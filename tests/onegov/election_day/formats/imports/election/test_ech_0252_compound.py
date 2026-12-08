@@ -1,7 +1,5 @@
-import os
 from datetime import date
 from io import BytesIO
-from lxml import etree
 from onegov.election_day.formats import import_ech
 from onegov.election_day.models import Canton
 from onegov.election_day.models import Election
@@ -28,13 +26,11 @@ from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.datatype import XmlDate
 
 from tests.onegov.election_day.common import create_principal
-from tests.onegov.election_day.common import get_fixture_path
+from tests.onegov.election_day.common import ech_delivery
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
-
-    from tests.onegov.election_day.conftest import ImportTestDatasets
 
 
 def create_delivery(
@@ -323,50 +319,18 @@ def test_import_ech_compound_last_result_change(session: Session) -> None:
     assert compound.last_result_change == election.last_result_change
 
 
-def _interim_result_delivery(keep: int = 2) -> bytes:
-    # derive an interim delivery from the final one by keeping only the first
-    # `keep` counting-circle results per election, so the rest of each district
-    # pads as uncounted -> interim; avoids committing a second large fixture
-    path = os.path.join(
-        get_fixture_path('multiple', 'tg'), 'compound_result.xml'
-    )
-    tree = etree.parse(path)
-    delivery = next(
-        c for c in tree.getroot()
-        if etree.QName(c).localname == 'electionResultDelivery'
-    )
-    for group in delivery:
-        if etree.QName(group).localname != 'electionGroupResult':
-            continue
-        for result in group:
-            if etree.QName(result).localname != 'electionResult':
-                continue
-            circles = [
-                c for c in result
-                if etree.QName(c).localname == 'countingCircleResult'
-            ]
-            for circle in circles[keep:]:
-                result.remove(circle)
-    buffer = BytesIO()
-    tree.write(buffer, xml_declaration=True, encoding='utf-8')
-    return buffer.getvalue()
-
-
-def test_import_ech_compound_tg_grossrat(
-    session: Session,
-    import_test_datasets: ImportTestDatasets
-) -> None:
+def test_import_ech_compound_tg_grossrat(session: Session) -> None:
     # real-world eCH-0252 data: the Thurgau Grossratswahl 2024, where the
     # five district (BZ) proporz elections are joined into a single cantonal
     # compound via an election association
 
     # information
-    info = import_test_datasets(
-        api_format='ech',
-        principal='tg',
-        dataset_name='compound_info'
+    errors, updated, deleted = import_ech(
+        create_principal('tg'),
+        BytesIO(ech_delivery('tg', 'compound_info')),
+        session,
+        'de_CH'
     )
-    errors, updated, deleted = next(iter(info.values()))
     assert not errors
 
     compounds = [u for u in updated if isinstance(u, ElectionCompound)]
@@ -403,7 +367,7 @@ def test_import_ech_compound_tg_grossrat(
     # the rest is padded as uncounted -> every election stays interim
     errors, updated, deleted = import_ech(
         create_principal('tg'),
-        BytesIO(_interim_result_delivery()),
+        BytesIO(ech_delivery('tg', 'compound_result', keep=2)),
         session,
         'de_CH'
     )
@@ -424,12 +388,12 @@ def test_import_ech_compound_tg_grossrat(
     assert compound.completed is False
 
     # final results: every municipality has reported -> every election final
-    result = import_test_datasets(
-        api_format='ech',
-        principal='tg',
-        dataset_name='compound_result'
+    errors, updated, deleted = import_ech(
+        create_principal('tg'),
+        BytesIO(ech_delivery('tg', 'compound_result')),
+        session,
+        'de_CH'
     )
-    errors, updated, deleted = next(iter(result.values()))
     assert not errors
     session.flush()
     session.expire_all()
