@@ -18,7 +18,7 @@ import yaml
 
 from collections import defaultdict, Counter
 from functools import partial
-from itertools import chain
+from itertools import chain, islice
 from datetime import date, datetime, time, timedelta
 from fnmatch import fnmatch
 from io import BytesIO
@@ -1339,33 +1339,66 @@ def get_resources_and_forms(
     return print_resources_and_forms
 
 
+def normalize_export_header(value: object) -> str:
+    """ Removes leading and trailing whitespace and collapses multiple
+    whitespace characters of a column header (or a header in the mapping
+    yaml), so they match even if their spacing differs. """
+    return ' '.join(str(value if value is not None else '').split())
+
+
 def iter_export_rows(
     sheet: Any,
+    required_headers: Iterable[str] = (),
     first_header: str = 'Objekt',
     max_header_row: int = 10,
-    fallback_first_row: int = 5
-) -> Iterator[tuple[Any, ...]]:
-    """ Yields the data rows of a reservation or option export sheet.
+) -> Iterator[dict[str, Any]]:
+    """ Yields the data rows of a reservation or option export sheet as
+    dicts keyed by the (normalized) column header.
 
     The number of rows before the data differs between exports, so the
-    header row is located by its first cell. If it can't be found, the data
-    is assumed to start at ``fallback_first_row``.
+    header row is located by its first cell. Headers occurring multiple
+    times are numbered from their second occurrence on, e.g.
+    "Objekt-Verwalter", "Objekt-Verwalter (2)", "Objekt-Verwalter (3)".
+
+    Raises if the header row or one of the required headers isn't found,
+    as the import would silently miss the data of these columns otherwise.
     """
     rows: Iterator[tuple[Any, ...]] = sheet.iter_rows(values_only=True)
-    skipped: list[tuple[Any, ...]] = []
-    for row in rows:
-        if row and str(row[0] or '').strip() == first_header:
-            yield from rows
-            return
-        skipped.append(row)
-        if len(skipped) >= max_header_row:
+    for row in islice(rows, max_header_row):
+        if row and normalize_export_header(row[0]) == first_header:
             break
+    else:
+        raise click.ClickException(
+            f'Header row starting with "{first_header}" not found in the '
+            f'first {max_header_row} rows of sheet "{sheet.title}"')
 
-    click.secho(
-        f'Header row starting with "{first_header}" not found, assuming '
-        f'the data starts at row {fallback_first_row}', fg='yellow')
-    yield from skipped[fallback_first_row - 1:]
-    yield from rows
+    headers: list[str] = []
+    occurrences: Counter[str] = Counter()
+    for cell in row:
+        header = normalize_export_header(cell)
+        occurrences[header] += 1
+        if occurrences[header] > 1:
+            header = f'{header} ({occurrences[header]})'
+        headers.append(header)
+
+    missing = [
+        header for header in dict.fromkeys(required_headers)
+        if header not in headers
+    ]
+    if missing:
+        raise click.ClickException(
+            f'Columns not found in sheet "{sheet.title}": '
+            + ', '.join(f'"{header}"' for header in missing)
+            + '\nAvailable columns: '
+            + ', '.join(f'"{header}"' for header in headers if header)
+        )
+
+    for row in rows:
+        if not row:
+            continue
+        values = dict.fromkeys(headers)
+        values.update(zip(headers, row))
+        yield values
 
 
 @cli.command(name='get-resource-options')
@@ -1402,17 +1435,22 @@ def get_resource_options(
 
     book = load_workbook(option_file, read_only=True)
     options: dict[str, dict[str, dict[str, None]]] = {}
-    for row in iter_export_rows(book['Reservationen']):
-        if not row or row[0] is None:
+    for row in iter_export_rows(book['Reservationen'], (
+        OPTION_EXPORT_RESOURCE_COLUMN,
+        OPTION_EXPORT_OPTION_COLUMN,
+        OPTION_EXPORT_ANSWER_COLUMN,
+    )):
+        if row[OPTION_EXPORT_RESOURCE_COLUMN] is None:
             continue
 
-        resource_name = str(row[0]).strip()
+        resource_name = str(row[OPTION_EXPORT_RESOURCE_COLUMN]).strip()
         resource_options = options.setdefault(resource_name, {})
-        if len(row) <= 13 or row[13] is None:
+        option_name = row[OPTION_EXPORT_OPTION_COLUMN]
+        if option_name is None:
             continue
 
-        answers = resource_options.setdefault(str(row[13]).strip(), {})
-        answer = row[14] if len(row) > 14 else None
+        answers = resource_options.setdefault(str(option_name).strip(), {})
+        answer = row[OPTION_EXPORT_ANSWER_COLUMN]
         if isinstance(answer, float) and answer.is_integer():
             answer = int(answer)
         if answer is not None and str(answer).strip():
@@ -1707,16 +1745,56 @@ def run_logged_reservation_import(
                 fg='cyan')
 
 
-RESERVATION_EXPORT_FIXED_COLUMNS = {0, 3, 6, 8, 22, 37}
+# Headers of the columns of the reservation export (sheet
+# "Reservationsdaten") which are read by the import
+RESERVATION_EXPORT_RESOURCE_COLUMN = 'Objekt'
+RESERVATION_EXPORT_ORDER_COLUMN = 'Bestell-Nr.'
+RESERVATION_EXPORT_ID_COLUMN = 'Warenkorb-Nr.'
+RESERVATION_EXPORT_START_COLUMN = 'Startdatum'
+RESERVATION_EXPORT_END_COLUMN = 'Enddatum'
+RESERVATION_EXPORT_EMAIL_COLUMN = 'E-Mail'
+RESERVATION_EXPORT_STATE_COLUMN = 'Status'
 
-# Column with the comment of the manager (Kommentar Objekt-Verwalter),
-# which is added as a note to the ticket of the reservation
-RESERVATION_EXPORT_NOTE_COLUMN = 57
+# Column with the internal note of the manager, which is added as a note to
+# the ticket of the reservation
+RESERVATION_EXPORT_NOTE_COLUMN = 'Hinweis zur Reservation'
+
+# Columns which are always read by the import, so they are ignored if they
+# are listed in the shared_fields of the mapping
+RESERVATION_EXPORT_FIXED_COLUMNS = {
+    RESERVATION_EXPORT_RESOURCE_COLUMN,
+    RESERVATION_EXPORT_ID_COLUMN,
+    RESERVATION_EXPORT_START_COLUMN,
+    RESERVATION_EXPORT_END_COLUMN,
+    RESERVATION_EXPORT_EMAIL_COLUMN,
+    RESERVATION_EXPORT_STATE_COLUMN,
+}
 
 # Columns that differ between the rows of the same reservation (order
 # number, dates, times, weekday, number of dates and duration), so they
 # aren't compared when deciding whether to merge rows
-RESERVATION_EXPORT_PER_DATE_COLUMNS = {2, 6, 7, 8, 9, 10, 11, 12}
+RESERVATION_EXPORT_PER_DATE_COLUMNS = {
+    RESERVATION_EXPORT_ORDER_COLUMN,
+    RESERVATION_EXPORT_START_COLUMN,
+    'Start',
+    RESERVATION_EXPORT_END_COLUMN,
+    'Ende',
+    'Wochentag',
+    'Anzahl Termine',
+    'Buchungsdauer in Stunden',
+}
+
+# Columns which are joined with a space instead of a comma if they are
+# mapped to the same form field (street and house number)
+RESERVATION_EXPORT_SPACE_JOINED_COLUMNS = {'Strasse', 'Nr.'}
+
+# Headers of the columns of the option export (sheet "Reservationen")
+# which are read by the import
+OPTION_EXPORT_RESOURCE_COLUMN = 'Objekt'
+OPTION_EXPORT_ORDER_COLUMN = 'Reservation'
+OPTION_EXPORT_ID_COLUMN = 'Warenkorb-Nr.'
+OPTION_EXPORT_OPTION_COLUMN = 'Zubehör/Option'
+OPTION_EXPORT_ANSWER_COLUMN = 'Antwort'
 
 # Imported reservations with these states are skipped
 IMPORT_SKIPPED_STATES = ('annulliert',)
@@ -2167,6 +2245,21 @@ def mapped_resource_options(yaml_dict: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def mapped_columns(mapping: dict[Any, str] | None) -> list[tuple[str, str]]:
+    """ The (normalized) column headers and form fields of a column mapping
+    of the mapping yaml (shared_fields or the fields of a resource).
+
+    The columns which are always read by the import are ignored.
+    """
+    return [
+        (column, field) for column, field in (
+            (normalize_export_header(column), field)
+            for column, field in (mapping or {}).items()
+        )
+        if column not in RESERVATION_EXPORT_FIXED_COLUMNS
+    ]
+
+
 def parse_reservation_export(
     reservation_file: IO[bytes],
     option_file: IO[bytes] | None,
@@ -2181,25 +2274,40 @@ def parse_reservation_export(
     all their imported columns match. Rows whose details differ become
     separate reservations, keyed as "<id> (2)", "<id> (3)", ...
 
+    The columns listed in shared_fields are imported for all resources, the
+    ones listed in the fields of a resource (in resource_options) only for
+    this resource, in addition to the shared ones.
+
     Returns the reservations and the options not found in the mapping.
     """
 
-    shared_fields = sorted(
-        (i, key) for i, key in (yaml_dict.get('shared_fields') or {}).items()
-        if i not in RESERVATION_EXPORT_FIXED_COLUMNS
-    )
+    shared_fields = mapped_columns(yaml_dict.get('shared_fields'))
     resource_options = mapped_resource_options(yaml_dict)
+    resource_fields = {
+        resource_name: mapped_columns(entry.get('fields'))
+        for resource_name, entry in resource_options.items()
+        if entry and entry.get('fields')
+    }
     prefilled_fields = yaml_dict.get('prefilled_fields') or {}
+
+    def columns_of(resource_name: str) -> list[tuple[str, str]]:
+        return [*shared_fields, *resource_fields.get(resource_name, ())]
 
     # Rows of the same shopping cart (Warenkorb-Nr.) are only merged into
     # one reservation if all imported columns match (e-mail, status and
-    # the shared fields of the mapping)
-    detail_columns = sorted(
-        {22, 37, *(i for i, _ in shared_fields)}
-        - RESERVATION_EXPORT_PER_DATE_COLUMNS)
-    row_length = max(
-        *RESERVATION_EXPORT_FIXED_COLUMNS, RESERVATION_EXPORT_NOTE_COLUMN,
-        *detail_columns) + 1
+    # the shared and resource fields of the mapping)
+    detail_columns_cache: dict[str, list[str]] = {}
+
+    def detail_columns(resource_name: str) -> list[str]:
+        if resource_name not in detail_columns_cache:
+            detail_columns_cache[resource_name] = sorted(
+                {
+                    RESERVATION_EXPORT_EMAIL_COLUMN,
+                    RESERVATION_EXPORT_STATE_COLUMN,
+                    *(column for column, _ in columns_of(resource_name))
+                }
+                - RESERVATION_EXPORT_PER_DATE_COLUMNS)
+        return detail_columns_cache[resource_name]
 
     # A reservation may span multiple (not necessarily consecutive) rows
     # with the same shopping cart id
@@ -2209,19 +2317,29 @@ def parse_reservation_export(
     # (resource name, order number) -> reservation key, for the options
     order_keys: dict[tuple[str, str], str] = {}
     book = load_workbook(reservation_file, read_only=True)
-    for row in iter_export_rows(book['Reservationsdaten']):
-        if not row or row[0] is None:
+    rows = iter_export_rows(book['Reservationsdaten'], (
+        *RESERVATION_EXPORT_FIXED_COLUMNS,
+        *RESERVATION_EXPORT_PER_DATE_COLUMNS,
+        RESERVATION_EXPORT_NOTE_COLUMN,
+        *(column for column, _ in shared_fields),
+        *(column for columns in resource_fields.values()
+          for column, _ in columns),
+    ))
+    for row in rows:
+        if row[RESERVATION_EXPORT_RESOURCE_COLUMN] is None:
             continue
-        if len(row) < row_length:
-            row = (*row, *(None,) * (row_length - len(row)))
 
-        resource_name = normalize_resource_name(row[0])
-        id = str(row[3])
+        resource_name = normalize_resource_name(
+            row[RESERVATION_EXPORT_RESOURCE_COLUMN])
+        id = str(row[RESERVATION_EXPORT_ID_COLUMN])
         resource_reservations = reservations.setdefault(resource_name, {})
         resource_keys = keys.setdefault(resource_name, {})
 
         group = (
-            id, *(normalize_export_detail(row[i]) for i in detail_columns))
+            id,
+            *(normalize_export_detail(row[column])
+              for column in detail_columns(resource_name))
+        )
         key = resource_keys.get(group)
         if key is None:
             if (
@@ -2241,29 +2359,33 @@ def parse_reservation_export(
 
         reservation = resource_reservations[key]
         reservation['rows'] = reservation.get('rows', 0) + 1
-        if row[2] is not None:
-            order_keys[resource_name, str(row[2])] = key
+        order = row[RESERVATION_EXPORT_ORDER_COLUMN]
+        if order is not None:
+            order_keys[resource_name, str(order)] = key
 
         fields = reservation['fields']
-        email = row[22] if row[22] is not None else default_email
+        email = row[RESERVATION_EXPORT_EMAIL_COLUMN]
+        if email is None:
+            email = default_email
         reservation['general']['email'] = email
         fields['kontaktangaben_e_mail'] = email
-        reservation['state'] = str(row[37])
+        reservation['state'] = str(row[RESERVATION_EXPORT_STATE_COLUMN])
 
         note = str(row[RESERVATION_EXPORT_NOTE_COLUMN] or '').strip()
         notes = reservation.setdefault('notes', [])
         if note and note not in notes:
             notes.append(note)
 
-        for i, field in shared_fields:
-            if i >= len(row):
-                continue
-            value = str(row[i] or '')
+        for column, field in columns_of(resource_name):
+            value = str(row[column] or '')
             current = fields.get(field)
             if not current:
                 fields[field] = value
             elif value not in current:
-                separator = ' ' if i in (17, 18) else ', '
+                separator = (
+                    ' ' if column in RESERVATION_EXPORT_SPACE_JOINED_COLUMNS
+                    else ', '
+                )
                 fields[field] = f'{current}{separator}{value}'
 
         for field, value in prefilled_fields.items():
@@ -2271,13 +2393,15 @@ def parse_reservation_export(
                 fields[field] = value
 
         # In a test run, also limit the dates of recurring reservations
+        start = row[RESERVATION_EXPORT_START_COLUMN]
+        end = row[RESERVATION_EXPORT_END_COLUMN]
         if (
             not test_run
             or len(reservation['dates']) < 2 * RESERVATION_TEST_RUN_LIMIT
         ):
             reservation['dates'].extend(
-                split_reservation_into_days(row[6], row[8]))
-            reservation.setdefault('ranges', []).append((row[6], row[8]))
+                split_reservation_into_days(start, end))
+            reservation.setdefault('ranges', []).append((start, end))
     book.close()
 
     options_not_found: set[str] = set()
@@ -2286,23 +2410,34 @@ def parse_reservation_export(
 
     resource_name = order = id = ''
     book = load_workbook(option_file, read_only=True)
-    for row in iter_export_rows(book['Reservationen']):
-        if len(row) <= 13:
-            continue
-        if row[0] is not None:
-            resource_name = normalize_resource_name(row[0])
-        if row[1] is not None:
-            order = str(row[1])
-        if row[2] is not None:
-            id = str(row[2])
+    rows = iter_export_rows(book['Reservationen'], (
+        OPTION_EXPORT_RESOURCE_COLUMN,
+        OPTION_EXPORT_ORDER_COLUMN,
+        OPTION_EXPORT_ID_COLUMN,
+        OPTION_EXPORT_OPTION_COLUMN,
+        OPTION_EXPORT_ANSWER_COLUMN,
+    ))
+    for row in rows:
+        # The resource, order number and id are only set on the first row
+        # of a reservation in some exports
+        if row[OPTION_EXPORT_RESOURCE_COLUMN] is not None:
+            resource_name = normalize_resource_name(
+                row[OPTION_EXPORT_RESOURCE_COLUMN])
+        if row[OPTION_EXPORT_ORDER_COLUMN] is not None:
+            order = str(row[OPTION_EXPORT_ORDER_COLUMN])
+        if row[OPTION_EXPORT_ID_COLUMN] is not None:
+            id = str(row[OPTION_EXPORT_ID_COLUMN])
 
         # Match by order number, as one shopping cart may have been
         # split into several reservations
         key = order_keys.get((resource_name, order), id)
         option_reservation = reservations.get(resource_name, {}).get(key)
-        if row[13] is None or option_reservation is None:
+        if (
+            row[OPTION_EXPORT_OPTION_COLUMN] is None
+            or option_reservation is None
+        ):
             continue
-        option_name = str(row[13]).strip()
+        option_name = str(row[OPTION_EXPORT_OPTION_COLUMN]).strip()
 
         options = (
             resource_options.get(resource_name) or {}
@@ -2312,7 +2447,7 @@ def parse_reservation_export(
             options_not_found.add(f'{resource_name}: {option_name}')
             continue
 
-        answer = row[14] if len(row) > 14 else None
+        answer = row[OPTION_EXPORT_ANSWER_COLUMN]
         if answer is None:
             continue
         if answer in ('Ja', 'Nein'):
@@ -3074,6 +3209,92 @@ def delete_reservation_tickets(
     return len(deleted)
 
 
+def reservation_payment_links() -> Any:
+    """ The association table linking reservations to their payment. """
+    from onegov.reservation import Reservation as CustomReservation
+    from sqlalchemy import inspect as inspect_model
+
+    table = inspect_model(CustomReservation).relationships['payment'].secondary
+    assert table is not None
+    return table
+
+
+def unlink_reservation_payments(
+    session: Session,
+    reservation_ids: Collection[int]
+) -> set[UUID]:
+    """ Removes the links between the given reservations and their payments
+    and returns the ids of these payments.
+
+    The links are removed directly in the association table, as libres
+    loads reservations not created by onegov as its own reservation model,
+    which doesn't know about the payments. Deleting such a reservation
+    would fail because of the remaining link.
+    """
+    from sqlalchemy import delete, select
+
+    if not reservation_ids:
+        return set()
+
+    links = reservation_payment_links()
+    reservation_column = links.c.reservations_id
+    payment_ids = set(session.execute(
+        select(links.c.payment_id).where(
+            reservation_column.in_(reservation_ids))
+    ).scalars())
+    if payment_ids:
+        session.execute(
+            delete(links).where(reservation_column.in_(reservation_ids)))
+    return payment_ids
+
+
+def count_linked_reservation_payments(
+    session: Session,
+    reservation_ids: Collection[int]
+) -> int:
+    """ Returns the number of payments linked to the given reservations. """
+    from sqlalchemy import select
+
+    if not reservation_ids:
+        return 0
+
+    links = reservation_payment_links()
+    return session.execute(
+        select(func.count(links.c.payment_id.distinct())).where(
+            links.c.reservations_id.in_(reservation_ids))
+    ).scalar_one()
+
+
+def delete_unlinked_payments(
+    session: Session,
+    payment_ids: Collection[UUID]
+) -> tuple[int, int]:
+    """ Deletes the given payments if nothing links to them anymore (e.g.
+    an invoice item or another reservation). Returns the number of deleted
+    and kept payments.
+
+    Only the payment records are deleted, nothing is refunded with the
+    payment provider.
+    """
+    from onegov.pay import Payment
+
+    if not payment_ids:
+        return 0, 0
+
+    session.flush()
+    deleted = kept = 0
+    for payment in session.query(Payment).filter(
+        Payment.id.in_(payment_ids)
+    ):
+        if payment.links.first() is None:
+            session.delete(payment)
+            deleted += 1
+        else:
+            kept += 1
+    session.flush()
+    return deleted, kept
+
+
 @cli.command(name='delete-reservations', context_settings={'singular': True})
 @click.option('--resource', 'resource_names', multiple=True,
               help='Name of the resource (as used in its URL) to delete the '
@@ -3086,12 +3307,18 @@ def delete_reservation_tickets(
               help='Only delete reservations without a ticket, e.g. the '
                    'leftovers of a failed import. Note that this includes '
                    "reservations which are currently in a visitor's cart.")
+@click.option('--include-payments', is_flag=True, default=False,
+              help='Also delete the payments of the reservations. Payments '
+                   'still linked to something else (e.g. an invoice item '
+                   'of a ticket which is kept) are only unlinked. Nothing '
+                   'is refunded with the payment provider.')
 @click.option('--dry-run', is_flag=True, default=False,
               help='Show what would be deleted without saving.')
 def delete_reservations(
     resource_names: tuple[str, ...],
     include_blockers: bool,
     without_ticket: bool,
+    include_payments: bool,
     dry_run: bool
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """ Deletes the reservations of the given resources (or of all resources)
@@ -3103,6 +3330,10 @@ def delete_reservations(
 
     With --without-ticket only reservations without a ticket are deleted
     (and listed), e.g. the leftovers of a failed import.
+
+    Reservations with a payment can only be deleted with --include-payments,
+    which deletes their payments as well (only in the database, nothing is
+    refunded with the payment provider).
 
     onegov-org --select '/onegov_town6/oberaegeri' delete-reservations
         --dry-run
@@ -3121,8 +3352,10 @@ def delete_reservations(
         selected = select_resources(app, resource_names or ('*',))
 
         total_reservations = total_blockers = total_tickets = 0
+        total_payments = total_kept_payments = 0
         for resource in selected:
             tokens = set()
+            payment_ids: set[UUID] = set()
             reservation_count = blocker_count = 0
             for scheduler in (
                 resource.get_scheduler(app.libres_context),
@@ -3150,6 +3383,17 @@ def delete_reservations(
                             f'{dates[0].email}, {dates[0].status} '
                             f'(token {token})')
 
+                reservation_ids = [r.id for r in reservations]
+                if include_payments:
+                    payment_ids |= unlink_reservation_payments(
+                        request.session, reservation_ids)
+                elif linked := count_linked_reservation_payments(
+                    request.session, reservation_ids
+                ):
+                    abort(f'{resource.title}: {linked} payment(s) are linked '
+                          f'to the reservations, pass --include-payments to '
+                          f'delete them as well')
+
                 for token in resource_tokens:
                     scheduler.remove_reservation(token)
                 tokens |= resource_tokens
@@ -3162,21 +3406,38 @@ def delete_reservations(
 
             ticket_count = delete_reservation_tickets(request, tokens)
 
+            # After the tickets, as their invoice items may link to the
+            # payments as well
+            payment_count, kept_payments = delete_unlinked_payments(
+                request.session, payment_ids)
+
             if reservation_count or blocker_count or ticket_count:
                 message = (f'{resource.title}: {reservation_count} '
                            f'reservation(s), {ticket_count} ticket(s)')
                 if include_blockers:
                     message += f', {blocker_count} blocker(s)'
+                if include_payments:
+                    message += f', {payment_count} payment(s)'
+                    if kept_payments:
+                        message += (f' ({kept_payments} kept as they are '
+                                    f'still linked to something else)')
                 click.echo(message)
 
             total_reservations += reservation_count
             total_blockers += blocker_count
             total_tickets += ticket_count
+            total_payments += payment_count
+            total_kept_payments += kept_payments
 
         message = (f'Deleted {total_reservations} reservation(s) and '
                    f'{total_tickets} ticket(s)')
         if include_blockers:
             message += f' and {total_blockers} blocker(s)'
+        if include_payments:
+            message += f' and {total_payments} payment(s)'
+            if total_kept_payments:
+                message += (f' ({total_kept_payments} unlinked but kept as '
+                            f'they are still linked to something else)')
         click.secho(message, fg='green')
 
         if dry_run:
@@ -5113,8 +5374,8 @@ def get_empty_mapping_file(
     listed under shared_fields, all other fields under the options of their
     resource in resource_options. Resources without a form are ignored.
 
-    The Excel column numbers and option names cannot be known here and have
-    to be filled in by hand. The resource titles are used as resource names,
+    The column headers and option names cannot be known here and have to
+    be filled in by hand. The resource titles are used as resource names,
     which may have to be adjusted to match the names in the export.
 
     onegov-org --select '/foo/bar' get-empty-mapping-file > mapping.yaml
@@ -5135,17 +5396,22 @@ def get_empty_mapping_file(
         click.echo(
             '# Defines which column in the Excel file corresponds to which '
             'field in the form\n'
-            '# (Excel column number starts with 0)\n'
+            '# (the column is given by its header in the reservation '
+            'export)\n'
             '#\n'
             '# Example:\n'
-            '# Excel column number: Form field name\n'
+            "# 'Column header': Form field name\n"
             '#\n'
             '# If the information for one form field is in multiple columns, '
             'you can list\n'
             '# them separately with the same field name\n'
             '# Example:\n'
-            '# 22: kontaktangaben_telefon\n'
-            '# 23: kontaktangaben_telefon\n'
+            "# 'Telefon Privat': kontaktangaben_telefon\n"
+            "# 'Telefon Mobil': kontaktangaben_telefon\n"
+            '#\n'
+            '# Headers occurring multiple times are numbered from their '
+            'second\n'
+            "# occurrence on, e.g. 'Objekt-Verwalter (2)'\n"
             '#\n'
             '# The field names need to be the same as in the form\n'
             '# Remove the fields which are not in the Excel file'
@@ -5167,9 +5433,18 @@ def get_empty_mapping_file(
             '# Maps the resource names of the export to the resources and '
             'the option\n'
             '# names of the option file to the form fields of the resource\n'
+            '#\n'
+            '# Columns of the reservation export can additionally be mapped '
+            'to form\n'
+            '# fields of a single resource under fields (in addition to the '
+            'shared_fields),\n'
+            '# e.g. if its form uses other field names\n'
             '# Example:\n'
             "# 'Resource name in the export':\n"
             '#   name: resource-name\n'
+            '#\n'
+            '#   fields:\n'
+            "#     'Column header': form_field_name\n"
             '#\n'
             '#   options:\n'
             "#     'Option name in the option file': form_field_name"
