@@ -98,7 +98,7 @@ from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
 
-from typing import IO, Any, NotRequired, TypedDict, TYPE_CHECKING
+from typing import IO, Any, NamedTuple, NotRequired, TypedDict, TYPE_CHECKING
 if TYPE_CHECKING:
     from bs4 import Tag
     from collections.abc import (
@@ -109,6 +109,7 @@ if TYPE_CHECKING:
     from onegov.core.cli.core import GroupContext
     from onegov.core.csv import DefaultRow
     from onegov.core.upgrade import UpgradeContext
+    from onegov.form import Form
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
     from sqlalchemy.orm import Query, Session
@@ -1970,6 +1971,7 @@ def create_imported_reservations(
         # Creating reservations
         assert resource.form_class is not None
         resource_id = resource.id
+        choices = form_choices(resource.form_class)
         log.info(f'Importing reservations for {resource.title}')
         # The internal (virtual) layer ignores the regular allocations but
         # still blocks against them
@@ -2053,6 +2055,12 @@ def create_imported_reservations(
                 )
                 for key, value in reservation['fields'].items()
             }
+            for field_name, value, choice in resolve_choices(
+                form_data, choices
+            ):
+                log.warning(
+                    f'{id}: {field_name}: {value!r} imported as the '
+                    f'choice {choice!r}')
             form = resource.form_class(data=form_data)
 
             # Form errors don't prevent the import, they are warnings
@@ -2260,13 +2268,178 @@ def mapped_columns(mapping: dict[Any, str] | None) -> list[tuple[str, str]]:
     ]
 
 
+def normalize_export_value(value: object) -> str:
+    """ Export values (and the values in the mapping yaml) are compared case
+    insensitively, ignoring leading, trailing and repeated whitespace. """
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return ' '.join(
+        str(value if value is not None else '').split()).casefold()
+
+
+# column header or option name -> export value -> form fields and values
+type ValueMapping = dict[str, dict[str, dict[str, Any]]]
+
+
+def mapped_values(mapping: dict[Any, Any] | None) -> ValueMapping:
+    """ A value mapping of the mapping yaml (the values of the yaml or of a
+    resource), with normalized headers / option names and export values.
+
+    An export value mapped to nothing sets no fields, fields without a value
+    are ignored.
+    """
+    return {
+        normalize_export_header(source): {
+            normalize_export_value(value): {
+                field: field_value
+                for field, field_value in (fields or {}).items()
+                if field_value is not None
+            }
+            for value, fields in (values or {}).items()
+        }
+        for source, values in (mapping or {}).items()
+    }
+
+
+def merge_value_mappings(
+    shared: ValueMapping,
+    resource: ValueMapping
+) -> ValueMapping:
+    """ The values of a resource override the shared ones per export
+    value, the other shared values of the same source still apply. """
+    return {
+        source: {**shared.get(source, {}), **resource.get(source, {})}
+        for source in {**shared, **resource}
+    }
+
+
+def translate_value(
+    values: ValueMapping,
+    source: str,
+    value: object
+) -> dict[str, Any] | None:
+    """ The form fields and values an export value is mapped to, None if
+    there is no mapping for it. """
+    mapping = values.get(source)
+    if mapping is None:
+        return None
+    return mapping.get(normalize_export_value(value))
+
+
+class ExportMappingProblems(NamedTuple):
+    """ Parts of the export missing in the mapping yaml. """
+
+    #: '<resource>: <option>', options without a mapping
+    options: set[str]
+    #: '<resource>: <column or option>: <value>', export values of a
+    #: column or option in values, which aren't mapped and not imported
+    #: otherwise (the column or option isn't mapped to a field)
+    values: set[str]
+    #: Columns or options in values which are neither a column of the
+    #: reservation export nor an option with answers in the option export
+    sources: set[str]
+
+    def report(
+        self,
+        log: ReservationImportLog,
+        export_names: Collection[str] | None = None
+    ) -> None:
+        """ Logs the problems (of the given export resource names only). """
+
+        def selected(entry: str) -> bool:
+            return export_names is None or any(
+                entry.startswith(f'{name}: ') for name in export_names)
+
+        for option in sorted(filter(selected, self.options)):
+            log.warning(f'Option not found in the mapping file: {option}')
+        for value in sorted(filter(selected, self.values)):
+            log.warning(f'Value not found in the mapping file: {value}')
+        for source in sorted(self.sources):
+            log.warning(
+                f'Column or option of the values in the mapping file not '
+                f'found in the export: {source}')
+
+
+def form_choices(form_class: type[Form]) -> dict[str, list[str]]:
+    """ The choice values of the fields with choices (radio buttons,
+    checkboxes, selects) of a form, by field name. """
+
+    def choice_value(choice: Any) -> str:
+        # SelectChoice (with value and label) or (value, label) tuples
+        if hasattr(choice, 'value'):
+            return str(choice.value)
+        if isinstance(choice, (tuple, list)):
+            return str(choice[0])
+        return str(choice)
+
+    return {
+        field.name: [choice_value(choice) for choice in choices]
+        for field in form_class()
+        if isinstance(
+            choices := getattr(field, 'choices', None), (list, tuple))
+    }
+
+
+def first_word(text: str) -> str:
+    match = re.search(r'\w+', text)
+    return match.group(0).casefold() if match else ''
+
+
+def match_choice(value: str, choices: Sequence[str]) -> str | None:
+    """ The choice matching an export value: the same choice, else the only
+    one equal to it case insensitively, else the only one starting with the
+    same word (e.g. "Nein, wir reinigen selber" for "Nein, wir reinigen
+    die Räume selber."). None if there is no (unique) match. """
+    if value in choices:
+        return value
+    for key in (normalize_export_value, first_word):
+        wanted = key(value)
+        if not wanted:
+            continue
+        matches = [choice for choice in choices if key(choice) == wanted]
+        if len(matches) == 1:
+            return matches[0]
+    return None
+
+
+def resolve_choices(
+    form_data: dict[str, Any],
+    choices: dict[str, list[str]]
+) -> list[tuple[str, str, str]]:
+    """ Replaces the values of choice fields which aren't one of their
+    choices with the matching choice (see match_choice), values without a
+    match are left as they are (and fail the form validation).
+
+    Returns (field, value, choice) of the values which only matched by
+    their first word, as these might be wrong.
+    """
+    word_matches = []
+
+    def resolve(field: str, value: str) -> str:
+        choice = match_choice(value, choices[field])
+        if choice is None or choice == value:
+            return value
+        if normalize_export_value(choice) != normalize_export_value(value):
+            word_matches.append((field, value, choice))
+        return choice
+
+    for field, value in form_data.items():
+        if field not in choices:
+            continue
+        if isinstance(value, list):
+            form_data[field] = [resolve(field, str(v)) for v in value]
+        elif isinstance(value, str) and value:
+            form_data[field] = resolve(field, value)
+    return word_matches
+
+
 def parse_reservation_export(
     reservation_file: IO[bytes],
     option_file: IO[bytes] | None,
     yaml_dict: dict[str, Any],
     default_email: str,
     test_run: bool = False,
-) -> tuple[ImportedReservations, set[str]]:
+) -> tuple[ImportedReservations, ExportMappingProblems]:
     """ Reads the reservations of the export, keyed by the resource name of
     the export and the shopping cart id (Warenkorb-Nr.).
 
@@ -2278,7 +2451,13 @@ def parse_reservation_export(
     ones listed in the fields of a resource (in resource_options) only for
     this resource, in addition to the shared ones.
 
-    Returns the reservations and the options not found in the mapping.
+    The values (of the yaml and of a resource) map export values of a column
+    or option to form fields and their values, e.g. a "Preiskategorie" to the
+    choices of two form fields. Mapped export values aren't imported as they
+    are, even if their column or option is mapped to a field as well.
+
+    Returns the reservations and the parts of the export missing in the
+    mapping.
     """
 
     shared_fields = mapped_columns(yaml_dict.get('shared_fields'))
@@ -2289,9 +2468,33 @@ def parse_reservation_export(
         if entry and entry.get('fields')
     }
     prefilled_fields = yaml_dict.get('prefilled_fields') or {}
+    shared_values = mapped_values(yaml_dict.get('values'))
+    resource_values = {
+        resource_name: merge_value_mappings(
+            shared_values, mapped_values(entry.get('values')))
+        for resource_name, entry in resource_options.items()
+        if entry and entry.get('values')
+    }
+    problems = ExportMappingProblems(set(), set(), set())
 
     def columns_of(resource_name: str) -> list[tuple[str, str]]:
         return [*shared_fields, *resource_fields.get(resource_name, ())]
+
+    def values_of(resource_name: str) -> ValueMapping:
+        return resource_values.get(resource_name, shared_values)
+
+    # The headers of the reservation export, to tell the columns of the
+    # values from the options
+    export_headers: set[str] = set()
+    value_columns_cache: dict[str, list[str]] = {}
+
+    def value_columns(resource_name: str) -> list[str]:
+        if resource_name not in value_columns_cache:
+            value_columns_cache[resource_name] = [
+                source for source in values_of(resource_name)
+                if source in export_headers
+            ]
+        return value_columns_cache[resource_name]
 
     # Rows of the same shopping cart (Warenkorb-Nr.) are only merged into
     # one reservation if all imported columns match (e-mail, status and
@@ -2304,7 +2507,8 @@ def parse_reservation_export(
                 {
                     RESERVATION_EXPORT_EMAIL_COLUMN,
                     RESERVATION_EXPORT_STATE_COLUMN,
-                    *(column for column, _ in columns_of(resource_name))
+                    *(column for column, _ in columns_of(resource_name)),
+                    *value_columns(resource_name),
                 }
                 - RESERVATION_EXPORT_PER_DATE_COLUMNS)
         return detail_columns_cache[resource_name]
@@ -2326,6 +2530,8 @@ def parse_reservation_export(
           for column, _ in columns),
     ))
     for row in rows:
+        if not export_headers:
+            export_headers.update(row)
         if row[RESERVATION_EXPORT_RESOURCE_COLUMN] is None:
             continue
 
@@ -2376,7 +2582,11 @@ def parse_reservation_export(
         if note and note not in notes:
             notes.append(note)
 
+        values = values_of(resource_name)
         for column, field in columns_of(resource_name):
+            # Mapped values are set below
+            if translate_value(values, column, row[column]) is not None:
+                continue
             value = str(row[column] or '')
             current = fields.get(field)
             if not current:
@@ -2387,6 +2597,19 @@ def parse_reservation_export(
                     else ', '
                 )
                 fields[field] = f'{current}{separator}{value}'
+
+        for column in value_columns(resource_name):
+            translated = translate_value(values, column, row[column])
+            if translated is None:
+                if normalize_export_value(row[column]) and not any(
+                    column == c for c, _ in columns_of(resource_name)
+                ):
+                    problems.values.add(
+                        f'{resource_name}: {column}: {row[column]}')
+                continue
+            for field, value in translated.items():
+                if not fields.get(field):
+                    fields[field] = value
 
         for field, value in prefilled_fields.items():
             if fields.get(field) is None:
@@ -2404,9 +2627,10 @@ def parse_reservation_export(
             reservation.setdefault('ranges', []).append((start, end))
     book.close()
 
-    options_not_found: set[str] = set()
     if option_file is None:
-        return reservations, options_not_found
+        return reservations, problems
+
+    option_names: set[str] = set()
 
     resource_name = order = id = ''
     book = load_workbook(option_file, read_only=True)
@@ -2432,31 +2656,53 @@ def parse_reservation_export(
         # split into several reservations
         key = order_keys.get((resource_name, order), id)
         option_reservation = reservations.get(resource_name, {}).get(key)
-        if (
-            row[OPTION_EXPORT_OPTION_COLUMN] is None
-            or option_reservation is None
-        ):
+        if row[OPTION_EXPORT_OPTION_COLUMN] is None:
             continue
         option_name = str(row[OPTION_EXPORT_OPTION_COLUMN]).strip()
+        source = normalize_export_header(option_name)
+        option_names.add(source)
+        if option_reservation is None:
+            continue
+        answer = row[OPTION_EXPORT_ANSWER_COLUMN]
 
         options = (
             resource_options.get(resource_name) or {}
         ).get('options') or {}
-        field = options.get(option_name)
-        if field is None:
-            options_not_found.add(f'{resource_name}: {option_name}')
+        option_field = options.get(option_name)
+        values = values_of(resource_name)
+        if answer is not None:
+            translated = translate_value(values, source, answer)
+            if translated is not None:
+                option_fields = option_reservation['fields']
+                for translated_field, value in translated.items():
+                    if option_fields.get(translated_field) is None:
+                        option_fields[translated_field] = value
+                continue
+        if option_field is None:
+            if source not in values:
+                problems.options.add(f'{resource_name}: {option_name}')
+            elif normalize_export_value(answer):
+                problems.values.add(
+                    f'{resource_name}: {option_name}: {answer}')
             continue
 
-        answer = row[OPTION_EXPORT_ANSWER_COLUMN]
         if answer is None:
             continue
         if answer in ('Ja', 'Nein'):
             answer = answer.lower()
-        if option_reservation['fields'].get(field) is None:
-            option_reservation['fields'][field] = answer
+        if option_reservation['fields'].get(option_field) is None:
+            option_reservation['fields'][option_field] = answer
     book.close()
 
-    return reservations, options_not_found
+    # Typos in the columns or options of the values would go unnoticed
+    for source in {
+        source
+        for mapping in (shared_values, *resource_values.values())
+        for source in mapping
+    } - export_headers - option_names:
+        problems.sources.add(source)
+
+    return reservations, problems
 
 
 def map_export_resources(
@@ -2523,13 +2769,11 @@ def import_reservations(
     ) -> None:
 
         yaml_dict = yaml.safe_load(mapping_yaml) or {}
-        reservations, options_not_found = parse_reservation_export(
+        reservations, problems = parse_reservation_export(
             reservation_file, option_file, yaml_dict, default_email,
             test_run=test_run
         )
-
-        for option in sorted(options_not_found):
-            log.warning(f'Option not found in the mapping file: {option}')
+        problems.report(log)
 
         if dry_run:
             print_imported_reservations(reservations)
@@ -2604,7 +2848,7 @@ def import_overnight_reservations(
     ) -> None:
 
         yaml_dict = yaml.safe_load(mapping_yaml) or {}
-        reservations, options_not_found = parse_reservation_export(
+        reservations, problems = parse_reservation_export(
             reservation_file, option_file, yaml_dict, default_email,
             test_run=test_run
         )
@@ -2619,16 +2863,13 @@ def import_overnight_reservations(
             for name in matches:
                 selected[name] = mapped[name]
 
-        # Only report the missing options of the selected resources
-        export_names = [
+        # Only report the missing options and values of the selected
+        # resources
+        problems.report(log, export_names=[
             export_name for export_name, entry
             in mapped_resource_options(yaml_dict).items()
             if (entry or {}).get('name') in selected
-        ]
-        for option in sorted(options_not_found):
-            if any(option.startswith(f'{n}: ') for n in export_names):
-                log.warning(
-                    f'Option not found in the mapping file: {option}')
+        ])
 
         for resource_reservations in selected.values():
             for reservation in resource_reservations.values():
@@ -2828,6 +3069,11 @@ def check_imported_reservations(
 
             out(f'{resource.title} ({resource.name})', fg='cyan')
             resource_ok = resource_problems = 0
+            # The import replaces values with their matching choices
+            choices = (
+                form_choices(resource.form_class)
+                if details and resource.form_class is not None else {}
+            )
 
             for key, reservation in expected.items():
                 dates = reservation['dates']
@@ -2929,7 +3175,16 @@ def check_imported_reservations(
                         problems.append('no form submission')
                     else:
                         data = submission.data or {}
-                        for field, value in reservation['fields'].items():
+                        expected_fields = {
+                            field: (
+                                [str(v) for v in value]
+                                if isinstance(value, list)
+                                else value if value is None else str(value)
+                            )
+                            for field, value in reservation['fields'].items()
+                        }
+                        resolve_choices(expected_fields, choices)
+                        for field, value in expected_fields.items():
                             # Fields not in the form aren't stored
                             if field not in data:
                                 continue
@@ -5429,6 +5684,35 @@ def get_empty_mapping_file(
             '#   - Ich akzeptiere die Benutzungsordnung\n'
             'prefilled_fields:\n'
             '\n'
+            '# Maps values of a column of the reservation export or of an '
+            'option of the\n'
+            '# option file to form fields and their values, e.g. if one '
+            'value fills in\n'
+            '# several fields. The values (compared case insensitively) are '
+            'mapped for\n'
+            '# every resource, the values of a resource (see below) '
+            'override them.\n'
+            '# Values not listed are imported as they are if their column or '
+            'option is\n'
+            '# mapped to a field, otherwise they are reported. Map a value '
+            'to nothing to\n'
+            '# ignore it. Quote values like yes/no/on/off/true/false.\n'
+            '#\n'
+            '# Values of choice fields (radio buttons, checkboxes) which '
+            "aren't a choice\n"
+            '# are replaced by the choice which is the same case '
+            'insensitively or, if\n'
+            '# there is only one, the choice starting with the same word '
+            '(reported as a\n'
+            '# warning)\n'
+            '# Example:\n'
+            "# 'Column header or option name':\n"
+            "#   'Value in the export':\n"
+            '#     form_field_name: Choice\n'
+            '#     other_form_field_name: Other choice\n'
+            "#   'Ignored value in the export':\n"
+            'values:\n'
+            '\n'
             '# OPTIONS FILE\n'
             '# Maps the resource names of the export to the resources and '
             'the option\n'
@@ -5447,7 +5731,12 @@ def get_empty_mapping_file(
             "#     'Column header': form_field_name\n"
             '#\n'
             '#   options:\n'
-            "#     'Option name in the option file': form_field_name"
+            "#     'Option name in the option file': form_field_name\n"
+            '#\n'
+            '#   values:\n'
+            "#     'Column header or option name':\n"
+            "#       'Value in the export':\n"
+            '#         form_field_name: Choice'
         )
         click.echo('resource_options:')
         for title, name, ids in entries:
