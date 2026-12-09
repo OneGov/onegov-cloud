@@ -96,7 +96,7 @@ def view_political_businesses(
 
     try:
         __ = self.subset_count
-    except exc.InternalError:
+    except (exc.InternalError, exc.OperationalError):
         # NOTE: Probably a malicious search term that tried to burn CPU
         #       cycles. Postgres guards against this and will throw an
         #       exception. We just pretend everything is fine and we
