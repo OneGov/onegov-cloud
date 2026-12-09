@@ -44,7 +44,7 @@ class KabaClient:
                 other=0,
                 backoff_factor=3,
                 allowed_methods=None,
-                status_forcelist=[429, 500, 502, 503, 504],
+                status_forcelist=[409, 429, 500, 502, 503, 504],
                 respect_retry_after_header=True,
                 retry_after_max=30,
             ),
@@ -127,7 +127,13 @@ class KabaClient:
         self.maybe_refresh_access_token()
         res = self.session.post(
             f'{self.api_version}/sites/{self.site_id}/devices/query',
-            json={'isComponent': True, 'deviceTypes': ['sdu']},
+            json={
+                'isComponent': True,
+                # NOTE: accessManagerDoor is undocumented and is a virtual
+                #       device attached to another undocumented device, but
+                #       we do need to allow that device type.
+                'deviceTypes': ['sdu', 'accessManagerDoor']
+            },
             auth=self.access_token,
             timeout=(5, 10)
         )

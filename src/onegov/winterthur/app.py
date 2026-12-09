@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 class WinterthurApp(OrgApp):
 
+    show_data_retention_note_hint = False
     serve_static_files = True
 
     frame_ancestors = {

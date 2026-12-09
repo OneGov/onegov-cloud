@@ -38,7 +38,7 @@ from onegov.org.models.resource import FindYourSpotCollection, RoomResource
 from onegov.org.models.ticket import ReservationTicket
 from onegov.org.pdf.my_reservations import MyReservationsPdf
 from onegov.org.utils import emails_for_new_ticket, group_invoice_items
-from onegov.org.views.ticket import create_attachment_from_file
+from onegov.org.views.ticket import create_attachments_from_files
 from onegov.pay import InvoiceMeta, PaymentError, Price
 from onegov.reservation import Allocation, Reservation, Resource
 from onegov.reservation.collection import ResourceCollection
@@ -169,8 +169,10 @@ def reserve_allocation(self: Allocation, request: OrgRequest) -> JSON_ro:
     quota = int(quota_str)
     whole_day = request.params.get('whole_day') == '1'
     consider_blocking = request.params.get('consider_blocking') == '1'
+    adjustable_range = self.partly_available or (self.data or {}).get(
+        'adjustable_reservation_range', False)
 
-    if self.partly_available:
+    if adjustable_range:
         if self.whole_day and whole_day:
             start_time = time(0, 0)
             end_time = time(23, 59)
@@ -268,6 +270,11 @@ def reserve_allocation(self: Allocation, request: OrgRequest) -> JSON_ro:
         return respond_with_error(request, utils.get_libres_error(e, request))
 
     if consider_blocking and scheduler.blocking_names:
+        # for this check we need to expand the range to what was actually
+        # blocked, not just what they wanted to reserve
+        if adjustable_range and not self.partly_available:
+            start, end = self.start, self.end
+
         blocking_resources = resource.blocking_resources()
         # Remove all the temporary reservations that would overlap this one
         for reservation in scheduler.session.query(Reservation).filter(
@@ -1285,7 +1292,7 @@ def accept_reservation(
     text: str | None = None,
     notify: bool = False,
     view_ticket: ReservationTicket | None = None,
-    file: File | None = None,
+    files: list[File] | None = None,
 ) -> Response:
 
     resource = request.app.libres_resources.by_reservation(self)
@@ -1412,7 +1419,7 @@ def accept_reservation(
                 recipient=self.email,
                 notify=notify,
                 origin='internal',
-                file=file,
+                files=files,
             )
 
         _cancel_url = (
@@ -1449,7 +1456,7 @@ def accept_reservation(
                     MyReservationsPdf.from_ticket(request, ticket),
                     'application/pdf'
                 ),
-                *create_attachment_from_file(file),
+                *create_attachments_from_files(files),
             )
         )
 
@@ -1568,7 +1575,7 @@ def accept_reservation_with_message(
             text=form.text.data,
             notify=form.notify.data if form.notify is not None else True,
             view_ticket=view_ticket,
-            file=form.file.create(),
+            files=form.files.create(),
         )
 
     layout = layout or TicketChatMessageLayout(self, request)  # type:ignore
@@ -2343,7 +2350,9 @@ def add_reservation(
             if not allocation.overlaps(start, end):
                 continue
 
-            if allocation.partly_available:
+            if allocation.partly_available or (
+                allocation.data or {}
+            ).get('adjustable_reservation_range', False):
                 break
 
             if allocation.contains(start, end):

@@ -32,7 +32,7 @@ repos:
         - flake8-pyproject
         - flake8-type-checking>=3.0.0
   - repo: https://github.com/thibaudcolas/pre-commit-stylelint
-    rev: v18.1.0
+    rev: v18.2.0
     hooks:
     - id: stylelint
       files: '^src/.*\.scss'

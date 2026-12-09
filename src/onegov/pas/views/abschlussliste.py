@@ -4,7 +4,9 @@ from io import BytesIO
 
 import xlsxwriter
 
+from onegov.pas.models.attendence import TYPES
 from onegov.pas.settlement_data import SettlementAttendanceEntry
+from onegov.pas.settlement_data import get_party_lookup
 from onegov.pas.settlement_data import SettlementData
 from onegov.pas.settlement_data import SettlementEntry
 from onegov.pas.settlement_data import get_settlement_data
@@ -12,6 +14,7 @@ from onegov.pas.settlement_data import get_settlement_data
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.pas.models.attendence import Attendence
     from onegov.pas.models.settlement_run import SettlementRun
     from onegov.town6.request import TownRequest
 
@@ -305,6 +308,83 @@ def generate_buchungen_abrechnungslauf_xlsx(
     worksheet.set_column('G:G', 8)  # Wert
     worksheet.set_column('H:H', 10)  # CHF
     worksheet.set_column('I:I', 12)  # CHF + TZ
+
+    workbook.close()
+    output.seek(0)
+    return output
+
+
+def generate_attendences_xlsx(
+    attendences: list[Attendence],
+    request: TownRequest
+) -> BytesIO:
+    """Generate the XLSX control list of booked attendances, as shown in
+    the (filtered) attendance overview."""
+    attendences = sorted(
+        attendences,
+        key=lambda a: (
+            a.date,
+            a.parliamentarian.last_name,
+            a.parliamentarian.first_name,
+        ),
+    )
+    party_lookup = get_party_lookup(
+        request.session,
+        {a.parliamentarian_id for a in attendences},
+        attendences[0].date,
+        attendences[-1].date,
+    ) if attendences else {}
+
+    output = BytesIO()
+    workbook = xlsxwriter.Workbook(output)
+    worksheet = workbook.add_worksheet('Anwesenheiten')
+    header_format = workbook.add_format({
+        'font_name': 'Arial',
+        'font_size': 11,
+        'bold': True
+    })
+    cell_format = workbook.add_format({
+        'font_name': 'Arial',
+        'font_size': 11
+    })
+
+    headers = [
+        'Datum',
+        'Person',
+        'Partei',
+        'Wahlkreis',
+        'Art der Buchung',
+        'Kommissionsname',
+        'Dauer (h)',
+        'Wert',
+        'Abschluss',
+    ]
+    for col, header in enumerate(headers):
+        worksheet.write(0, col, header, header_format)
+
+    for row_num, attendence in enumerate(attendences, 1):
+        parliamentarian = attendence.parliamentarian
+        party = party_lookup.get(parliamentarian.id)
+        row = [
+            attendence.date.strftime('%d.%m.%Y'),
+            parliamentarian.title,
+            party.name if party else '',
+            parliamentarian.district or '',
+            request.translate(TYPES[attendence.type]),
+            attendence.commission.name if attendence.commission else '',
+            round(float(attendence.duration) / 60, 2),
+            float(attendence.calculate_value()),
+            'Ja' if attendence.abschluss else 'Nein',
+        ]
+        for col, value in enumerate(row):
+            worksheet.write(row_num, col, value, cell_format)
+
+    worksheet.set_column('A:A', 12)
+    worksheet.set_column('B:B', 25)
+    worksheet.set_column('C:D', 15)
+    worksheet.set_column('E:E', 25)
+    worksheet.set_column('F:F', 30)
+    worksheet.set_column('G:I', 10)
 
     workbook.close()
     output.seek(0)

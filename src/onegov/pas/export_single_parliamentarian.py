@@ -10,11 +10,11 @@ from onegov.pas.collections.presidential_allowance import (
 )
 from onegov.pas.custom import get_current_rate_set
 from onegov.pas.models.attendence import Attendence
-from onegov.pas.models.attendence import TYPES
 from onegov.pas.models.presidential_allowance import (
     LOHNART_ALLOWANCE_TEXT,
     PresidentialAllowance,
 )
+from onegov.pas.utils import attendance_type_label
 from onegov.pas.utils import is_president_for_attendance
 from onegov.pas.utils import format_swiss_number
 from onegov.core.utils import module_path
@@ -293,7 +293,7 @@ def _get_parliamentarian_settlement_data(
         )
 
         # Build type description
-        type_desc = request.translate(TYPES[attendence.type])
+        type_desc = attendance_type_label(request, attendence)
         if attendence.commission:
             type_desc = f'{type_desc} - {attendence.commission.name}'
 

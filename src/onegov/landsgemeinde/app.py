@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 class LandsgemeindeApp(TownApp):
 
+    show_data_retention_note_hint = False
+
     @property
     def pages_cache(self) -> RedisCacheRegion:
         """ A cache for pages. """

@@ -79,6 +79,10 @@ class Attendence(Base, TimestampMixin):
     #: used as an administrative marker to close a commission without pay.
     abschluss: Mapped[bool] = mapped_column(default=False)
 
+    #: Booked for someone who substitutes the presidency of the plenary or
+    #: of a commission. The president rate applies to this attendance only.
+    presidential_substitute: Mapped[bool] = mapped_column(default=False)
+
     #: The type as translated text
     @property
     def type_label(self) -> str:
