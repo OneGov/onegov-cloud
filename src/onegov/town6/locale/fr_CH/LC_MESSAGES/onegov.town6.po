@@ -2375,8 +2375,8 @@ msgstr "Type d'activité"
 msgid "Submission/publication date"
 msgstr "Date de soumission/publication"
 
-msgid "Chronology"
-msgstr "Chronologie"
+msgid "Brief minutes"
+msgstr "Procès-verbal succinct"
 
 msgid "Participants"
 msgstr "Participants"
