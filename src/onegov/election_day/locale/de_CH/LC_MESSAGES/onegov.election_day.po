@@ -975,6 +975,12 @@ msgstr "Alle"
 msgid "All municipal elections and votes"
 msgstr "Alle kommunalen Wahlen und Abstimmungen"
 
+msgid "More about elections and votes"
+msgstr "Mehr zu Wahlen und Abstimmungen"
+
+msgid "Visit the cantonal website"
+msgstr "Zur Website des Kantons"
+
 msgid "Earlier voting days"
 msgstr "Frühere Urnengänge"
 

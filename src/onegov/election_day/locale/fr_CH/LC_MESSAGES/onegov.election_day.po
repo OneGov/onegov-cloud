@@ -980,6 +980,12 @@ msgstr "Tout"
 msgid "All municipal elections and votes"
 msgstr "Toutes les élections et votations communales"
 
+msgid "More about elections and votes"
+msgstr "En savoir plus sur les élections et les votations"
+
+msgid "Visit the cantonal website"
+msgstr "Consulter le site du canton"
+
 msgid "Earlier voting days"
 msgstr "Scrutins précédents"
 

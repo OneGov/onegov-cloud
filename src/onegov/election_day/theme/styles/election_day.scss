@@ -685,6 +685,10 @@ table {
         + .archive .homepage-archive-links {
             padding-top: 0;
         }
+
+        ~ :is(.archive, .subscription-links) + .canton-info {
+            margin-top: $section-gap;
+        }
     }
 
     @include media-breakpoint-up(md) {
@@ -731,10 +735,20 @@ table {
     }
 }
 
-.vote-card {
-    background-color: $white;
+.vote-card,
+.canton-info {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
+}
+
+.canton-info .btn {
+    @include button-outline-variant($primary, $primary, $gray-100, $primary, $primary);
+
+    --bs-btn-border-width: 1px;
+}
+
+.vote-card {
+    background-color: $white;
     display: flex;
     flex-direction: column;
     isolation: isolate;

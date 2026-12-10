@@ -985,6 +985,12 @@ msgstr "Tuts"
 msgid "All municipal elections and votes"
 msgstr "Tut las elecziuns e votaziuns communalas"
 
+msgid "More about elections and votes"
+msgstr "Dapli davart elecziuns e votaziuns"
+
+msgid "Visit the cantonal website"
+msgstr "A la pagina d’internet dal chantun"
+
 msgid "Earlier voting days"
 msgstr "Elecziuns e votaziuns precedentas"
 

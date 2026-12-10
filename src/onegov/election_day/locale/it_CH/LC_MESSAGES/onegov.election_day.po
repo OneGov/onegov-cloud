@@ -973,6 +973,12 @@ msgstr "Tutti"
 msgid "All municipal elections and votes"
 msgstr "Tutte le elezioni e votazioni comunali"
 
+msgid "More about elections and votes"
+msgstr "Maggiori informazioni su elezioni e votazioni"
+
+msgid "Visit the cantonal website"
+msgstr "Visita il sito del Cantone"
+
 msgid "Earlier voting days"
 msgstr "Elezioni e votazioni precedenti"
 

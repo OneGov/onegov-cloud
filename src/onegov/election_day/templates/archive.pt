@@ -281,5 +281,19 @@
             </div>
         </div>
         <div metal:use-macro="layout.macros['subscription_links']" />
+
+        <aside tal:condition="layout.is_root and not communal_instance and layout.principal.base"
+               aria-labelledby="canton-info-title"
+               class="canton-info card card-body flex-md-row align-items-start align-items-md-center justify-content-between gap-3 p-3 p-md-4">
+            <div>
+                <p class="small text-body-secondary mb-1">${layout.principal.name}</p>
+                <h2 id="canton-info-title" class="fs-5 fw-semibold mb-0" i18n:translate="">More about elections and votes</h2>
+            </div>
+            <a class="btn text-break" href="${layout.principal.base}">
+                <span class="visually-hidden" i18n:translate="">Visit the cantonal website</span>
+                ${layout.principal.base_domain or layout.principal.name}
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+        </aside>
     </tal:block>
 </div>
