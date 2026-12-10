@@ -1099,10 +1099,7 @@
                 <span tal:condition="not vote.has_results" i18n:translate="">No results yet</span>
                 <tal:block tal:condition="intermediate" metal:use-macro="layout.macros['archive-intermediate-badge']" />
                 <tal:block tal:condition="answer" tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
-                <span tal:condition="progress" i18n:translate="">
-                    <tal:block i18n:name="counted" tal:content="progress[0]" />
-                    of <tal:block i18n:name="total" tal:content="progress[1]" /> counted
-                </span>
+                <tal:block tal:condition="progress" metal:use-macro="layout.macros['counted-progress']" />
                 <span tal:condition="updated">
                     <span i18n:translate="">As of</span>
                     <time datetime="${updated.isoformat()}">${layout.format_date(updated, 'datetime')}</time>
@@ -1178,6 +1175,16 @@
         <span tal:replace="progress[1]" i18n:name='total' />
     </tal:b>
 </metal:progress>
+
+<metal:counted-progress define-macro="counted-progress" i18n:domain="onegov.election_day">
+    <span tal:condition="progress[1]" class="d-inline-flex align-items-center gap-1">
+        <span metal:define-slot="count-label" i18n:translate="">
+            <tal:block i18n:name="counted" tal:content="progress[0]" />
+            of <tal:block i18n:name="total" tal:content="progress[1]" /> counted
+        </span>
+        <span class="percentage-ring" aria-hidden="true" style="--percentage: ${'{:.2%}'.format(progress[0] / progress[1])}"></span>
+    </span>
+</metal:counted-progress>
 
 <metal:search define-macro="form" i18n:domain="onegov.election_day">
     <form tal:attributes="action form.action; method form_method|'POST'" enctype="multipart/form-data">
@@ -1669,7 +1676,10 @@
     <ul class="row row-cols-2 row-cols-md-4 row-gap-2 row-gap-md-0 list-unstyled factoids vote-factoids">
         <li class="col">
             <span i18n:translate="turnout_vote">Voter turnout</span>
-            <strong>${'{0:.2f}'.format(ballot.turnout)} %</strong>
+            <strong class="d-flex align-items-center gap-1" tal:define="turnout '{:.2f}'.format(ballot.turnout)">
+                ${turnout} %
+                <span class="percentage-ring" style="--percentage: ${turnout}%" aria-hidden="true"></span>
+            </strong>
         </li>
         <li class="col">
             <span i18n:translate="eligible_voters_vote">eligible Voters</span>
@@ -1681,7 +1691,11 @@
         </li>
         <li class="col text-md-end" tal:condition="vote.domain!='municipality'">
             <span i18n:translate="">Counted</span>
-            <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress ballot.progress" /></strong>
+            <strong tal:define="progress ballot.progress">
+                <tal:block metal:use-macro="layout.macros['counted-progress']">
+                    <tal:block metal:fill-slot="count-label" metal:use-macro="layout.macros['progress']" />
+                </tal:block>
+            </strong>
         </li>
         <li class="col" tal:condition="vote.domain=='municipality'">
             <span i18n:translate="">Empty votes</span>

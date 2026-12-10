@@ -160,10 +160,8 @@
                                     <div class="vote-card-meta">
                                         <span tal:condition="not election.has_results" i18n:translate="">No results yet</span>
                                         <tal:block tal:condition="election.has_results and not election.completed" metal:use-macro="layout.macros['archive-intermediate-badge']" />
-                                        <span tal:condition="election.has_results and election.total_entities and (municipal_archive or not communal_instance)" i18n:translate="">
-                                            <tal:block i18n:name="counted" tal:content="election.progress[0]" />
-                                            of <tal:block i18n:name="total" tal:content="election.progress[1]" /> counted
-                                        </span>
+                                        <tal:block tal:condition="election.has_results and election.total_entities and (municipal_archive or not communal_instance)"
+                                                   tal:define="progress election.progress" metal:use-macro="layout.macros['counted-progress']" />
                                         <span tal:condition="election.has_results and election.last_result_change">
                                             <span i18n:translate="">As of</span>
                                             <time datetime="${election.last_result_change.isoformat()}">${layout.format_date(election.last_result_change, 'datetime')}</time>
@@ -189,7 +187,9 @@
                                             </a>
                                         </th>
                                         <td class="right-aligned" tal:condition="election.has_results and not communal_instance">
-                                            <div metal:use-macro="layout.macros['progress']" tal:define="progress election.progress" />
+                                            <tal:block metal:use-macro="layout.macros['counted-progress']" tal:define="progress election.progress">
+                                                <tal:block metal:fill-slot="count-label" metal:use-macro="layout.macros['progress']" />
+                                            </tal:block>
                                         </td>
                                         <td style="min-width: 25%;" i18n:translate="" colspan="${1 if communal_instance else 2}" class="answer right-aligned" tal:condition="not election.has_results">
                                             No results yet
@@ -211,10 +211,8 @@
                                 <div tal:condition="summary.intermediate or (count_entities and summary.progress) or summary.updated"
                                      class="homepage-vote-summary">
                                     <span tal:condition="summary.intermediate" metal:use-macro="layout.macros['archive-intermediate-badge']" />
-                                    <span tal:condition="count_entities and summary.progress" i18n:translate="">
-                                        <tal:block i18n:name="counted" tal:content="summary.progress[0]" />
-                                        of <tal:block i18n:name="total" tal:content="summary.progress[1]" /> counted
-                                    </span>
+                                    <tal:block tal:condition="count_entities and summary.progress" tal:define="progress summary.progress"
+                                               metal:use-macro="layout.macros['counted-progress']" />
                                     <span tal:condition="summary.updated" class="summary-updated">
                                         <span i18n:translate="">As of</span>
                                         <time datetime="${summary.updated.isoformat()}">${layout.format_date(summary.updated, 'day_long')}, ${layout.format_date(summary.updated, 'time')}</time>

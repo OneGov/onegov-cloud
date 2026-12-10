@@ -1130,6 +1130,15 @@ figcaption {
     }
 }
 
+.percentage-ring {
+    background: conic-gradient(var(--bs-primary) var(--percentage), var(--bs-border-color) 0);
+    border-radius: 50%;
+    flex: none;
+    height: .875rem;
+    mask: radial-gradient(closest-side, transparent 60%, #000 70%);
+    width: .875rem;
+}
+
 
 /*
     Voting Factoids
