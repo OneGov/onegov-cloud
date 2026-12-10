@@ -78,7 +78,7 @@ class InlineDirectorySearch:
                     SearchIndex.owner_id_uuid
                 )
             )
-        except exc.InternalError:
+        except (exc.InternalError, exc.OperationalError):
             self.request.session.rollback()
             return ()
 
