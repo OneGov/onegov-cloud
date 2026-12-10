@@ -69,16 +69,29 @@ DELETION_DATE_KEY = 'deletion_date'
 RETAINED_KEY = 'retained_for_invoices'
 
 
+#: applies as long as the organisation has not chosen something else,
+#: a value of zero disables the respective rule
+DEFAULT_SETTINGS = {
+    'period_archive_years': 2,
+    'period_delete_years': 1,
+    'inactive_account_years': 2,
+}
+
+
+def setting(org: Organisation, name: str) -> int:
+    return org.meta.get(name, DEFAULT_SETTINGS[name]) or 0
+
+
 def period_archive_years(org: Organisation) -> int:
-    return org.meta.get('period_archive_years') or 0
+    return setting(org, 'period_archive_years')
 
 
 def period_delete_years(org: Organisation) -> int:
-    return org.meta.get('period_delete_years') or 0
+    return setting(org, 'period_delete_years')
 
 
 def inactive_account_years(org: Organisation) -> int:
-    return org.meta.get('inactive_account_years') or 0
+    return setting(org, 'inactive_account_years')
 
 
 def notice_date(data: dict[str, object] | None, today: date) -> date | None:

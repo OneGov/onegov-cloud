@@ -3505,8 +3505,11 @@ msgstr ""
 msgid "3 years after archiving"
 msgstr "3 anni dopo l'archiviazione"
 
-msgid "4 years after archiving"
-msgstr "4 anni dopo l'archiviazione"
+msgid "1 year after archiving"
+msgstr "1 anno dopo l'archiviazione"
+
+msgid "2 years after archiving"
+msgstr "2 anni dopo l'archiviazione"
 
 msgid "Delete inactive accounts automatically"
 msgstr "Eliminare automaticamente gli account inattivi"

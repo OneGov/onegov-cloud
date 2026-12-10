@@ -105,7 +105,7 @@ def test_periods_are_archived_and_deleted(
     scenario.add_activity(title='Reactivated activity', state='preview')
     scenario.add_occasion()
 
-    unfinalized = add_past_period(scenario, 'Unfinalized', 3)
+    unfinalized = add_past_period(scenario, 'Unfinalized', 2)
     scenario.add_activity(title='Recurring activity', state='accepted')
     scenario.add_occasion()
     scenario.add_booking(username=parent.username, state='accepted')
@@ -121,12 +121,18 @@ def test_periods_are_archived_and_deleted(
         session.expire_all()
         return {p.title: p for p in session.query(BookingPeriod)}
 
+    enable(
+        session,
+        period_archive_years=0,
+        period_delete_years=0,
+        inactive_account_years=0
+    )
     run_data_retention(client)
     assert not periods()['Unfinalized'].archived
     assert len(periods()) == 3
     assert not os.listdir(client.app.maildir)
 
-    enable(session, period_archive_years=2, period_delete_years=3)
+    enable(session, period_archive_years=2, period_delete_years=1)
     run_data_retention(client)
 
     assert periods()['Unfinalized'].archived
@@ -238,6 +244,12 @@ def test_inactive_accounts_are_deleted(
     user('blocked').active = False
     scenario.commit()
 
+    enable(
+        session,
+        period_archive_years=0,
+        period_delete_years=0,
+        inactive_account_years=0
+    )
     run_data_retention(client)
     assert not os.listdir(client.app.maildir)
 
@@ -288,7 +300,7 @@ def test_inactive_accounts_are_deleted(
     }
     assert session.query(Booking).count() == 0
 
-    enable(session, period_delete_years=3)
+    enable(session, period_delete_years=1)
     with freeze_time(utcnow() + timedelta(days=NOTICE_DAYS + 2)):
         run_data_retention(client)
         user('rebooking').last_login = utcnow()
@@ -309,15 +321,59 @@ def test_data_retention_settings(client: Client) -> None:
 
     page = client.get('/data-retention-settings')
     assert 'Zeiträume automatisch archivieren' in page
-    assert page.form['period_archive_years'].value == '0'
-    assert page.form['inactive_account_years'].value == '0'
+    assert page.form['period_archive_years'].value == '2'
+    assert page.form['period_delete_years'].value == '1'
+    assert page.form['inactive_account_years'].value == '2'
+    assert page.form['auto_archive_timespan'].value == '712'
+    assert page.form['auto_delete_timespan'].value == '365'
 
-    page.form['period_archive_years'] = '2'
-    page.form['period_delete_years'] = '3'
-    page.form['inactive_account_years'] = '2'
+    page.form['period_archive_years'] = '3'
+    page.form['period_delete_years'] = '0'
+    page.form['inactive_account_years'] = '0'
+    page.form['auto_delete_timespan'] = '0'
     page.form.submit().follow()
 
     page = client.get('/data-retention-settings')
-    assert page.form['period_archive_years'].value == '2'
-    assert page.form['period_delete_years'].value == '3'
-    assert page.form['inactive_account_years'].value == '2'
+    assert page.form['period_archive_years'].value == '3'
+    assert page.form['period_delete_years'].value == '0'
+    assert page.form['inactive_account_years'].value == '0'
+    assert page.form['auto_archive_timespan'].value == '712'
+    assert page.form['auto_delete_timespan'].value == '0'
+
+
+def test_account_notices_are_spread_over_several_runs(
+    client: Client,
+    scenario: Scenario,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    session = scenario.session
+    long_ago = utcnow() - timedelta(days=365 * 3)
+    monkeypatch.setattr(data_retention, 'ACCOUNT_NOTICES_PER_RUN', 2)
+
+    for number in range(5):
+        account = scenario.add_user(
+            username=f'parent-{number}@example.org', role='member'
+        )
+        account.created = long_ago
+        account.last_login = long_ago + timedelta(days=number)
+
+    scenario.commit()
+
+    def receivers() -> list[str]:
+        emails = [email['To'] for email in sent_emails(client)]
+        client.flush_email_queue()
+        return emails
+
+    run_data_retention(client)
+    assert receivers() == ['parent-0@example.org', 'parent-1@example.org']
+
+    run_data_retention(client)
+    assert receivers() == ['parent-2@example.org', 'parent-3@example.org']
+
+    run_data_retention(client)
+    assert receivers() == ['parent-4@example.org']
+
+    run_data_retention(client)
+    assert receivers() == []
+    assert session.query(User).filter_by(role='member').count() == 5

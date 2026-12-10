@@ -3,6 +3,7 @@ from onegov.core.security import Secret
 from onegov.feriennet import _
 from onegov.feriennet.app import FeriennetApp
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
+from onegov.feriennet.data_retention import DEFAULT_SETTINGS, setting
 from onegov.feriennet.qrbill import beneficiary_to_creditor
 from onegov.feriennet.qrbill import qr_iban
 from onegov.feriennet.qrbill import swiss_iban
@@ -393,11 +394,7 @@ def custom_handle_settings(
                                    SettingsLayout(self, request))
 
 
-RETENTION_SETTINGS = (
-    'period_archive_years',
-    'period_delete_years',
-    'inactive_account_years',
-)
+RETENTION_SETTINGS = tuple(DEFAULT_SETTINGS)
 
 
 class FeriennetDataRetentionForm(DataRetentionPolicyForm):
@@ -411,7 +408,7 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
         ),
         fieldset=_('Periods'),
         validators=[InputRequired()],
-        default=0,
+        default=2,
         coerce=int,
         choices=[
             SelectChoice('0', _('Disabled')),
@@ -436,12 +433,13 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
         ),
         fieldset=_('Periods'),
         validators=[InputRequired()],
-        default=0,
+        default=1,
         coerce=int,
         choices=[
             SelectChoice('0', _('Disabled')),
+            SelectChoice('1', _('1 year after archiving')),
+            SelectChoice('2', _('2 years after archiving')),
             SelectChoice('3', _('3 years after archiving')),
-            SelectChoice('4', _('4 years after archiving')),
         ]
     )
 
@@ -461,7 +459,7 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
         ),
         fieldset=_('User accounts'),
         validators=[InputRequired()],
-        default=0,
+        default=2,
         coerce=int,
         choices=[
             SelectChoice('0', _('Disabled')),
@@ -474,7 +472,7 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
         super().process_obj(obj)
 
         for attr in RETENTION_SETTINGS:
-            self[attr].data = obj.meta.get(attr) or 0
+            self[attr].data = setting(obj, attr)
 
     def populate_obj(self, obj: Organisation) -> None:  # type:ignore[override]
         super().populate_obj(obj, exclude=RETENTION_SETTINGS)
