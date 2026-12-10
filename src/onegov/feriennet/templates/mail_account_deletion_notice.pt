@@ -7,9 +7,12 @@
         <p tal:condition="last_login" i18n:translate>You have not used your account at <tal:b i18n:name="organisation">${organisation}</tal:b> since <tal:b i18n:name="date">${layout.format_date(last_login, 'date')}</tal:b>.</p>
         <p tal:condition="not:last_login" i18n:translate>You have not used your account at <tal:b i18n:name="organisation">${organisation}</tal:b> for more than <tal:b i18n:name="years">${years}</tal:b> years.</p>
         <p i18n:translate>To protect your data, we delete accounts which are no longer used. Your account will be deleted on <tal:b i18n:name="date">${layout.format_date(deletion_date, 'date')}</tal:b>, including the attendees and bookings that belong to it.</p>
-        <p i18n:translate>If you would like to keep your account, simply log in before this date:</p>
-        <p>
-            <a href="${login_url}" i18n:translate>Login</a>
-        </p>
+        <tal:b tal:condition="active">
+            <p i18n:translate>If you would like to keep your account, simply log in before this date:</p>
+            <p>
+                <a href="${login_url}" i18n:translate>Login</a>
+            </p>
+        </tal:b>
+        <p tal:condition="not:active" i18n:translate>Your account is deactivated. If you would like to keep it, please contact us before this date.</p>
     </tal:b>
 </div>

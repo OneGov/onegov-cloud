@@ -259,9 +259,13 @@ def test_inactive_accounts_are_deleted(
     emails = sent_emails(client)
     assert {email['To'] for email in emails} == {
         'stale@example.org', 'billed@example.org', 'rebooking@example.org',
-        'returning@example.org'
+        'returning@example.org', 'blocked@example.org'
     }
-    assert len(emails) == 4
+    assert len(emails) == 5
+    blocked = next(e for e in emails if e['To'] == 'blocked@example.org')
+    assert 'Ihr Konto ist deaktiviert' in blocked['HtmlBody']
+    assert '/auth/login' not in blocked['HtmlBody']
+    emails = [e for e in emails if e is not blocked]
     assert f'seit dem {long_ago:%d.%m.%Y}' in emails[0]['HtmlBody']
     assert '/auth/login' in emails[0]['HtmlBody']
     client.flush_email_queue()
@@ -282,7 +286,7 @@ def test_inactive_accounts_are_deleted(
     assert user('fresh').active
     assert find('organiser') is not None
     assert find('legacy') is not None
-    assert find('blocked') is not None
+    assert find('blocked') is None
     assert 'emergency' in user('invoiced').data
     assert not sent_emails(client)
 
@@ -295,8 +299,7 @@ def test_inactive_accounts_are_deleted(
     assert session.query(BookingPeriodInvoice).count() == 3
 
     assert {a.name for a in session.query(Attendee)} == {
-        'returning child', 'fresh child', 'legacy child', 'blocked child',
-        'invoiced child'
+        'returning child', 'fresh child', 'legacy child', 'invoiced child'
     }
     assert session.query(Booking).count() == 0
 

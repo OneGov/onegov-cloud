@@ -454,8 +454,8 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
             'e-mail, name and address are kept until the invoices are '
             'deleted with their period. Bookings deleted this way are '
             'missing in the data of older periods. Deactivated accounts '
-            'and accounts of administrators and organisers are not '
-            'deleted.'
+            'are notified and deleted as well. Accounts of administrators '
+            'and organisers are not deleted.'
         ),
         fieldset=_('User accounts'),
         validators=[InputRequired()],

@@ -353,7 +353,6 @@ def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
 
     return session.query(User).filter(
         User.role == 'member',
-        User.active.is_(True),
         last_used < cutoff,
         User.username.not_in(recently_booked),
         User.id.not_in(recently_invoiced),
@@ -470,6 +469,7 @@ def send_account_notice(
         'organisation': request.app.org.title,
         'years': years,
         'last_login': user.last_login,
+        'active': user.active,
         'deletion_date': deletion_date,
         'login_url': request.link(
             Auth.from_request(request), name='login'
