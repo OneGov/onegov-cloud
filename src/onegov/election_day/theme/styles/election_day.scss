@@ -467,6 +467,10 @@ table {
     }
 
     &.ballot-table {
+        thead .column-entity {
+            white-space: nowrap;
+        }
+
         .yeas::before,
         .nays::before {
             background-color: $accepted-color;
