@@ -988,7 +988,7 @@ def add_plenary_attendence(self: AttendenceCollection,
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': _('New plenary session'),
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
 
         data = form.get_useful_data()
@@ -1013,7 +1013,7 @@ def add_plenary_attendence(self: AttendenceCollection,
         'layout': layout,
         'title': _('New plenary session'),
         'form': form,
-        'form_width': 'large'
+        'form_width': 'full'
     }
 
 
