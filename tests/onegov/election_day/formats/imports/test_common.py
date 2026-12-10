@@ -195,16 +195,26 @@ def test_convert_ech_domain() -> None:
         assert segment == ''
 
 
-def test_is_expats() -> None:
+def test_is_expats(caplog: pytest.LogCaptureFixture) -> None:
     # real BFS municipality ids (highest in our static data is 6831)
     assert not is_expats(1)
     assert not is_expats(2701)  # Basel-Stadt
     assert not is_expats(6831)
-    assert not is_expats(6999)
 
-    # out-of-range counting circle ids denote expats / Auslandschweizer
-    assert is_expats(7000)  # threshold
-    assert is_expats(8999)  # bs
+    # known expats / Auslandschweizer counting circle ids
     assert is_expats(9170)  # sg
+    assert is_expats(8999)  # bs
+    assert is_expats(9999)  # bs
+    assert is_expats(9200)  # tg
     assert is_expats(19010)
     assert is_expats(19260)
+
+    # a listed id must not emit a hint
+    caplog.clear()
+    assert is_expats(8999)
+    assert not caplog.records
+
+    # a real municipality id must not emit a hint
+    caplog.clear()
+    assert not is_expats(6831)
+    assert not caplog.records

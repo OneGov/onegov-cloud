@@ -6,7 +6,7 @@ upgraded on the server. See :class:`onegov.core.upgrade.upgrade_task`.
 from onegov.core.orm.types import HSTORE
 from onegov.core.orm.types import JSON
 from onegov.core.orm.types import UTCDateTime
-from onegov.election_day.formats.imports.common import EXPATS_THRESHOLD
+from onegov.election_day.formats.imports.common import EXPATS
 from onegov.core.upgrade import upgrade_task
 from onegov.core.upgrade import UpgradeContext
 from sqlalchemy import text
@@ -367,13 +367,13 @@ def add_received_to_ballot_results(context: UpgradeContext) -> None:
         )
 
 
-@upgrade_task('Normalize out-of-range expats entity ids')
+@upgrade_task('Normalize expats entity ids')
 def normalize_expats_entity_ids(context: UpgradeContext) -> None:
-    # Expats (Auslandschweizer) used to be imported with out-of-range
-    # counting circle ids instead of being normalized to the expats entity
-    # id 0 (currently affects bs: 8999/9999, and tg: 9200). Fix the existing
-    # rows, skipping any parent that already has a proper entity id 0 row so
-    # we never create a duplicate.
+    # Expats (Auslandschweizer) used to be imported with out-of-range counting
+    # circle ids (e.g. bs 8999/9999, tg 9200) instead of being normalized to
+    # the expats entity id 0. Fix the existing rows, skipping any parent that
+    # already has a proper entity id 0 row so we never create a duplicate.
+    expats = ', '.join(str(entity_id) for entity_id in EXPATS)
     for table, parent in (
         ('election_results', 'election_id'),
         ('ballot_results', 'ballot_id'),
@@ -382,7 +382,7 @@ def normalize_expats_entity_ids(context: UpgradeContext) -> None:
             continue
         context.operations.execute(text(f"""
             UPDATE {table} AS r SET entity_id = 0
-            WHERE r.entity_id >= {EXPATS_THRESHOLD}
+            WHERE r.entity_id IN ({expats})
             AND NOT EXISTS (
                 SELECT 1 FROM {table} AS o
                 WHERE o.{parent} = r.{parent} AND o.entity_id = 0

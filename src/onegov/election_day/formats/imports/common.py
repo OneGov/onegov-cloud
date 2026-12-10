@@ -9,6 +9,7 @@ from onegov.core.errors import MissingValuesInLineError
 from onegov.core.errors import InvalidFormatError
 from onegov.core.errors import MissingColumnsError
 from onegov.election_day import _
+from onegov.election_day import log
 from onegov.election_day.models import Municipality
 from re import match
 from xsdata_ech.e_ch_0155_5_0 import (  # noqa: TC002
@@ -46,13 +47,57 @@ if TYPE_CHECKING:
     ]
 
 
-# BFS municipality ids top out at 6831; out-of-range counting circle ids
-# (9170 sg, 8999 bs, 19xxx) denote expats and are normalized to entity id 0.
-EXPATS_THRESHOLD = 7000
+EXPATS = (
+    # These are used by the BFS but not in the official data!
+    9170,  # sg
+    8999,  # bs
+    9999,  # bs
+    9200,  # tg
+    19010,
+    19020,
+    19030,
+    19040,
+    19050,
+    19060,
+    19070,
+    19080,
+    19090,
+    19100,
+    19110,
+    19120,
+    19130,
+    19140,
+    19150,
+    19160,
+    19170,
+    19180,
+    19190,
+    19200,
+    19210,
+    19220,
+    19230,
+    19240,
+    19250,
+    19260,
+)
+
+# Real BFS municipality ids top out well below this (6831 in 2027). Ids at or
+# above it that aren't in EXPATS are likely expats missing from the list - we
+# don't treat them as expats (to avoid mislabelling a real municipality), but
+# emit a dev hint so the id gets reported and added.
+EXPATS_HINT_THRESHOLD = 7000
 
 
 def is_expats(entity_id: int) -> bool:
-    return entity_id >= EXPATS_THRESHOLD
+    if entity_id in EXPATS:
+        return True
+    if entity_id >= EXPATS_HINT_THRESHOLD:
+        hint = (
+            f'** Entity id {entity_id} looks like an expats counting circle '
+            f'but is not in EXPATS - please report it so it can be added **'
+        )
+        log.warning(hint)
+    return False
 
 
 STATI: tuple[Status, ...] = (
