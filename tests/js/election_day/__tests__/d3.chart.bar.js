@@ -13,6 +13,27 @@ describe('Bar chart', () => {
     expect(chart.width()).toBe(0+20);
   });
 
+  it('shows percentage values against a full 100% background', () => {
+    const document = jsdom.jsdom();
+    const chart = barChart({
+      width: 500,
+      data: {results: [
+        {text: 'A', value: 25, percentage: true},
+        {text: 'B', value: 0, percentage: true}
+      ]}
+    });
+    chart(document.body);
+
+    const lines = document.querySelectorAll('.line');
+    const width = (row, selector) =>
+      Number(lines[row].querySelector(selector).getAttribute('width'));
+    const fullWidth = width(0, '.bar-background');
+    expect(fullWidth).toBeGreaterThan(0);
+    expect(width(0, '.bar')).toBeCloseTo(fullWidth / 4);
+    expect(width(1, '.bar-background')).toBe(fullWidth);
+    expect(width(1, '.bar')).toBe(0);
+  });
+
   it('renders a svg @0', () => {
     var document = jsdom.jsdom();
     var chart = barChart({

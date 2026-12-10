@@ -35,9 +35,9 @@
 
         var updateLabels = function(line) {
             line.each(function() {
-                var box_width = this.childNodes[1].getBBox().width;
-                var label_left = this.childNodes[2].childNodes[0];
-                var label_right = this.childNodes[2].childNodes[1];
+                var box_width = this.querySelector('.bar').getBBox().width;
+                var label_left = this.querySelector('.label .left');
+                var label_right = this.querySelector('.label .right');
                 if ((box_width-10) < label_left.getBBox().width) {
                     label_left.setAttribute('visibility', 'hidden');
                     label_right.setAttribute('visibility', 'visible');
@@ -90,11 +90,23 @@
                     .style('text-anchor', 'end');
 
                 // Adjust the offset & scale to give the text enough space
-                var offset = d3.max(name[0], function(d) {return d.getBBox().width;});
+                var offset = d3.max(name[0], function(d) {return d.getBBox().width;}) || 0;
+                var maximum = d3.max(data.results, function(d) { return d.value; }) || 0;
+                if (data.results.every(function(d) { return d.percentage; })) {
+                    maximum = Math.max(100, maximum);
+                }
                 var scale = d3.scale.linear()
-                    .domain([0, Math.max(data.majority || 0, d3.max(data.results, function(d) { return d.value; }))])
-                    .range([0, width - offset - 8]);
+                    .domain([0, Math.max(data.majority || 0, maximum)])
+                    .range([0, Math.max(0, width - offset - 8)]);
                 name.attr('x', offset);
+
+                var background = line.append('rect')
+                    .attr('class', 'bar-background')
+                    .attr('x', offset + 5)
+                    .attr('width', scale.range()[1])
+                    .attr('height', options.barHeight - options.barMargin)
+                    .attr('fill', '#e9ecef')
+                    .attr('aria-hidden', 'true');
 
                 // ... the bar on the right (blue, if active)
                 var bar = line.append('rect')
@@ -138,7 +150,7 @@
                     })
                     .style('font-size', options.fontSizeSmall)
                     .style('font-family', options.fontFamily)
-                    .style('fill', options.colorInactive);
+                    .style('fill', '#495057');
 
                 updateLabels(line);
 
@@ -198,9 +210,10 @@
                         if (bar && label) {
                             // Resize
                             width = ($(container).width() - margin.left - margin.right);
-                            scale.range([0, width - offset - 8]);
+                            scale.range([0, Math.max(0, width - offset - 8)]);
 
                             svg.attr('width', width + margin.left + margin.right);
+                            background.attr('width', scale.range()[1]);
                             bar.attr('width', function(d) { return scale(d.value); });
                             label.attr('transform', function(d) {
                               return 'translate(' + (offset + scale(d.value)) + ',' + ((options.barHeight - options.barMargin) / 2 + 4) + ')';
