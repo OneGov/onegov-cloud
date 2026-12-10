@@ -195,7 +195,9 @@ def test_inactive_accounts_are_deleted(
     )
 
     period = add_past_period(scenario, 'Old', 6, archived=True)
-    scenario.add_activity(title='Old activity', state='archived')
+    old_activity = scenario.add_activity(
+        title='Old activity', state='archived'
+    )
     scenario.add_occasion()
 
     names = (
@@ -220,6 +222,23 @@ def test_inactive_accounts_are_deleted(
         username='organiser@example.org', role='editor'
     )
     organiser.created = long_ago
+
+    for name in ('idle', 'former', 'offering'):
+        account = scenario.add_user(
+            username=f'{name}@example.org', role='editor'
+        )
+        account.created = long_ago
+        account.last_login = long_ago
+
+    session.flush()
+    old_activity.username = 'former@example.org'
+    scenario.add_activity(
+        title='Offered', state='accepted', username='offering@example.org'
+    )
+    scenario.add_occasion()
+    scenario.add_activity(
+        title='Draft', state='preview', username='former@example.org'
+    )
     session.flush()
 
     def find(name: str) -> User | None:
@@ -259,9 +278,10 @@ def test_inactive_accounts_are_deleted(
     emails = sent_emails(client)
     assert {email['To'] for email in emails} == {
         'stale@example.org', 'billed@example.org', 'rebooking@example.org',
-        'returning@example.org', 'blocked@example.org'
+        'returning@example.org', 'blocked@example.org',
+        'idle@example.org', 'former@example.org'
     }
-    assert len(emails) == 5
+    assert len(emails) == 7
     blocked = next(e for e in emails if e['To'] == 'blocked@example.org')
     assert 'Ihr Konto ist deaktiviert' in blocked['HtmlBody']
     assert '/auth/login' not in blocked['HtmlBody']
@@ -287,6 +307,12 @@ def test_inactive_accounts_are_deleted(
     assert find('organiser') is not None
     assert find('legacy') is not None
     assert find('blocked') is None
+    assert find('idle') is None
+    assert find('offering') is not None
+    assert 'retained_for_invoices' in user('former').data
+    assert {a.title for a in session.query(Activity)} == {
+        'Old activity', 'Offered'
+    }
     assert 'emergency' in user('invoiced').data
     assert not sent_emails(client)
 
@@ -317,6 +343,8 @@ def test_inactive_accounts_are_deleted(
     assert session.query(BookingPeriodInvoice).count() == 1
     assert find('billed') is None
     assert find('rebooking') is not None
+    assert find('former') is None
+    assert {a.title for a in session.query(Activity)} == {'Offered'}
 
 
 def test_data_retention_settings(client: Client) -> None:

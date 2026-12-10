@@ -446,16 +446,16 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
     inactive_account_years = RadioField(
         label=_('Delete inactive accounts automatically'),
         description=_(
-            'Applies to accounts of parents who have neither logged in nor '
-            'booked anything during this time. They are notified by '
-            'e-mail and have 30 days to log in, if they want to keep their '
-            'account. Afterwards the account is deleted, including its '
-            'attendees and bookings. Of accounts with invoices, only '
-            'e-mail, name and address are kept until the invoices are '
-            'deleted with their period. Bookings deleted this way are '
-            'missing in the data of older periods. Deactivated accounts '
-            'are notified and deleted as well. Accounts of administrators '
-            'and organisers are not deleted.'
+            'Applies to accounts of parents and organisers who have neither'
+            ' logged in nor booked or offered anything during this time. '
+            'They are notified by e-mail and have 30 days to log in, if '
+            'they want to keep their account. Afterwards the account is '
+            'deleted, including its attendees and bookings. Of accounts '
+            'with invoices or activities, only e-mail, name and address are'
+            ' kept until these are deleted with their period. Bookings '
+            'deleted this way are missing in the data of older periods. '
+            'Deactivated accounts are notified and deleted as well. '
+            'Accounts of administrators are not deleted.'
         ),
         fieldset=_('User accounts'),
         validators=[InputRequired()],

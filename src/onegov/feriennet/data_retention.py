@@ -53,7 +53,10 @@ ACCOUNT_NOTICES_PER_RUN = 200
 #: login count as used on this date at the earliest
 LOGINS_RECORDED_SINCE = datetime(2026, 1, 8, tzinfo=UTC)
 
-#: what is kept of a removed account that still has invoices
+#: accounts of administrators are never removed
+ACCOUNT_ROLES = ('member', 'editor')
+
+#: what is kept of a removed account that still has invoices or activities
 INVOICE_PROFILE_KEYS = (
     'salutation',
     'first_name',
@@ -324,11 +327,12 @@ def process_periods(request: FeriennetRequest, today: date) -> None:
 
 
 def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
-    """ Accounts of parents which have not been used since the cutoff.
+    """ Accounts of parents and organisers which have not been used since
+    the cutoff.
 
-    An account counts as used if somebody logged in, or if it has a booking
-    or an invoice in the active period or in a period that ended after the
-    cutoff.
+    An account counts as used if somebody logged in, or if it has a booking,
+    an invoice or an occasion in the active period or in a period that ended
+    after the cutoff.
 
     """
 
@@ -344,6 +348,12 @@ def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
         BookingPeriod, BookingPeriodInvoice.period_id == BookingPeriod.id
     ).filter(recent)
 
+    recently_offering = session.query(Activity.username).join(
+        Occasion, Occasion.activity_id == Activity.id
+    ).join(
+        BookingPeriod, Occasion.period_id == BookingPeriod.id
+    ).filter(recent)
+
     last_used = func.coalesce(
         User.last_login,
         func.greatest(
@@ -352,11 +362,11 @@ def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
     )
 
     return session.query(User).filter(
-        User.role == 'member',
+        User.role.in_(ACCOUNT_ROLES),
         last_used < cutoff,
         User.username.not_in(recently_booked),
         User.id.not_in(recently_invoiced),
-        User.username.not_in(session.query(Activity.username))
+        User.username.not_in(recently_offering)
     ).options(undefer(User.data)).order_by(last_used)
 
 
@@ -366,6 +376,27 @@ def has_invoices(session: Session, user: User) -> bool:
         .filter(BookingPeriodInvoice.user_id == user.id)
         .exists()
     ).scalar()
+
+
+def has_activities(session: Session, user: User) -> bool:
+    return session.query(
+        session.query(Activity)
+        .filter(Activity.username == user.username)
+        .exists()
+    ).scalar()
+
+
+def delete_unused_activities(session: Session, user: User) -> None:
+    """ Deletes the activities of the user which were never offered. """
+
+    for activity in session.query(Activity).filter(
+        Activity.username == user.username,
+        Activity.id.not_in(session.query(Occasion.activity_id)),
+        Activity.id.not_in(session.query(PublicationRequest.activity_id))
+    ):
+        session.delete(activity)
+
+    session.flush()
 
 
 def delete_account(session: Session, user: User) -> None:
@@ -380,8 +411,9 @@ def delete_account(session: Session, user: User) -> None:
 def remove_account(app: FeriennetApp, session: Session, user: User) -> None:
     """ Deletes the account with its attendees and bookings.
 
-    If the account has invoices, only the data needed for the invoices is
-    kept. The rest of the account is deleted together with its last invoice.
+    If the account has invoices or activities, only the data needed for
+    those is kept. The rest of the account is deleted once the invoices and
+    activities are gone, which happens when their period is deleted.
 
     """
 
@@ -410,8 +442,9 @@ def remove_account(app: FeriennetApp, session: Session, user: User) -> None:
         session.delete(attendee)
 
     user.logout_all_sessions(app)
+    delete_unused_activities(session, user)
 
-    if has_invoices(session, user):
+    if has_invoices(session, user) or has_activities(session, user):
         data = user.data or {}
         user.data = {
             RETAINED_KEY: utcnow().isoformat(),
@@ -424,7 +457,7 @@ def remove_account(app: FeriennetApp, session: Session, user: User) -> None:
 
 
 def is_retained(user: User) -> bool:
-    """ True if only the data needed for the invoices is left. """
+    """ True if only the data needed for invoices and activities is left. """
 
     retained = (user.data or {}).get(RETAINED_KEY)
     if not isinstance(retained, str):
@@ -436,12 +469,13 @@ def is_retained(user: User) -> bool:
     return user.last_login <= datetime.fromisoformat(retained)
 
 
-def delete_retained_accounts_without_invoices(session: Session) -> None:
+def delete_retained_accounts_no_longer_needed(session: Session) -> None:
     query = session.query(User).filter(
-        User.role == 'member',
+        User.role.in_(ACCOUNT_ROLES),
         User.data[RETAINED_KEY].isnot(None),
         User.id.not_in(session.query(BookingPeriodInvoice.user_id)),
-        User.username.not_in(session.query(Attendee.username))
+        User.username.not_in(session.query(Attendee.username)),
+        User.username.not_in(session.query(Activity.username))
     ).options(undefer(User.data))
 
     for user in query:
@@ -487,7 +521,7 @@ def process_accounts(request: FeriennetRequest, today: date) -> None:
     session = request.session
     years = inactive_account_years(request.app.org)
 
-    delete_retained_accounts_without_invoices(session)
+    delete_retained_accounts_no_longer_needed(session)
 
     if not years:
         return
