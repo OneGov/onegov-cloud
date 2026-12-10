@@ -893,7 +893,7 @@
         </ul>
         <div class="percentage">
             <div class="yeas"></div>
-            <div class="nays float-end${' vote-share-divider' if ballot.yeas and ballot.nays else ''}"
+            <div class="nays${' vote-share-divider' if ballot.yeas and ballot.nays else ''}"
                  style="width:${'{0:.2f}'.format(ballot.nays_percentage)}%"></div>
         </div>
     </div>

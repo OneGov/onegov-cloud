@@ -142,13 +142,32 @@ html {
     }
 
     .percentage {
-        background: $accepted-color;
+        display: flex;
         height: $vote-share-bar-height;
 
-        .nays {
-            background: $rejected-color;
-            height: 100%;
+        .yeas {
+            background: linear-gradient($accepted-color, $accepted-color) left / 100% 100% no-repeat;
+            flex: 1;
         }
+
+        .nays {
+            background: linear-gradient($rejected-color, $rejected-color) right / 100% 100% no-repeat;
+        }
+    }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    .vote-navigation ~ .ballot-result-bar .percentage {
+        .yeas,
+        .nays {
+            animation: reveal-vote-share .7s ease-out;
+        }
+    }
+}
+
+@keyframes reveal-vote-share {
+    from {
+        background-size: 0% 100%;
     }
 }
 
