@@ -94,6 +94,13 @@ class Topic(Page, TraitInfo, SearchableContent, AccessExtension,
         return True
 
     @property
+    def copyable(self) -> bool:
+        # links and iframes are trivial to recreate, so we don't support
+        # copying them, this keeps the paste logic simple, since a pasted
+        # page will always have the same trait as its paste target
+        return self.trait == 'page'
+
+    @property
     def paste_target(self) -> Topic | News:
         match self.trait:
             case 'link' | 'iframe':
