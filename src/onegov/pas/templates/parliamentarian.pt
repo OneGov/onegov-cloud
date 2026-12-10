@@ -22,7 +22,7 @@
                 <dd>
                     <div class="person-card">
                         <div class="person-card-portrait person-card-portrait-full">
-                            <img src="${request.link(parliamentarian.picture)}" alt="">
+                            <img src="${request.link(parliamentarian.picture)}" alt="${parliamentarian.title}">
                         </div>
                     </div>
                 </dd>
