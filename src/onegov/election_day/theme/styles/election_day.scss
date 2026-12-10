@@ -359,12 +359,14 @@ h2 small {
     font-weight: bold;
 }
 
-.accepted {
+.accepted,
+.ballot-entities-table .accepted {
     color: $accepted-color;
     font-weight: bold;
 }
 
-.rejected {
+.rejected,
+.ballot-entities-table .rejected {
     color: $rejected-color;
     font-weight: bold;
 }
