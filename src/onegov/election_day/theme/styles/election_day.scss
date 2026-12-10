@@ -664,8 +664,7 @@ table {
         padding-top: $section-gap;
 
         > h2,
-        .result-group:has(> *),
-        .municipal-results {
+        .result-group:has(> *) {
             margin-bottom: $section-gap;
         }
 
@@ -682,11 +681,7 @@ table {
             margin-block: .75rem 0;
         }
 
-        + .archive .homepage-archive-links {
-            padding-top: 0;
-        }
-
-        ~ :is(.archive, .subscription-links) + .canton-info {
+        ~ :is(.homepage-navigation, .subscription-links) + .canton-info {
             margin-top: $section-gap;
         }
     }
@@ -736,9 +731,114 @@ table {
 }
 
 .vote-card,
+.homepage-navigation > .card,
 .canton-info {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
+}
+
+.homepage-navigation {
+    display: grid;
+    gap: 1rem;
+
+    @include media-breakpoint-up(lg) {
+        &:has(> :nth-child(2)) {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+    }
+
+    h2 {
+        align-items: baseline;
+        display: flex;
+        font-size: $h5-font-size;
+        font-weight: $font-weight-semibold;
+        gap: .625rem;
+        margin-bottom: 1rem;
+
+        .lucide {
+            align-self: flex-start;
+            color: $primary;
+            height: 1lh;
+            stroke-width: 2;
+        }
+    }
+
+    a {
+        color: $primary;
+        text-underline-offset: .15em;
+
+        &:focus-visible {
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+    }
+
+    .archive-years {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        a {
+            background-color: $gray-100;
+            border: 1px solid $gray-300;
+            border-radius: $border-radius-sm;
+            display: block;
+            font-variant-numeric: tabular-nums;
+            font-weight: $font-weight-semibold;
+            padding: .5rem .875rem;
+            text-decoration: none;
+
+            &:hover,
+            &:focus-visible {
+                border-color: currentColor;
+                text-decoration: underline;
+            }
+        }
+    }
+
+    .archive-actions {
+        border-top: 1px solid $gray-300;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem 1.5rem;
+        margin-top: 1rem;
+        padding-top: .75rem;
+
+        a {
+            align-items: baseline;
+            display: inline-flex;
+            gap: .5rem;
+            padding-block: .25rem;
+        }
+    }
+
+    .municipal-results-link {
+        align-items: center;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        min-height: 2.75rem;
+        padding-block: .5rem;
+        text-decoration: none;
+
+        + .municipal-results-link {
+            border-top: 1px solid $gray-300;
+        }
+
+        time {
+            color: $gray-700;
+            display: block;
+            font-size: $font-size-sm;
+        }
+
+        &:hover span,
+        &:focus-visible span {
+            text-decoration: underline;
+        }
+    }
 }
 
 .canton-info .btn {

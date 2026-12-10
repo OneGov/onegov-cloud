@@ -12,6 +12,7 @@
                  municipal_archive municipal_view or municipality_view or all_municipal_view;
                  municipal_day layout.model.archive_day if municipal_view else None;
                  municipality_collection municipality_collection | python:None;
+                 years (municipality_collection or layout.archive).get_years() if show_archive_links else ();
                  active_year active_year | python:None;
                  municipality_display_names municipality_display_names | python:{};
                  municipality_links municipality_links | python:{};">
@@ -84,7 +85,7 @@
                 <a tal:repeat="date archive_items" class="show-only-on-tab" i18n:translate="" href="#date-${date}">
                     Elections and votes on <tal:block tal:content="layout.format_date(date, 'date_long')" i18n:name='date' />
                 </a>
-                <a tal:condition="show_archive_links" class="show-only-on-tab" href="#archive">
+                <a tal:condition="years" class="show-only-on-tab" href="#archive">
                     <tal:block tal:condition="layout.is_root" i18n:translate="">Earlier voting days</tal:block>
                     <tal:block tal:condition="not layout.is_root" i18n:translate="">Archive</tal:block>
                 </a>
@@ -227,7 +228,7 @@
                         </tal:block>
                     </div>
                 </div>
-                <div tal:condition="show_communal_nav and archive_items[date].get('municipality')" class="municipal-results mt-3">
+                <div tal:condition="not layout.is_root and show_communal_nav and archive_items[date].get('municipality')" class="municipal-results mt-3">
                     <h3 class="mb-1" i18n:translate="">Municipal results</h3>
                     <a class="d-inline-block py-1" href="${request.link(layout.municipal_archive.for_date(date))}" i18n:translate="">Results by municipality</a>
                 </div>
@@ -248,13 +249,51 @@
             </tal:block>
         </div>
 
-        <div class="row archive" tal:define="years python: municipality_collection.get_years() if municipality_view and municipality_collection else layout.archive.get_years()" tal:condition="years and show_archive_links">
+        <div tal:condition="layout.is_root and years" class="homepage-navigation">
+            <nav aria-labelledby="archive" class="card card-body p-3 p-md-4">
+                <h2 id="archive">
+                    <i data-lucide="archive" aria-hidden="true"></i>
+                    <span i18n:translate="">Earlier voting days</span>
+                </h2>
+                <ul class="archive-years" role="list">
+                    <li tal:repeat="year years"><a href="${request.link(layout.archive.for_date(year))}">${year}</a></li>
+                </ul>
+                <div class="archive-actions">
+                    <a href="${layout.archive_search_link}">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <span i18n:translate="">Search the archive</span>
+                    </a>
+                    <a tal:condition="layout.last_archive_modification" href="${layout.archive_download}">
+                        <i data-lucide="download" aria-hidden="true"></i>
+                        <span i18n:translate="">Download the entire archive (Status: <tal:block tal:content="layout.format_date(layout.last_archive_modification, 'datetime')" i18n:name="date"/>)</span>
+                    </a>
+                </div>
+            </nav>
+            <nav tal:define="current_municipal homepage_date and show_communal_nav and archive_items[homepage_date].get('municipality')"
+                 tal:condition="current_municipal or layout.has_municipal_results"
+                 aria-labelledby="municipal-results-title" class="card card-body p-3 p-md-4">
+                <h2 id="municipal-results-title">
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    <span i18n:translate="">Municipal results</span>
+                </h2>
+                <a tal:condition="current_municipal" class="municipal-results-link" href="${request.link(layout.municipal_archive.for_date(homepage_date))}">
+                    <span>
+                        <span i18n:translate="">Results by municipality</span>
+                        <time datetime="${homepage_date.isoformat()}">${layout.format_date(homepage_date, 'date_long')}</time>
+                    </span>
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </a>
+                <a tal:condition="layout.has_municipal_results" class="municipal-results-link" href="${request.link(layout.all_municipal_archive)}">
+                    <span i18n:translate="">All municipal elections and votes</span>
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </a>
+            </nav>
+        </div>
+
+        <div class="row archive" tal:condition="not layout.is_root and years">
             <div class="col-12 mx-auto">
                 <nav aria-labelledby="archive" class="archive-breadcrumbs homepage-archive-links">
-                    <h2 id="archive">
-                        <tal:block tal:condition="layout.is_root" i18n:translate="">Earlier voting days</tal:block>
-                        <tal:block tal:condition="not layout.is_root" i18n:translate="">Archive</tal:block>
-                    </h2>
+                    <h2 id="archive" i18n:translate="">Archive</h2>
                     <ul>
                         <li tal:condition="municipality_view">
                             <span tal:condition="not: date" i18n:translate="">All</span>
@@ -268,14 +307,9 @@
                             </tal:block>
                         </li>
                     </ul>
-                    <a tal:condition="layout.is_root" href="${layout.archive_search_link}" i18n:translate="">Search the archive</a>
                     <tal:block tal:condition="not: municipality_view">
                         <p tal:condition="layout.has_municipal_results"><a href="${request.link(layout.all_municipal_archive)}" i18n:translate="">All municipal elections and votes</a></p>
-                        <p tal:condition="not layout.is_root"><a i18n:translate href="${layout.archive_search_link}">Archive Search</a></p>
-                    </tal:block>
-                    <tal:block tal:condition="python:layout.is_root and layout.last_archive_modification">
-                        <a i18n:translate href="${layout.archive_download}">
-                            Download the entire archive (Status: <tal:block tal:content="layout.format_date(layout.last_archive_modification, 'datetime')" i18n:name='date'/>)</a>
+                        <p><a i18n:translate href="${layout.archive_search_link}">Archive Search</a></p>
                     </tal:block>
                 </nav>
             </div>
