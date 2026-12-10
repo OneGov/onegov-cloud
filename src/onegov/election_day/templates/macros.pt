@@ -784,10 +784,10 @@
         </tbody>
         <tfoot>
             <tr class="more" tal:condition="not: election.tacit">
-                <td colspan="4" i18n:translate="">All candidates</td>
+                <td colspan="4"><i data-lucide="circle-plus" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">All candidates</tal:block></td>
             </tr>
             <tr class="less" tal:condition="not: election.tacit">
-                <td colspan="4" i18n:translate="">Elected candidates only</td>
+                <td colspan="4"><i data-lucide="circle-minus" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">Elected candidates only</tal:block></td>
             </tr>
         </tfoot>
     </table>
@@ -1070,7 +1070,7 @@
 
 <metal:archive-intermediate-badge define-macro="archive-intermediate-badge" i18n:domain="onegov.election_day">
     <span class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold">
-        <i class="fa fa-clock-o" aria-hidden="true"></i>
+        <i data-lucide="clock" aria-hidden="true"></i>
         <span i18n:translate="">Intermediate results</span>
     </span>
 </metal:archive-intermediate-badge>
@@ -1082,7 +1082,7 @@
                 <tal:block tal:condition="prefix">${prefix}: </tal:block>
                 <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
             </span>
-            <i class="fa fa-chevron-right" aria-hidden="true"></i>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
         </a>
     </h4>
 </metal:archive-card-title>
@@ -1327,7 +1327,7 @@
             ">
                 <tal:block condition="repeat.page.start and previous">
                     <li role="none" class="page-item arrow">
-                        <a role="menuitem" class="page-link" href="${request.link(previous)}" aria-label="Previous Page" i18n:attributes="aria-label"><i class="fa fa-chevron-left"></i></a>
+                        <a role="menuitem" class="page-link" href="${request.link(previous)}" aria-label="Previous Page" i18n:attributes="aria-label"><i data-lucide="chevron-left" aria-hidden="true"></i></a>
                     </li>
                 </tal:block>
 
@@ -1337,7 +1337,7 @@
 
                 <tal:block condition="repeat.page.end and next">
                     <li role="none" class="page-item arrow">
-                        <a role="menuitem" class="page-link" href="${request.link(next)}" aria-label="Next Page" i18n:attributes="aria-label"><i class="fa fa-chevron-right"></i></a>
+                        <a role="menuitem" class="page-link" href="${request.link(next)}" aria-label="Next Page" i18n:attributes="aria-label"><i data-lucide="chevron-right" aria-hidden="true"></i></a>
                     </li>
                 </tal:block>
             </tal:block>
@@ -1561,7 +1561,7 @@
         <h2 class="mb-0" i18n:translate tal:condition="layout.completed">Results</h2>
         <h2 tal:condition="not:layout.completed"
             class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold mb-0">
-            <i class="fa fa-clock-o" aria-hidden="true"></i>
+            <i data-lucide="clock" aria-hidden="true"></i>
             <span i18n:translate="">Intermediate results</span>
         </h2>
         <small class="text-body-secondary" tal:condition="layout.last_result_change">
@@ -1781,7 +1781,7 @@
     <figure>
         <tal:block metal:use-macro="layout.macros['seat-allocation-chart']" tal:define="embed True"/>
         <a class="svg-download" tal:condition="layout.svg_path" href="${layout.svg_link}">
-            <i class="fa fa-download"></i><tal:block i18n:translate="">Download</tal:block>
+            <i data-lucide="download" aria-hidden="true"></i><tal:block i18n:translate="">Download</tal:block>
         </a>
     </figure>
 </metal:seat_allocation_figure>
@@ -1791,7 +1791,7 @@
     <figure>
         <tal:block metal:use-macro="layout.macros['party-strengths-chart']" tal:define="embed True; horizontal model.horizontal_party_strengths|False"/>
         <a class="svg-download" tal:condition="layout.svg_path" href="${layout.svg_link}">
-            <i class="fa fa-download"></i><tal:block i18n:translate="">Download</tal:block>
+            <i data-lucide="download" aria-hidden="true"></i><tal:block i18n:translate="">Download</tal:block>
         </a>
             <figcaption i18n:translate="figcaption_party_strengths" tal:condition="not: model.horizontal_party_strengths|False">
             The diagram shows the votes and mandates of the parties. The rimmed bars
@@ -1858,7 +1858,7 @@
 <metal:parties_panachage_figure define-macro="parties_panachage_figure" i18n:domain="onegov.election_day">
     <tal:block metal:use-macro="layout.macros['parties-panachage-chart']" tal:define="embed True"/>
     <a class="svg-download" tal:condition="layout.svg_path" href="${layout.svg_link}">
-        <i class="fa fa-download"></i><tal:block i18n:translate="">Download</tal:block>
+        <i data-lucide="download" aria-hidden="true"></i><tal:block i18n:translate="">Download</tal:block>
     </a>
     <figure metal:use-macro="layout.macros['figcaption_panachage']" />
 </metal:parties_panachage_figure>

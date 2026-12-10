@@ -136,18 +136,19 @@
                         .html(function(d) {
                             var name = '<strong>' + d.key + '</strong>';
                             if (d.value.mandates && d.value.progress) {
-                                return name + '<br><i class="fa fa fa-user"></i> ' + d.value.mandates + '<br><i class="fa fa-check"></i> ' + d.value.progress;
+                                return name + '<br>' + mapTooltipIcons.user + ' ' + d.value.mandates
+                                    + '<br>' + mapTooltipIcons.check + ' ' + d.value.progress;
                             }
                             if (d.value.counted) {
                                 var percentage =  Math.round(d.value.percentage * 100) / 100;
                                 if (hidePercentages) {
                                     if (!thumbs) return name;
-                                    return name + '<br/><i class="fa fa-thumbs-down"></i>';
+                                    return name + '<br/>' + mapTooltipIcons.thumbsDown;
                                 } else {
                                     if (!thumbs) return name + '<br/>' + percentage + '%';
-                                    if (percentage > 50) return name + '<br/><i class="fa fa-thumbs-up"></i> ' + percentage + '%';
+                                    if (percentage > 50) return name + '<br/>' + mapTooltipIcons.thumbsUp + ' ' + percentage + '%';
                                     percentage =  Math.round((100 - percentage) * 100) / 100;
-                                    return name + '<br/><i class="fa fa-thumbs-down"></i> ' + percentage + '%';
+                                    return name + '<br/>' + mapTooltipIcons.thumbsDown + ' ' + percentage + '%';
                                 }
 
                             }

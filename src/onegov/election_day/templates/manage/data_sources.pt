@@ -14,14 +14,18 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <ul class="top-actions text-end">
-                            <li><a class="action-new" href="${new_source}" i18n:translate>New data source</a></li>
+                            <li>
+                                <a class="action-new" href="${new_source}">
+                                    <i data-lucide="circle-plus" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">New data source</tal:block>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </div>
 
                 <div class="card card-body bg-body-tertiary mb-3">
                     <p>
-                        <i class="fa fa-info-circle"></i>
+                        <i data-lucide="info" aria-hidden="true"></i>
                         <span i18n:translate="">A description of the WabstiCExport interface can be found here:</span>
                         <a href="${layout.docs_base_url +'#wabsticexport'}">WabstiCExport</a>.
                     </p>

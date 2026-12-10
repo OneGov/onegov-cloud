@@ -14,7 +14,11 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <ul class="top-actions text-end">
-                            <li><a class="action-new" href="${new_vote}" i18n:translate>New vote</a></li>
+                            <li>
+                                <a class="action-new" href="${new_vote}">
+                                    <i data-lucide="circle-plus" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">New vote</tal:block>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </div>

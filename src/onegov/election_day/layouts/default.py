@@ -190,13 +190,6 @@ class DefaultLayout(ChameleonLayout):
         return f'{self.docs_base_url}/format__{lang}.md'
 
     @cached_property
-    def font_awesome_path(self) -> str:
-        static_file = StaticFile.from_application(
-            self.app, 'font-awesome/css/font-awesome.min.css')
-
-        return self.request.link(static_file)
-
-    @cached_property
     def sentry_init_path(self) -> str:
         static_file = StaticFile.from_application(
             self.app, 'sentry/js/sentry-init.js'

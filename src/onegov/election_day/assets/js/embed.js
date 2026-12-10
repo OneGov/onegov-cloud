@@ -7,10 +7,7 @@ var appendSvgDownloadLink = function(target, data, title, text) {
             .attr('href', 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(data))))
             .attr('download', title + '.svg')
             .text(text)
-            .prepend(
-                $('<i>')
-                .attr('class', 'fa fa-download')
-            )
+            .prepend(createElectionIcon('download', lucide.Download))
         );
     }
 };

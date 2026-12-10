@@ -489,26 +489,6 @@ table {
             }
         }
 
-        .less td:first-child,
-        .less .st-head-row {
-            &::before {
-                color: $primary;
-                content: '\f056';
-                font-family: 'FontAwesome';
-                margin-right: .75ex;
-            }
-        }
-
-        .more td:first-child,
-        .more .st-head-row {
-            &::before {
-                color: $primary;
-                content: '\f055';
-                font-family: 'FontAwesome';
-                margin-right: .75ex;
-            }
-        }
-
         &.collapsed {
             tr.sticky-row {
                 background-color: $white;
@@ -737,7 +717,7 @@ table {
         text-decoration: none;
         text-underline-offset: .15em;
 
-        .fa {
+        .lucide {
             color: $gray-600;
             flex: none;
             font-size: .75rem;
@@ -958,22 +938,25 @@ table {
 /*
     Sortable table
 */
-.tablesorter-headerUnSorted:not(.sorter-false) .tablesorter-header-inner::after {
-    content: '\f0dc';
-    font-family: 'FontAwesome';
-    margin-left: .75ex;
-}
+.tablesorter-header:not(.sorter-false) {
+    .tablesorter-header-inner::after {
+        display: inline-block;
+        margin-inline-start: .75ex;
+        vertical-align: -.125em;
+    }
 
-.tablesorter-headerAsc:not(.sorter-false) .tablesorter-header-inner::after {
-    content: '\f0de';
-    font-family: 'FontAwesome';
-    margin-left: .75ex;
-}
+    &.tablesorter-headerUnSorted .tablesorter-header-inner::after {
+        @include lucide-icon("<path d='m7 15 5 5 5-5'/><path d='m7 9 5-5 5 5'/>");
+    }
 
-.tablesorter-headerDesc:not(.sorter-false) .tablesorter-header-inner::after {
-    content: '\f0dd';
-    font-family: 'FontAwesome';
-    margin-left: .75ex;
+    &.tablesorter-headerAsc .tablesorter-header-inner::after,
+    &.tablesorter-headerDesc .tablesorter-header-inner::after {
+        @include lucide-icon("<path d='m18 15-6-6-6 6'/>");
+    }
+
+    &.tablesorter-headerDesc .tablesorter-header-inner::after {
+        transform: rotate(180deg);
+    }
 }
 
 /*
@@ -1037,11 +1020,11 @@ table {
     font-size: .8rem;
     padding: 12px;
 
-    .fa-thumbs-up {
+    .lucide-thumbs-up {
         color: $accepted-color;
     }
 
-    .fa-thumbs-down {
+    .lucide-thumbs-down {
         color: $rejected-color;
     }
 }
@@ -1072,8 +1055,8 @@ figcaption {
     font-size: .8rem;
     text-align: right;
 
-    i.fa {
-        margin-right: .2em;
+    .lucide {
+        margin-inline-end: .2em;
     }
 }
 
@@ -1188,7 +1171,7 @@ ul.opendata-download {
             text-underline-offset: .2em;
         }
 
-        .fa {
+        .lucide {
             color: var(--bs-secondary-color);
             font-size: .85em;
         }
@@ -1467,30 +1450,6 @@ ul.actions li {
     font-size: 1.5rem;
     list-style-type: none;
     margin: 1.2rem 0 0;
-
-    .action-activate::before {
-        content: '\f00c';
-        font-family: 'FontAwesome';
-        margin-right: .75ex;
-    }
-
-    .action-cleanup::before {
-        content: '\f014';
-        font-family: 'FontAwesome';
-        margin-right: .75ex;
-    }
-
-    .action-export::before {
-        content: '\f019';
-        font-family: 'FontAwesome';
-        margin-right: .75ex;
-    }
-
-    .action-new::before {
-        content: '\f055';
-        font-family: 'FontAwesome';
-        margin-right: .75ex;
-    }
 }
 
 /*
@@ -1639,13 +1598,6 @@ span.error {
     font-size: .875rem;
     font-weight: bold;
     margin-top: .875rem;
-
-    &::before {
-        content: '\f100 ';
-        font-family: 'FontAwesome';
-        font-weight: normal;
-        margin-right: 1ex;
-    }
 }
 
 /*

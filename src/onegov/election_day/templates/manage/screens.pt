@@ -14,8 +14,16 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <ul class="top-actions text-end">
-                            <li><a class="action-new" href="${new_screen}" i18n:translate>New screen</a></li>
-                            <li><a class="action-export" href="${export}" i18n:translate>Export</a></li>
+                            <li>
+                                <a class="action-new" href="${new_screen}">
+                                    <i data-lucide="circle-plus" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">New screen</tal:block>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="action-export" href="${export}">
+                                    <i data-lucide="download" class="me-1" aria-hidden="true"></i><tal:block i18n:translate="">Export</tal:block>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </div>

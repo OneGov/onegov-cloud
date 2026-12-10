@@ -23,7 +23,6 @@
         Have a look at the source code: https://onegov.readthedocs.org
         -->
         <link rel="stylesheet" type="text/css" href="${request.theme_link}">
-        <link rel="stylesheet" type="text/css" href="${layout.font_awesome_path}">
         <style tal:condition="screen.css">${screen.css}</style>
     </head>
     <body tal:attributes="layout.custom_body_attributes|{}">

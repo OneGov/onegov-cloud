@@ -1,3 +1,20 @@
+function createElectionIcon(name, shape) {
+    return lucide.createElement(shape, {
+        class: 'lucide lucide-' + name,
+        'aria-hidden': 'true'
+    });
+}
+
+// D3 inserts tooltip content as HTML when the pointer enters a map region.
+var mapTooltipIcons = {
+    user: createElectionIcon('user', lucide.User).outerHTML,
+    check: createElectionIcon('check', lucide.Check).outerHTML,
+    thumbsUp: createElectionIcon('thumbs-up', lucide.ThumbsUp).outerHTML,
+    thumbsDown: createElectionIcon('thumbs-down', lucide.ThumbsDown).outerHTML
+};
+
+lucide.createIcons({inTemplates: true});
+
 // collapse tables whising to be collapsible
 $('.collapsible.collapsed tbody tr:not(.sticky-row):not(.more)').hide();
 $('.collapsible.collapsed tfoot tr:not(.more)').hide();

@@ -381,6 +381,7 @@ def get_common_asset() -> Iterator[str]:
 
     # other frameworks
     yield 'underscore.js'
+    yield 'lucide.js'
     yield 'iframeResizer.contentWindow.js'
 
 
