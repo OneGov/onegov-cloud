@@ -1020,6 +1020,12 @@ msgstr ""
 msgid "Embed map"
 msgstr "Incorporare la mappa"
 
+msgid "Loading map…"
+msgstr "Caricamento della mappa…"
+
+msgid "The map could not be loaded."
+msgstr "Impossibile caricare la mappa."
+
 msgid "Download map"
 msgstr "Scarica la mappa"
 

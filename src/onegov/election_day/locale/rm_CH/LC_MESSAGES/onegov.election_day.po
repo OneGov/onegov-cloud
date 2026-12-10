@@ -1033,6 +1033,12 @@ msgstr ""
 msgid "Embed map"
 msgstr "Incorporar la carta"
 
+msgid "Loading map…"
+msgstr "La carta vegn chargiada…"
+
+msgid "The map could not be loaded."
+msgstr "La carta n'ha betg pudì vegnir chargiada."
+
 msgid "Download map"
 msgstr "Telechargiar la carta"
 

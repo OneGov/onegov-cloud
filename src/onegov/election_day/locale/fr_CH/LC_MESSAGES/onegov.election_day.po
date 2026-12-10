@@ -1027,6 +1027,12 @@ msgstr ""
 msgid "Embed map"
 msgstr "Intégrer la carte"
 
+msgid "Loading map…"
+msgstr "Chargement de la carte…"
+
+msgid "The map could not be loaded."
+msgstr "Impossible de charger la carte."
+
 msgid "Download map"
 msgstr "Télécharger la carte"
 

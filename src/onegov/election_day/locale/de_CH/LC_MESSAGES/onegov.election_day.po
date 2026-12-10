@@ -1023,6 +1023,12 @@ msgstr ""
 msgid "Embed map"
 msgstr "Karte einbetten"
 
+msgid "Loading map…"
+msgstr "Karte wird geladen…"
+
+msgid "The map could not be loaded."
+msgstr "Die Karte konnte nicht geladen werden."
+
 msgid "Download map"
 msgstr "Karte herunterladen"
 

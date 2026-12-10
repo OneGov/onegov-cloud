@@ -329,9 +329,17 @@
     </table>
 </metal:ballot-statistics-table>
 
+<metal:vote-map-placeholder define-macro="vote-map-placeholder" i18n:domain="onegov.election_day">
+    <div class="vote-map-placeholder small text-body-secondary">
+        <span class="placeholder bg-body-secondary rounded" aria-hidden="true"></span>
+        <span role="status" data-error="The map could not be loaded."
+              i18n:attributes="data-error" i18n:translate="">Loading map…</span>
+    </div>
+</metal:vote-map-placeholder>
+
 <metal:ballot-entities-map define-macro="ballot-entities-map" i18n:domain="onegov.election_day">
     <tal:block tal:condition="embed">
-        <div class="entities-map"
+        <div class="entities-map vote-map" aria-busy="true"
             data-canton="${layout.principal.id}"
             data-mapurl="${layout.get_topojson_link(layout.principal.id, ballot.vote.date.year)}"
             data-dataurl="${request.link(ballot, name='by-entity')}"
@@ -344,6 +352,7 @@
             data-label-expats="Expats"
             i18n:attributes="data-embed-link; data-label-expats"
             >
+            <tal:block metal:use-macro="layout.macros['vote-map-placeholder']"/>
         </div>
     </tal:block>
     <tal:block tal:condition="not: embed">
@@ -364,7 +373,7 @@
 
 <metal:ballot-districts-map define-macro="ballot-districts-map" i18n:domain="onegov.election_day">
     <tal:block tal:condition="embed">
-        <div class="districts-map"
+        <div class="districts-map vote-map" aria-busy="true"
             data-canton="${layout.app.principal.id}"
             data-mapurl="${layout.get_topojson_link(layout.app.principal.id, ballot.vote.date.year)}"
             data-dataurl="${request.link(ballot, name='by-district')}"
@@ -377,6 +386,7 @@
             data-label-expats="Expats"
             i18n:attributes="data-embed-link; data-label-expats"
             >
+            <tal:block metal:use-macro="layout.macros['vote-map-placeholder']"/>
         </div>
     </tal:block>
     <tal:block tal:condition="not: embed">

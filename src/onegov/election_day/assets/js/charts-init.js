@@ -72,81 +72,50 @@ var python_to_bool = function(val) {
     return (val === true || val === "true" || val === "True") ? true : false;
 };
 
-var initEntitiesMap = function(el) {
-    var mapurl = $(el).data('mapurl');
-    var dataurl = $(el).data('dataurl');
-    var hidePercentages = python_to_bool($(el).data('hide-percentages'));
-    var hideLegend = python_to_bool($(el).data('hide-legend'));
-    $.ajax({ url: mapurl }).done(function(mapdata) {
-        $.ajax({ url: dataurl }).done(function(data) {
-            var canton = $(el).data('canton');
-            var thumbs = $(el).data('thumbs');
-            var colorScale = $(el).data('color-scale');
-            var labelLeftHand = $(el).data('label-left-hand');
-            var labelRightHand = $(el).data('label-right-hand');
-            var labelExpats = $(el).data('label-expats');
-            var map = entitiesMap({
-                mapdata: mapdata,
-                data: data,
-                canton: canton,
+var initMap = function(el, renderMap) {
+    var settings = $(el).data();
+    var placeholder = el.querySelector('.vote-map-placeholder');
+
+    function showMapError() {
+        if (placeholder) {
+            $(el).children('svg').remove();
+            var status = placeholder.querySelector('[role="status"]');
+            status.textContent = status.dataset.error;
+            el.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    $.when($.getJSON(settings.mapurl), $.getJSON(settings.dataurl))
+        .then(function(geometry, results) {
+            var map = renderMap({
+                mapdata: geometry[0],
+                data: results[0],
+                canton: settings.canton,
                 interactive: true,
-                thumbs: thumbs,
-                colorScale: colorScale,
-                labelLeftHand: labelLeftHand,
-                labelRightHand: labelRightHand,
-                labelExpats: labelExpats,
-                hidePercentages: hidePercentages,
-                hideLegend: hideLegend
+                thumbs: settings.thumbs,
+                colorScale: settings.colorScale,
+                labelLeftHand: settings.labelLeftHand,
+                labelRightHand: settings.labelRightHand,
+                labelExpats: settings.labelExpats,
+                hidePercentages: python_to_bool(settings.hidePercentages),
+                hideLegend: python_to_bool(settings.hideLegend)
             })(el);
-            $(el).data('map', map);
-
-            var embedLink = $(el).data('embed-link');
-            var embedSource = $(el).data('embed-source');
-            if (embedLink && embedSource) {
-                var ratio = map.width() / map.height();
-                appendEmbedCode(el, 500, Math.floor(500 / ratio), embedSource, embedLink);
+            if (!map.height()) {
+                showMapError();
+                return;
             }
-        });
-    });
-};
 
-
-var initDistrictsMap = function(el) {
-    var mapurl = $(el).data('mapurl');
-    var dataurl = $(el).data('dataurl');
-    var hidePercentages = python_to_bool($(el).data('hide-percentages'));
-    var hideLegend = python_to_bool($(el).data('hide-legend'));
-    $.ajax({ url: mapurl }).done(function(mapdata) {
-        $.ajax({ url: dataurl }).done(function(data) {
-            var canton = $(el).data('canton');
-            var thumbs = $(el).data('thumbs');
-            var colorScale = $(el).data('color-scale');
-            var labelLeftHand = $(el).data('label-left-hand');
-            var labelRightHand = $(el).data('label-right-hand');
-            var labelExpats = $(el).data('label-expats');
-            var map = districtsMap({
-                mapdata: mapdata,
-                data: data,
-                canton: canton,
-                interactive: true,
-                thumbs: thumbs,
-                colorScale: colorScale,
-                labelLeftHand: labelLeftHand,
-                labelRightHand: labelRightHand,
-                labelExpats: labelExpats,
-                hidePercentages: hidePercentages,
-                hideLegend: hideLegend
-            })(el);
             $(el).data('map', map);
-
-            var embedLink = $(el).data('embed-link');
-            var embedSource = $(el).data('embed-source');
-            if (embedLink && embedSource) {
+            if (settings.embedLink && settings.embedSource) {
                 var ratio = map.width() / map.height();
-                appendEmbedCode(el, 500, Math.floor(500 / ratio), embedSource, embedLink);
+                appendEmbedCode(el, 500, Math.floor(500 / ratio),
+                    settings.embedSource, settings.embedLink);
             }
-        });
-    });
+            if (placeholder) {
+                placeholder.remove();
+                el.setAttribute('aria-busy', 'false');
+            }
+        }).fail(showMapError);
 };
 
 (function($) {
@@ -161,10 +130,10 @@ var initDistrictsMap = function(el) {
             initSankeyChart(el);
         });
         $('.entities-map').each(function(ix, el) {
-            initEntitiesMap(el);
+            initMap(el, entitiesMap);
         });
         $('.districts-map').each(function(ix, el) {
-            initDistrictsMap(el);
+            initMap(el, districtsMap);
         });
         $('.map-data-select').each(function(ix, el) {
             $(el).change(function() {

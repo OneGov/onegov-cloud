@@ -963,6 +963,46 @@ table {
     Ballot Map
 */
 
+.vote-map {
+    display: grid;
+    // Reserve the embed button row and the map viewport before either loads.
+    grid-template: 2.25rem auto / minmax(0, 1fr);
+
+    @media (pointer: coarse) {
+        grid-template-rows: 3rem auto;
+    }
+
+    @media (scripting: none) {
+        display: none;
+    }
+
+    > .embed {
+        grid-area: 1 / 1;
+    }
+
+    > svg,
+    > .vote-map-placeholder {
+        aspect-ratio: 1;
+        grid-area: 2 / 1;
+        height: auto;
+        width: 100%;
+    }
+}
+
+.vote-map-placeholder {
+    display: grid;
+    place-items: center;
+
+    > * {
+        grid-area: 1 / 1;
+    }
+
+    .placeholder {
+        place-self: stretch;
+        pointer-events: none;
+    }
+}
+
 .municipality,
 .district {
 
