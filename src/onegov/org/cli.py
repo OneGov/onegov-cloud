@@ -20,6 +20,7 @@ from collections import defaultdict, Counter
 from functools import partial
 from itertools import chain, islice
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
 from fnmatch import fnmatch
 from io import BytesIO
 from libres.modules.errors import (InvalidEmailAddress, AlreadyReservedError,
@@ -1972,6 +1973,7 @@ def create_imported_reservations(
         assert resource.form_class is not None
         resource_id = resource.id
         choices = form_choices(resource.form_class)
+        decimals = decimal_fields(resource.form_class)
         log.info(f'Importing reservations for {resource.title}')
         # The internal (virtual) layer ignores the regular allocations but
         # still blocks against them
@@ -2061,6 +2063,10 @@ def create_imported_reservations(
                 log.warning(
                     f'{id}: {field_name}: {value!r} imported as the '
                     f'choice {choice!r}')
+            for field_name, value in coerce_decimals(form_data, decimals):
+                log.warning(
+                    f'{id}: {field_name}: {value!r} is not a number, not '
+                    f'imported')
             form = resource.form_class(data=form_data)
 
             # Form errors don't prevent the import, they are warnings
@@ -2380,6 +2386,39 @@ def form_choices(form_class: type[Form]) -> dict[str, list[str]]:
     }
 
 
+def decimal_fields(form_class: type[Form]) -> set[str]:
+    """ The names of the decimal fields of a form. """
+    from wtforms.fields import DecimalField
+
+    return {
+        field.name for field in form_class()
+        if isinstance(field, DecimalField)
+    }
+
+
+def coerce_decimals(
+    form_data: dict[str, Any],
+    decimals: Collection[str]
+) -> list[tuple[str, str]]:
+    """ Converts the values of decimal fields to Decimal, as the form
+    doesn't convert the data it is created with (and the validation fails
+    with a TypeError on strings). Values which aren't a number are removed.
+
+    Returns (field, value) of the removed values.
+    """
+    invalid = []
+    for field in decimals:
+        value = form_data.get(field)
+        if not isinstance(value, str):
+            continue
+        try:
+            form_data[field] = Decimal(value) if value.strip() else None
+        except InvalidOperation:
+            invalid.append((field, value))
+            form_data[field] = None
+    return invalid
+
+
 def first_word(text: str) -> str:
     match = re.search(r'\w+', text)
     return match.group(0).casefold() if match else ''
@@ -2587,7 +2626,8 @@ def parse_reservation_export(
             # Mapped values are set below
             if translate_value(values, column, row[column]) is not None:
                 continue
-            value = str(row[column] or '')
+            # 0 is a value (e.g. amounts), only empty cells are empty
+            value = '' if row[column] is None else str(row[column])
             current = fields.get(field)
             if not current:
                 fields[field] = value
