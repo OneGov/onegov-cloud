@@ -430,6 +430,14 @@ def test_people_view_search(client_with_fts: Client) -> None:
     assert 'Holloway Max' not in people
     assert 'Keine Personen für aktuelle Filterauswahl gefunden' in people
 
+    # a malicious search term that produces an over-complex tsquery must
+    # not result in a visible error
+    people = client.get(
+        '/people?search=----------------------------------Aria'
+    )
+    assert people.status_code == 200
+    assert 'Chen Aria' not in people
+
 
 def test_people_view_search_disabled(client: Client) -> None:
     # not using `client_with_fts`

@@ -288,6 +288,14 @@ def test_tickets_search(client_with_fts: Client) -> None:
     tickets_page = client.get('/tickets/ALL/open?q=Datz')
     assert len(tickets_page.pyquery('tr.ticket')) == 1
 
+    # a malicious search term that produces an over-complex tsquery must
+    # not result in a visible error
+    tickets_page = client.get(
+        '/tickets/ALL/open?q=----------------------------------Paul'
+    )
+    assert tickets_page.status_code == 200
+    assert len(tickets_page.pyquery('tr.ticket')) == 0
+
 
 def test_tickets_search_partial_number(client_with_fts: Client) -> None:
     client = client_with_fts
