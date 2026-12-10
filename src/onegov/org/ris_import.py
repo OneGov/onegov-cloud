@@ -78,10 +78,12 @@ COUNCIL_ROLES: dict[str, Role] = {
     'Vizepräsidentin': 'vice_president',
     'Stimmenzähler': 'vote_counter',
     'Stimmenzählerin': 'vote_counter',
-    'Stimmenzähler-Stellvertreter': 'vote_counter',
-    'Stimmenzähler-Stellvertreterin': 'vote_counter',
-    'Sekretär': 'none',
-    'Sekretär-Stellvertreterin': 'none',
+    'Stimmenzähler-Stellvertreter': 'vice_vote_counter',
+    'Stimmenzähler-Stellvertreterin': 'vice_vote_counter',
+    'Sekretär': 'secretary',
+    'Sekretärin': 'secretary',
+    'Sekretär-Stellvertreter': 'vice_secretary',
+    'Sekretär-Stellvertreterin': 'vice_secretary',
     'Protokollführerin': 'none',
     'Gemeindeschreiber': 'none',
 }
@@ -940,7 +942,7 @@ class OGIImporter:
                 text(data.get('Geschäftsart'))
             ]
             business.status = statuses.get(text(data.get('Status')))
-            business.chronology = str(
+            business.brief_minutes = str(
                 sanitize_html(markup(data.get('Beschreibung', [])))
             )
             participants = data.get(

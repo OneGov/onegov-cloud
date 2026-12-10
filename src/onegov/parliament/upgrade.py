@@ -11,6 +11,9 @@ from sqlalchemy import UUID
 from onegov.core.orm.types import UTCDateTime
 from onegov.core.upgrade import upgrade_task, UpgradeContext
 from onegov.parliament.models.commission_membership import ROLES
+from onegov.parliament.models.parliamentarian_role import (
+    PARLIAMENTARIAN_ROLES
+)
 
 
 @upgrade_task('Introduce parliament module: rename pas tables')
@@ -319,4 +322,17 @@ def add_substitute_member_commission_role(context: UpgradeContext) -> None:
             enum_name,
             ROLES.keys(),
             {'par_commission_memberships': ['role']}
+        )
+
+
+@upgrade_task('Add secretary and deputy parliamentarian roles')
+def add_secretary_and_deputy_parliamentarian_roles(
+    context: UpgradeContext,
+) -> None:
+    enum_name = 'par_parliamentarian_role'
+    if context.has_enum(enum_name):
+        context.update_enum_columns(
+            enum_name,
+            PARLIAMENTARIAN_ROLES.keys(),
+            {'par_parliamentarian_roles': ['role']}
         )

@@ -2370,8 +2370,8 @@ msgstr "Geschäftsart"
 msgid "Submission/publication date"
 msgstr "Einreichungs-/Publikationsdatum"
 
-msgid "Chronology"
-msgstr "Chronologie"
+msgid "Brief minutes"
+msgstr "Kurzprotokoll"
 
 msgid "Participants"
 msgstr "Verfasser/Beteiligte"
