@@ -720,12 +720,82 @@ def test_copy_pages_to_news(client: Client) -> None:
 
     page.click('Kopieren')
 
-    edit = client.get('/news').click('Einf')
+    # the paste link is disabled and the server rejects it as well
+    news = client.get('/news')
+    assert news.pyquery('.paste-link.disabled-link')
+    news = client.get(news.pyquery('.paste-link').attr('href')).follow()
+    assert news.request.path == '/news'
+    assert 'Ungültiger Inhalt in der Zwischenablage' in news
 
-    assert '0xdeadbeef' in edit
+
+def test_paste_only_prefills_new_page_form(client: Client) -> None:
+    client.login_admin()
+
+    page = client.get('/topics/organisation')
+    edit = page.click('Bearbeiten')
+    edit.form['lead'] = '0xdeadbeef'
     page = edit.form.submit().follow()
+    page.click('Kopieren')
 
-    assert '/news/organisation' in page.request.url
+    paste_url = client.get('/topics/themen').pyquery(
+        '.paste-link').attr('href')
+
+    # pasting is only possible using GET
+    client.post(paste_url, status=405)
+
+    edit = client.get(paste_url)
+    assert '0xdeadbeef' in edit
+    assert '/editor/new/' in edit.form.action
+
+    # the clipboard is consumed by GET, the form still submits fine
+    assert 'paste-link' not in client.get('/topics/themen')
+    page = edit.form.submit().follow()
+    assert '/topics/themen/organisation' in page.request.url
+    assert '0xdeadbeef' in page
+
+
+def test_copy_paste_links(client: Client) -> None:
+    client.login_admin()
+
+    new_link = client.get('/topics/organisation').click('Verknüpfung')
+    new_link.form['title'] = 'Google'
+    new_link.form['url'] = 'https://www.google.ch'
+    link = new_link.form.submit().follow()
+
+    # links can't be copied
+    assert 'copy-link' not in link
+
+    # but pasting a page on a link pastes it into its parent
+    client.get('/topics/themen').click('Kopieren')
+    link = client.get(link.request.url)
+    paste = link.pyquery('.paste-link')
+    assert paste and not paste.has_class('disabled-link')
+
+    page = client.get(paste.attr('href')).form.submit().follow()
+    assert '/topics/organisation/themen' in page.request.url
+
+
+def test_paste_newsletter_into_page(client: Client) -> None:
+    client.login_admin()
+    page = client.get('/module-activation-settings')
+    page.form['show_newsletter'] = True
+    page.form.submit().follow()
+
+    new = client.get('/newsletters').click('Newsletter', index=1)
+    new.form['title'] = 'Newsletter'
+    newsletter = new.form.submit().follow()
+    client.get(newsletter.pyquery('a.copy-link').attr('href'))
+
+    # no paste link for pages
+    topic = client.get('/topics/organisation')
+    assert 'paste-link' not in topic
+
+    # and the paste editor doesn't crash
+    paste_url = topic.pyquery(
+        'a.new-page').attr('href').replace('/new/', '/paste/')
+    topic = client.get(paste_url).follow()
+    assert topic.request.path == '/topics/organisation'
+    assert 'Ungültiger Inhalt in der Zwischenablage' in topic
 
 
 def test_clipboard(client: Client) -> None:
