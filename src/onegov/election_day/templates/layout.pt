@@ -106,22 +106,40 @@
                     </ul>
                 </nav>
                 <ul class="manage-links">
-                    <li><a class="open-data-link" href="${layout.opendata_link}" i18n:translate>Open Data</a></li>
-                    <li><a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}" i18n:translate>Sitemap</a></li>
-                    <li tal:condition="layout.login_link"><a href="${layout.login_link}" i18n:translate>Login</a></li>
+                    <li>
+                        <a class="open-data-link" href="${layout.opendata_link}">
+                            <i class="fa fa-database" aria-hidden="true"></i><span i18n:translate>Open Data</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}">
+                            <i class="fa fa-sitemap" aria-hidden="true"></i><span i18n:translate>Sitemap</span>
+                        </a>
+                    </li>
+                    <li tal:condition="layout.login_link">
+                        <a href="${layout.login_link}">
+                            <i class="fa fa-sign-in" aria-hidden="true"></i><span i18n:translate>Login</span>
+                        </a>
+                    </li>
                     <tal:block tal:condition="layout.logout_link">
                         <li>
                             <span i18n:translate>You are logged in: </span>
-                            <a href="${layout.manage_link}" i18n:translate>Manage</a>
+                            <a href="${layout.manage_link}">
+                                <i class="fa fa-cog" aria-hidden="true"></i><span i18n:translate>Manage</span>
+                            </a>
                         </li>
-                        <li><a href="${layout.logout_link}" i18n:translate>Logout</a></li>
+                        <li>
+                            <a href="${layout.logout_link}">
+                                <i class="fa fa-sign-out" aria-hidden="true"></i><span i18n:translate>Logout</span>
+                            </a>
+                        </li>
                     </tal:block>
                 </ul>
             </div>
             <div class="footer-row footer-meta">
                 <span>&copy; ${layout.copyright_year} ${layout.principal.name}</span>
-                <span tal:condition="show_navigation">
-                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud</a>
+                <span class="footer-product-links" tal:condition="show_navigation">
+                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud<i class="fa fa-external-link" aria-hidden="true"></i></a>
                     <span aria-hidden="true">·</span>
                     <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}" i18n:translate="">Version <tal:block i18n:name="number" tal:content="layout.app.version"/></a>
                 </span>

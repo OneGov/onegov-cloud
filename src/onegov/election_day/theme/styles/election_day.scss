@@ -1167,6 +1167,41 @@ ul.opendata-download {
         padding: 0;
     }
 
+    .manage-links a,
+    .footer-product-links a {
+        column-gap: .375rem;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--bs-link-hover-color);
+            text-decoration: underline;
+            text-underline-offset: .2em;
+        }
+
+        .fa {
+            color: var(--bs-secondary-color);
+            font-size: .85em;
+        }
+    }
+
+    .footer-product-links {
+        align-items: center;
+        color: var(--bs-secondary-color);
+        display: inline-flex;
+        flex-wrap: wrap;
+        font-size: .8125rem;
+        gap: 0 .5rem;
+
+        a {
+            color: inherit;
+        }
+
+        .onegov-link {
+            font-weight: $font-weight-semibold;
+        }
+    }
+
     a,
     .locales strong {
         align-items: center;
