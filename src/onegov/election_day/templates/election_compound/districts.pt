@@ -5,20 +5,13 @@
     </tal:block>
     <tal:block metal:fill-slot="content">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
-
         <div metal:use-macro="layout.macros['election-compound-actions']" />
+
+        <div metal:use-macro="layout.macros['election_result_overview']" />
 
         <tal:block tal:condition="layout.visible">
 
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
-
-            <div metal:use-macro="layout.macros['election_compound_factoids']" />
-
-            <div metal:use-macro="layout.macros['tab_menu']" />
-
-            <h3 tal:content="layout.title()" />
+            <h3 class="visually-hidden" tal:content="layout.title()" />
 
             <div class="row" tal:condition="layout.show_map">
                 <div class="col-12 mx-auto col-md-8 col-lg-6 map-container">
@@ -31,8 +24,10 @@
                 </div>
             </div>
 
-            <tal:block metal:use-macro="layout.macros['election-compound-districts-table']" />
-            <tal:block metal:use-macro="layout.macros['embedded_widget']" tal:define="embed_link layout.table_link()" />
+            <div class="results-band py-3 py-md-4">
+                <tal:block metal:use-macro="layout.macros['embedded_widget']" tal:define="embed_link layout.table_link()" />
+                <tal:block metal:use-macro="layout.macros['election-compound-districts-table']" />
+            </div>
 
         </tal:block>
 

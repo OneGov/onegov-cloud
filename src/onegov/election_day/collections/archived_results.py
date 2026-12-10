@@ -20,8 +20,6 @@ from sqlalchemy import or_
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy import Integer
 from sqlalchemy.sql.expression import case
-from time import mktime
-from time import strptime
 
 from typing import overload
 from typing import Any
@@ -112,6 +110,15 @@ class ArchivedResultCollection:
 
     def for_date(self, date_: str) -> Self:
         return self.__class__(self.session, date_)
+
+    @property
+    def archive_day(self) -> date | None:
+        if not self.date:
+            return None
+        try:
+            return date.strptime(self.date, '%Y-%m-%d')
+        except (TypeError, ValueError):
+            return None
 
     def query(self) -> Query[ArchivedResult]:
         return self.session.query(ArchivedResult)
@@ -236,12 +243,8 @@ class ArchivedResultCollection:
             if self.date is None:
                 return self.current()
 
-            try:
-                date_ = date.fromtimestamp(
-                    mktime(strptime(self.date, '%Y-%m-%d'))
-                )
-                return self.by_date(date_)
-            except (TypeError, ValueError):
+            date_ = self.archive_day
+            if date_ is None:
                 try:
                     return self.by_year(int(self.date))
                 except ValueError:
@@ -329,6 +332,7 @@ class ArchivedResultCollection:
 
         if isinstance(item, Election):
             result.type = 'election'
+            result.election_type = item.type
             result.turnout = item.turnout
             result.elected_candidates = item.elected_candidates
             if item.election_compound:
@@ -342,11 +346,18 @@ class ArchivedResultCollection:
 
         if isinstance(item, Vote):
             result.type = 'vote'
+            result.short_title_translations = (
+                dict(item.short_title_translations or {}) or None
+            )
             result.turnout = item.turnout
             result.answer = item.answer or ''
             result.nays_percentage = item.nays_percentage
             result.yeas_percentage = item.yeas_percentage
             result.direct = item.direct
+            if item.tie_breaker_vocabulary:
+                result.tie_breaker_vocabulary = True
+            elif 'tie_breaker_vocabulary' in result.meta:
+                del result.tie_breaker_vocabulary
 
             if isinstance(item, ComplexVote):
                 result.type = 'complex_vote'

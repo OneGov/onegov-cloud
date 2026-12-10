@@ -5,46 +5,44 @@
         <tal:block i18n:translate="">Archive Search</tal:block> - ${request.app.principal.name}
     </tal:block>
     <tal:b metal:fill-slot="before-content">
-        <h1>
-            <small>${layout.principal.name}</small>
-            <tal:b i18n:translate="">Elections &amp; Votes</tal:b>
-        </h1>
-
-        <hr>
+        <div class="archive-heading">
+            <nav aria-label="Breadcrumb Navigation">
+                <ol class="breadcrumb back-links">
+                    <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
+                </ol>
+            </nav>
+            <h1 class="homepage-title" i18n:translate="">Archive Search</h1>
+        </div>
     </tal:b>
 
     <tal:b metal:fill-slot="content">
 
-        <div class="row archive">
-            <div class="col-12 mx-auto">
-                <div class="row" tal:condition="form|nothing">
-                    <div class="col-12 mx-auto">
-                        <div class="tab-navigation" tal:condition="layout.menu">
-                            <ul class="nav nav-tabs">
-                                <tal:b repeat="(title, link, active) layout.menu">
-                                    <li class="nav-item">
-                                        <a href="${link}" tal:attributes="class python: 'nav-link active' if active else 'nav-link'; aria-current python: 'page' if active else None">${title}</a>
-                                    </li>
-                                </tal:b>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <h2 i18n:translate>Search in <tal:b i18n:name="title">${layout.tab_menu_title}</tal:b></h2>
-                        <div metal:use-macro="layout.macros['form']" tal:define="form_method 'GET';button_class 'right'"/>
-                    </div>
+        <div class="row archive" tal:condition="form|nothing">
+            <div class="col-12">
+                <nav class="result-tabs mt-3 border-bottom" aria-label="Archive Search" i18n:attributes="aria-label">
+                    <ul class="nav nav-underline column-gap-3 column-gap-sm-4 row-gap-0">
+                        <li class="nav-item" tal:repeat="(title, link, active) layout.menu">
+                            <a href="${link}" class="nav-link ${'active text-primary border-primary fw-semibold' if active else 'text-body-secondary'}"
+                               tal:attributes="aria-current 'page' if active else None">${title}</a>
+                        </li>
+                    </ul>
+                </nav>
+                <div class="clearfix mb-3 mb-md-4">
+                    <h2 i18n:translate>Search in <tal:b i18n:name="title">${layout.tab_menu_title}</tal:b></h2>
+                    <div metal:use-macro="layout.macros['form']" tal:define="form_method 'GET';button_class 'right'"/>
+                </div>
 
+                <div class="results-band py-3 py-md-4">
                     <h2 i18n:translate>Search results</h2>
-                    <p role="alert" tal:condition="results" i18n:translate="">Found <tal:b i18n:name="item_count">${item_count}</tal:b> items.</p>
-                    <hr>
+                    <p role="status" i18n:translate="">Found <tal:b i18n:name="item_count">${item_count}</tal:b> items.</p>
 
                     <tal:b tal:condition="item_type == 'vote'">
-                        <table class="table table-striped votes tablesaw" data-tablesaw-mode="stack">
+                        <table class="table table-striped votes results tablesaw" data-tablesaw-mode="stack">
                             <thead>
                                 <tr>
                                     <th i18n:translate>Vote</th>
                                     <th i18n:translate>Result</th>
-                                    <th i18n:translate>Date</th>
+                                    <th i18n:translate class="right-aligned">Date</th>
                                     <th i18n:translate>Domain</th>
                                     <th i18n:translate class="right-aligned no-wrap" tal:condition="not: communal_instance">Counted</th>
                                     <th i18n:translate class="right-aligned">Updated</th>
@@ -61,7 +59,7 @@
                                         <td class="top-aligned">
                                             <div metal:use-macro="layout.macros['answer']" tal:define="answer vote.display_answer(request); direct vote.direct" />
                                         </td>
-                                        <td class="top-aligned" >${layout.format_date(vote.date, 'date')}</td>
+                                        <td class="right-aligned top-aligned">${layout.format_date(vote.date, 'date')}</td>
                                         <td class="top-aligned" tal:condition="vote.domain == 'federation'" i18n:translate>Federal</td>
                                         <td class="top-aligned" tal:condition="vote.domain == 'district'" i18n:translate>Regional</td>
                                         <td class="top-aligned" tal:condition="vote.domain == 'region'" i18n:translate>Regional</td>
@@ -89,11 +87,11 @@
                     </tal:b>
 
                     <tal:b tal:condition="item_type in ['election', 'election_compound']">
-                        <table class="table table-striped overview election tablesaw" data-tablesaw-mode="stack" tal:condition="item_type == 'election'">
+                        <table class="table table-striped overview election results tablesaw" data-tablesaw-mode="stack" tal:condition="item_type == 'election'">
                             <thead>
                                 <tr>
                                     <th i18n:translate="">Election</th>
-                                    <th i18n:translate="">Date</th>
+                                    <th i18n:translate="" class="right-aligned">Date</th>
                                     <th i18n:translate="">Domain</th>
                                     <th i18n:translate="" class="right-aligned no-wrap" tal:condition="not: communal_instance">Counted</th>
                                     <th i18n:translate="" class="right-aligned">Updated</th>
@@ -106,7 +104,7 @@
                                             <span metal:use-macro="layout.macros['short-title-translation']" tal:define="item election"/>
                                         </a>
                                     </th>
-                                    <td class="top-aligned" >${layout.format_date(election.date, 'date')}</td>
+                                    <td class="right-aligned top-aligned">${layout.format_date(election.date, 'date')}</td>
                                     <td class="top-aligned" tal:condition="election.domain == 'federation'" i18n:translate>Federal</td>
                                     <td class="top-aligned" tal:condition="election.domain == 'district'" i18n:translate>Regional</td>
                                     <td class="top-aligned" tal:condition="election.domain == 'region'" i18n:translate>Regional</td>

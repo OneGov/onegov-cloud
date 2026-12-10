@@ -815,6 +815,9 @@ msgstr "Statistica"
 msgid "Proposal"
 msgstr "Project da votaziun"
 
+msgid "Switch proposal"
+msgstr "Tscherner in auter project"
+
 #. type:ignore
 #. type:ignore
 #.
@@ -841,6 +844,9 @@ msgstr "Vuschs negativas"
 
 msgid "Proposal %"
 msgstr "Project da votaziun %"
+
+msgid "Vote shares"
+msgstr "Quotas da vuschs"
 
 msgid "Yes %"
 msgstr "% GEA"
@@ -906,6 +912,9 @@ msgstr "Quartiers"
 msgid "Last change"
 msgstr "Actualisà"
 
+msgid "As of"
+msgstr "Stadi"
+
 msgid "Archive"
 msgstr "Archiv"
 
@@ -921,6 +930,12 @@ msgstr "Votaziun dals ${date}"
 
 msgid "Municipal Elections and Votes"
 msgstr "Elecziuns e votaziuns communalas"
+
+msgid "Municipal results"
+msgstr "Resultats communals"
+
+msgid "Results by municipality"
+msgstr "Resultats per vischnanca"
 
 msgid "Federal Elections"
 msgstr "Elecziuns federalas"
@@ -969,6 +984,12 @@ msgstr "Tuts"
 
 msgid "All municipal elections and votes"
 msgstr "Tut las elecziuns e votaziuns communalas"
+
+msgid "Earlier voting days"
+msgstr "Elecziuns e votaziuns precedentas"
+
+msgid "Search the archive"
+msgstr "Tschertgar en l'archiv"
 
 msgid "Archive Search"
 msgstr "Tschertga en l'archiv"
@@ -1067,6 +1088,9 @@ msgstr "Pe-pagina"
 
 msgid "Language"
 msgstr "Lingua"
+
+msgid "Version ${number}"
+msgstr "Versiun ${number}"
 
 msgid "Open Data"
 msgstr "Open Data"
@@ -1219,8 +1243,20 @@ msgstr "Integrar diagram"
 msgid "Embed table"
 msgstr "Integrar tabella"
 
+msgid "Copy code"
+msgstr "Copiar il code"
+
+msgid "Code copied."
+msgstr "Code copià."
+
+msgid "Code selected. Copy it manually."
+msgstr "Il code è marcà. Al copiai manualmain."
+
 msgid "${counted} of ${total}"
 msgstr "${counted} da ${total}"
+
+msgid "${counted} of ${total} counted"
+msgstr "${counted} da ${total} dumbrads ora"
 
 msgid "Cancel"
 msgstr "Interrumper"

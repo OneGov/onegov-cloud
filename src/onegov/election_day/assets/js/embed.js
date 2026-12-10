@@ -16,48 +16,50 @@ var appendSvgDownloadLink = function(target, data, title, text) {
 };
 
 var appendEmbedCode = function(target, width, height, source, title) {
-    var id = Math.floor(Math.random() * 100) + 1;
-    var embed_code_id = 'embed_code_' + id;
-    var embed_link_id = 'embed_link_' + id;
-    $(target).append(
-        $('<div>')
-        .attr('class', 'embed')
-        .append(
-            $('<a>')
-            .attr('href', '#')
-            .attr('aria-expanded', false)
-            .attr('id', embed_link_id)
-            .on('click', function() {
-                embed_link = document.getElementById(embed_link_id)
-                if (embed_link.getAttribute('aria-expanded') == 'false') {
-                    embed_link.setAttribute("aria-expanded", true);
-                } else {
-                    embed_link.setAttribute("aria-expanded", false);
-                }
-                $('#'+embed_code_id).toggle();
-               return false;
-            })
-            .text(title)
-            .prepend(
-                $('<i>')
-                .attr('class', 'fa fa-share-square-o')
-            )
-            .append(
-                $('<i>')
-                .attr('class', 'fa fa-caret-down')
-                .attr('style', 'padding-left: .5rem;')
-            )
-        )
-        .append(
-            $('<code>')
-            .attr('id', embed_code_id)
-            .css('display', 'none')
-            .text(
-                '<iframe src="' + source + '" ' +
-                'width="' + width + '" ' +
-                'height="' + height + '" ' +
-                'scrolling="no" frameborder="0"></iframe>'
-            )
-        )
-    );
+    var template = document.getElementById('embed-code-template');
+    var widget = template.content.firstElementChild.cloneNode(true);
+    var toggle = widget.querySelector('button');
+    toggle.title = title;
+    toggle.setAttribute('aria-label', title);
+    toggle.dataset.embedCode = [
+        '<iframe',
+        '  src="' + _.escape(source) + '"',
+        '  width="' + width + '"',
+        '  height="' + height + '"',
+        '  scrolling="no"',
+        '  frameborder="0">',
+        '</iframe>'
+    ].join('\n');
+
+    target.prepend(widget);
 };
+
+$(function() {
+    var modal = document.getElementById('embed-modal');
+    if (!modal) {
+        return;
+    }
+    var code = modal.querySelector('textarea');
+    var status = modal.querySelector('[role="status"]');
+    modal.addEventListener('show.bs.modal', function(event) {
+        modal.querySelector('.modal-title').textContent = event.relatedTarget.title;
+        code.value = event.relatedTarget.dataset.embedCode;
+        status.textContent = '';
+    });
+
+    function selectCode() {
+        code.focus();
+        code.select();
+        status.textContent = status.dataset.selected;
+    }
+
+    modal.querySelector('#copy-embed-code').addEventListener('click', function() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code.value).then(function() {
+                status.textContent = status.dataset.copied;
+            }, selectCode);
+        } else {
+            selectCode();
+        }
+    });
+});

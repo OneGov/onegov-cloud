@@ -5,25 +5,18 @@
     </tal:block>
     <tal:block metal:fill-slot="content">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
-
         <div metal:use-macro="layout.macros['election-actions']" />
+
+        <div metal:use-macro="layout.macros['election_result_overview']" />
 
         <tal:block tal:condition="layout.visible">
 
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
-
-            <div metal:use-macro="layout.macros['election_factoids']" />
-
-            <div metal:use-macro="layout.macros['tab_menu']"/>
-
-            <h3 i18n:translate="">${layout.title()}</h3>
-            <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
-
-            <div metal:use-macro="layout.macros['pdf_download']" tal:define="model election"/>
-
-            <div metal:use-macro="layout.macros['open_data_download']" tal:define="model election"/>
+            <div class="results-band py-3 py-md-4" tal:define="model election">
+                <h3 class="visually-hidden" i18n:translate="">${layout.title()}</h3>
+                <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
+                <div metal:use-macro="layout.macros['pdf_download']"/>
+                <div metal:use-macro="layout.macros['open_data_download']"/>
+            </div>
 
         </tal:block>
 

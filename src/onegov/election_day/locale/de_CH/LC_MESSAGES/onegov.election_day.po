@@ -805,6 +805,9 @@ msgstr "Statistik"
 msgid "Proposal"
 msgstr "Vorlage"
 
+msgid "Switch proposal"
+msgstr "Vorlage wechseln"
+
 #. type:ignore
 #. type:ignore
 #.
@@ -831,6 +834,9 @@ msgstr "Nein-Stimmen"
 
 msgid "Proposal %"
 msgstr "Vorlage %"
+
+msgid "Vote shares"
+msgstr "Stimmenanteile"
 
 msgid "Yes %"
 msgstr "Ja %"
@@ -896,6 +902,9 @@ msgstr "Stadtteile"
 msgid "Last change"
 msgstr "Aktualisiert"
 
+msgid "As of"
+msgstr "Stand"
+
 msgid "Archive"
 msgstr "Archiv"
 
@@ -911,6 +920,12 @@ msgstr "Urnengang vom ${date}"
 
 msgid "Municipal Elections and Votes"
 msgstr "Kommunale Wahlen und Abstimmungen"
+
+msgid "Municipal results"
+msgstr "Kommunale Ergebnisse"
+
+msgid "Results by municipality"
+msgstr "Ergebnisse nach Gemeinde"
 
 msgid "Federal Elections"
 msgstr "Eidgenössische Wahlen"
@@ -959,6 +974,12 @@ msgstr "Alle"
 
 msgid "All municipal elections and votes"
 msgstr "Alle kommunalen Wahlen und Abstimmungen"
+
+msgid "Earlier voting days"
+msgstr "Frühere Urnengänge"
+
+msgid "Search the archive"
+msgstr "Archiv durchsuchen"
 
 msgid "Archive Search"
 msgstr "Archivsuche"
@@ -1055,6 +1076,9 @@ msgstr "Fusszeile"
 
 msgid "Language"
 msgstr "Sprache"
+
+msgid "Version ${number}"
+msgstr "Version ${number}"
 
 msgid "Open Data"
 msgstr "Open Data"
@@ -1207,8 +1231,20 @@ msgstr "Diagramm einbetten"
 msgid "Embed table"
 msgstr "Tabelle einbetten"
 
+msgid "Copy code"
+msgstr "Code kopieren"
+
+msgid "Code copied."
+msgstr "Code kopiert."
+
+msgid "Code selected. Copy it manually."
+msgstr "Code markiert. Bitte manuell kopieren."
+
 msgid "${counted} of ${total}"
 msgstr "${counted} von ${total}"
+
+msgid "${counted} of ${total} counted"
+msgstr "${counted} von ${total} ausgezählt"
 
 msgid "Cancel"
 msgstr "Abbrechen"

@@ -1,6 +1,7 @@
 from functools import cached_property
 from onegov.core.utils import normalize_for_url
 from onegov.election_day import _
+from onegov.election_day.collections.votes import VoteCollection
 from onegov.election_day.layouts.detail import DetailLayout
 from onegov.election_day.utils import pdf_filename
 from onegov.election_day.utils import svg_filename
@@ -174,6 +175,25 @@ class VoteLayout(DetailLayout):
     @cached_property
     def visible(self) -> bool:
         return self.tab_visible(self.tab)
+
+    @cached_property
+    def vote_switcher(self) -> list[tuple[Vote, str]]:
+        collection = VoteCollection(self.request.session)
+        municipal = self.model.domain == 'municipality'
+        votes = [
+            vote for vote in collection.by_date(self.model.date)
+            if (vote.domain == 'municipality') == municipal
+        ]
+        if municipal and self.principal.domain != 'municipality':
+            normalize = self.municipality_archive.sanitize_municipality
+            municipality = normalize(self.model.domain_segment or '')
+            votes = [
+                vote for vote in votes
+                if normalize(vote.domain_segment or '') == municipality
+            ]
+        if len(votes) < 2:
+            return []
+        return [(vote, self.request.link(vote)) for vote in votes]
 
     @cached_property
     def type(self) -> str:

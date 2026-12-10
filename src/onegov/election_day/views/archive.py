@@ -69,6 +69,10 @@ def view_archive(
     return {
         'layout': layout,
         'date': self.date,
+        'archive_day': self.archive_day,
+        'archive_year': (
+            self.date if self.date and self.date.isdecimal() else None
+        ),
         'archive_items': self.group_items(results, request),
         'show_communal_nav': True,
         'show_archive_links': True,

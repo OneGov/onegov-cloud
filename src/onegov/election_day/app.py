@@ -119,6 +119,11 @@ class ElectionDayApp(BootstrapApp, FormApp, UserApp, DepotApp):
 
 
 @ElectionDayApp.static_directory()
+def get_theme_static_directory() -> str:
+    return utils.module_path('onegov.town_bs', 'static')
+
+
+@ElectionDayApp.static_directory()
 def get_static_directory() -> str:
     return 'static'
 

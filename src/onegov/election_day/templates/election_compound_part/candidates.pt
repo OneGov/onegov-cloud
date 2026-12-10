@@ -5,24 +5,17 @@
     </tal:block>
     <tal:block metal:fill-slot="content">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
+        <div metal:use-macro="layout.macros['election_result_overview']" />
 
         <tal:block tal:condition="layout.visible">
 
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
-
-            <div metal:use-macro="layout.macros['election_compound_factoids']"  tal:define="election_compound election_compound_part"/>
-
-            <div metal:use-macro="layout.macros['tab_menu']" />
-
-            <h3 tal:content="layout.title()" />
+            <h3 class="visually-hidden" tal:content="layout.title()" />
 
             <p tal:condition="not: elected_candidates" i18n:translate>No candidates elected yet.</p>
-            <tal:block tal:condition="elected_candidates">
-                <tal:block metal:use-macro="layout.macros['election-compound-candidates-table']"  tal:define="election_compound election_compound_part"/>
+            <div class="results-band py-3 py-md-4" tal:condition="elected_candidates">
                 <tal:block metal:use-macro="layout.macros['embedded_widget']" tal:define="embed_link layout.table_link()" />
-            </tal:block>
+                <tal:block metal:use-macro="layout.macros['election-compound-candidates-table']"  tal:define="election_compound election_compound_part"/>
+            </div>
 
         </tal:block>
 

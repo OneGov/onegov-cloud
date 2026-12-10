@@ -176,7 +176,7 @@
 
 <metal:ballot-entities-table define-macro="ballot-entities-table" i18n:domain="onegov.election_day">
     <table
-        class="table table-striped ballot-entities-table results tablesaw sortable"
+        class="table table-striped ballot-table ballot-entities-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -229,7 +229,7 @@
 
 <metal:ballot-districts-table define-macro="ballot-districts-table" i18n:domain="onegov.election_day">
     <table
-        class="table table-striped results tablesaw sortable"
+        class="table table-striped ballot-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap="">
@@ -277,7 +277,7 @@
 
 <metal:ballot-statistics-table define-macro="ballot-statistics-table" i18n:domain="onegov.election_day">
     <table
-        class="table table-striped ballot-statistics-table results tablesaw sortable"
+        class="table table-striped ballot-table ballot-statistics-table results tablesaw sortable"
         data-tablesaw-mode="columntoggle"
         data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
         data-tablesaw-minimap=""
@@ -397,9 +397,6 @@
 
 
 <metal:election-connections-table define-macro="election-connections-table" i18n:domain="onegov.election_day">
-    <div class="embedded-widget">
-
-    </div>
     <tal:block tal:repeat="(name,conn) connections.items()">
         <table class="table table-striped results">
             <thead>
@@ -822,7 +819,7 @@
                 <td class="column-entity" i18n:translate="">${layout.principal.label('entity')}</td>
                 <td class="column-candidate right-aligned" tal:repeat="candidate candidates">${candidate.family_name} ${candidate.first_name}</td>
             </tr>
-            <tr>
+            <tr class="total">
                 <td class="column-entity" i18n:translate="">Total</td>
                 <td class="column-candidate right-aligned" tal:repeat="candidate candidates">${layout.format_number(candidate.votes)}</td>
             </tr>
@@ -896,7 +893,8 @@
         </ul>
         <div class="percentage">
             <div class="yeas"></div>
-            <div class="nays float-end" style="width:${'{0:.2f}'.format(ballot.nays_percentage)}%"></div>
+            <div class="nays float-end${' vote-share-divider' if ballot.yeas and ballot.nays else ''}"
+                 style="width:${'{0:.2f}'.format(ballot.nays_percentage)}%"></div>
         </div>
     </div>
 </metal:ballot-result-bar>
@@ -1069,6 +1067,89 @@
         >
     </div>
 </metal:embedded_widget>
+
+<metal:archive-intermediate-badge define-macro="archive-intermediate-badge" i18n:domain="onegov.election_day">
+    <span class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold">
+        <i class="fa fa-clock-o" aria-hidden="true"></i>
+        <span i18n:translate="">Intermediate results</span>
+    </span>
+</metal:archive-intermediate-badge>
+
+<metal:archive-card-title define-macro="archive-card-title" i18n:domain="onegov.election_day">
+    <h4 class="vote-card-title">
+        <a class="vote-card-link" href="${item.adjusted_url(request)}" tal:define="prefix item.title_prefix(request)">
+            <span>
+                <tal:block tal:condition="prefix">${prefix}: </tal:block>
+                <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
+            </span>
+            <i class="fa fa-chevron-right" aria-hidden="true"></i>
+        </a>
+    </h4>
+</metal:archive-card-title>
+
+<metal:archive-vote-card define-macro="archive-vote-card" i18n:domain="onegov.election_day">
+    <div class="vote-card-overview">
+        <div class="vote-card-info"
+             tal:define="answer vote.display_answer(request) if vote.has_results else None;
+                         intermediate vote.has_results and not vote.completed and not summary.intermediate;
+                         progress vote.progress if vote.has_results and show_progress and vote.total_entities else None;
+                         updated vote.last_result_change if vote.has_results and show_updated else None">
+            <tal:block metal:use-macro="layout.macros['archive-card-title']" tal:define="item vote" />
+            <div class="vote-card-meta" tal:condition="not vote.has_results or answer or intermediate or progress or updated">
+                <span tal:condition="not vote.has_results" i18n:translate="">No results yet</span>
+                <tal:block tal:condition="intermediate" metal:use-macro="layout.macros['archive-intermediate-badge']" />
+                <tal:block tal:condition="answer" tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
+                <span tal:condition="progress" i18n:translate="">
+                    <tal:block i18n:name="counted" tal:content="progress[0]" />
+                    of <tal:block i18n:name="total" tal:content="progress[1]" /> counted
+                </span>
+                <span tal:condition="updated">
+                    <span i18n:translate="">As of</span>
+                    <time datetime="${updated.isoformat()}">${layout.format_date(updated, 'datetime')}</time>
+                </span>
+            </div>
+        </div>
+        <tal:block tal:condition="vote.has_results and (not vote.is_complex_vote or vote.vote_finalized)">
+            <tal:block tal:define="shares vote.vote_shares(request); compare_proposals vote.tie_breaker_vocabulary"
+                       metal:use-macro="layout.macros['archive-vote-shares']" />
+        </tal:block>
+    </div>
+    <ul tal:condition="vote.is_complex_vote" class="vote-card-ballots" role="list">
+        <li tal:repeat="(ballot_type, title) vote.ballot_titles" class="vote-card-ballot">
+            <span>${request.translate(title)}</span>
+            <tal:block tal:condition="vote.has_results">
+                <tal:block tal:define="shares vote.vote_shares(request, ballot_type);
+                                       compare_proposals ballot_type == 'tie-breaker' or vote.tie_breaker_vocabulary"
+                           metal:use-macro="layout.macros['archive-vote-shares']" />
+            </tal:block>
+        </li>
+    </ul>
+</metal:archive-vote-card>
+
+<metal:archive-vote-shares define-macro="archive-vote-shares" i18n:domain="onegov.election_day">
+    <div class="vote-share" role="group" aria-label="Vote shares" i18n:attributes="aria-label"
+         tal:define="(yes, no) shares" tal:condition="yes is not None and no is not None">
+        <div class="vote-share-labels${' compare-proposals' if compare_proposals else ''}">
+            <div class="yeas${' fw-bold' if yes > 50 else ''}">
+                <span tal:condition="compare_proposals" class="vote-share-choice" i18n:translate="">Proposal</span>
+                <span class="vote-share-value">${layout.format_number(yes, 2)}&#8239;%</span>
+                <span tal:condition="not compare_proposals" class="vote-share-choice" i18n:translate="">Yes</span>
+            </div>
+            <div class="nays${' fw-bold' if no > 50 else ''}">
+                <span class="vote-share-choice">
+                    <tal:block tal:condition="not compare_proposals" i18n:translate="">No</tal:block>
+                    <tal:block tal:condition="compare_proposals and vote.direct" i18n:translate="">Direct Counter Proposal</tal:block>
+                    <tal:block tal:condition="compare_proposals and not vote.direct" i18n:translate="">Indirect Counter Proposal</tal:block>
+                </span>
+                <span class="vote-share-value">${layout.format_number(no, 2)}&#8239;%</span>
+            </div>
+        </div>
+        <div tal:condition="yes or no" class="vote-share-track" aria-hidden="true">
+            <span class="yeas" style="width: ${'{:.2f}'.format(yes)}%"></span>
+            <span class="nays${' vote-share-divider' if yes and no else ''}" style="width: ${'{:.2f}'.format(no)}%"></span>
+        </div>
+    </div>
+</metal:archive-vote-shares>
 
 <metal:answer define-macro="answer" i18n:domain="onegov.election_day">
     <span tal:condition="answer == 'accepted'" class="answer accepted" i18n:translate="">
@@ -1339,28 +1420,73 @@
 
 <metal:election_day_link define-macro="election_day_link" i18n:domain="onegov.election_day">
     <nav role="navigation" aria-label="Breadcrumb Navigation">
-        <ol class="breadcrumb back-links" tal:define="compound item.election_compound|None">
+        <ol class="breadcrumb back-links">
             <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
             <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date.year))}">${item.date.year}</a></li>
             <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date))}">${layout.format_date(item.date, 'day_long')}</a></li>
-            <li class="breadcrumb-item" tal:condition="item.domain_segment|None"><a href="${request.link(layout.municipality_archive.for_municipality(item.domain_segment))}">${layout.principal.municipality_display_name_by_slug.get(item.domain_segment, item.domain_segment)}</a></li>
-            <li class="breadcrumb-item" tal:condition="compound"><a href="${request.link(compound)}"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item compound"/></a></li>
-            <li class="breadcrumb-item active" aria-current="page"><a href="${request.link(item)}"><span metal:use-macro="layout.macros['short-title-translation']" tal:define="item item"/></a></li>
         </ol>
     </nav>
 </metal:election_day_link>
 
+<metal:vote_detail_header define-macro="vote_detail_header" i18n:domain="onegov.election_day">
+    <div metal:use-macro="layout.macros['vote_header']">
+        <div metal:fill-slot="heading" class="vote-navigation">
+            <div metal:use-macro="layout.macros['election_day_link']" tal:define="item vote" />
+            <div class="vote-titles" tal:define="use_short_title layout.use_short_title(vote)">
+                <div metal:use-macro="layout.macros['vote_heading']" />
+                <p class="vote-full-title" tal:condition="use_short_title and vote.title and vote.title.strip() != vote.short_title.strip()">
+                    <tal:block metal:use-macro="layout.macros['title-translation']" tal:define="item vote" />
+                </p>
+                <p class="small text-body-secondary mt-1 mb-0" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</p>
+            </div>
+            <div class="dropdown vote-switcher" tal:condition="layout.vote_switcher">
+                <button type="button" class="btn dropdown-toggle" id="vote-switcher-toggle"
+                        data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Switch proposal</button>
+                <ul class="dropdown-menu dropdown-menu-md-end" aria-labelledby="vote-switcher-toggle">
+                    <li tal:repeat="(option, link) layout.vote_switcher">
+                        <a href="${link}" class="dropdown-item text-wrap"
+                           tal:attributes="aria-current 'page' if option.id == vote.id else None">
+                            <tal:block metal:use-macro="layout.macros['short-title-translation']" tal:define="item option" />
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</metal:vote_detail_header>
+
 <metal:election_header define-macro="election_header" i18n:domain="onegov.election_day">
-    <h1>
-        <small tal:condition="election.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(election.domain_segment, election.domain_segment)}</small>
-        <span metal:use-macro="layout.macros['title-translation']" tal:define="item election"/></h1>
-    <hr>
+    <div class="election-heading">
+        <div metal:use-macro="layout.macros['election_day_link']" tal:define="item election" />
+        <div class="election-titles" tal:define="use_short_title layout.use_short_title(election);
+                                                 segment election.domain_segment|None;
+                                                 compound election.election_compound|None">
+            <h1>
+                <tal:block metal:use-macro="layout.macros['short-title-translation' if use_short_title else 'title-translation']" tal:define="item election" />
+            </h1>
+            <p class="election-full-title" tal:condition="use_short_title and election.title and election.title.strip() != election.short_title.strip()">
+                <tal:block metal:use-macro="layout.macros['title-translation']" tal:define="item election" />
+            </p>
+            <p class="small text-body-secondary mt-1 mb-0" tal:condition="segment">
+                <a tal:omit-tag="election.domain != 'municipality'" href="${request.link(layout.municipality_archive.for_municipality(segment))}">${layout.principal.municipality_display_name_by_slug.get(segment, segment)}</a>
+            </p>
+            <p class="small mt-1 mb-0" tal:condition="compound">
+                <a href="${request.link(compound)}">
+                    <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(compound) else 'title-translation']" tal:define="item compound" />
+                </a>
+            </p>
+        </div>
+    </div>
+    <tal:block condition="layout.visible and not layout.completed">
+        <div metal:use-macro="layout.macros['result_status']" />
+    </tal:block>
+    <hr tal:condition="not layout.majorz">
 </metal:election_header>
 
-<metal:vote_header define-macro="vote_header" i18n:domain="onegov.election_day">
+<metal:vote_heading define-macro="vote_heading" i18n:domain="onegov.election_day">
     <h1>
-        <small tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</small>
-        <span metal:use-macro="layout.macros['title-translation']" tal:define="item vote"/>
+        <tal:block metal:define-slot="municipality" />
+        <span metal:use-macro="layout.macros['short-title-translation' if use_short_title else 'title-translation']" tal:define="item vote"/>
         <tal:b tal:condition="layout.answer">
             <br>
             <tal:b tal:condition="layout.type == 'simple'" metal:use-macro="layout.macros['answer']" tal:define="answer layout.answer; direct layout.direct"/>
@@ -1405,7 +1531,17 @@
             </tal:b>
         </tal:b>
     </h1>
+</metal:vote_heading>
 
+<metal:vote_header define-macro="vote_header" i18n:domain="onegov.election_day">
+    <tal:block metal:define-slot="heading">
+        <div metal:use-macro="layout.macros['vote_heading']" tal:define="use_short_title False">
+            <small metal:fill-slot="municipality" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</small>
+        </div>
+    </tal:block>
+    <tal:block condition="layout.visible and not layout.completed">
+        <div metal:use-macro="layout.macros['result_status']" />
+    </tal:block>
     <div class="clearfix"></div>
     <metal metal:use-macro="layout.macros['ballot-result-bar']" />
     <tal:block tal:condition="not: layout.has_results and ballot">
@@ -1413,40 +1549,110 @@
     </tal:block>
 </metal:vote_header>
 
+<metal:result_status define-macro="result_status" i18n:domain="onegov.election_day">
+    <div class="d-flex flex-column flex-sm-row flex-wrap align-items-start align-items-sm-center gap-2 column-gap-sm-3 ${'mb-3' if layout.completed else 'mt-3 mb-4'}">
+        <h2 class="mb-0" i18n:translate tal:condition="layout.completed">Results</h2>
+        <h2 tal:condition="not:layout.completed"
+            class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold mb-0">
+            <i class="fa fa-clock-o" aria-hidden="true"></i>
+            <span i18n:translate="">Intermediate results</span>
+        </h2>
+        <small class="text-body-secondary" tal:condition="layout.last_result_change">
+            <span i18n:translate="">As of</span>
+            <time datetime="${layout.last_result_change.isoformat()}">${layout.format_date(layout.last_result_change, 'datetime_long')}</time>
+        </small>
+    </div>
+</metal:result_status>
+
+<metal:result_tabs define-macro="result_tabs" i18n:domain="onegov.election_day">
+    <nav class="${navigation_class} result-tabs mt-3 border-bottom" aria-label="Results" i18n:attributes="aria-label">
+        <ul class="nav nav-underline column-gap-3 column-gap-sm-4 row-gap-0">
+            <li class="nav-item${' dropdown' if submenu else ''}" tal:repeat="(title, link, active, submenu) layout.menu">
+                <tal:block tal:define="link_class 'active text-primary border-primary' if active else 'text-body-secondary'">
+                    <a tal:condition="not submenu" href="${link}" class="nav-link ${link_class}"
+                       tal:attributes="aria-current 'page' if active else None">${title}</a>
+                    <tal:block tal:condition="submenu">
+                        <button type="button" class="nav-link dropdown-toggle ${link_class}" data-bs-toggle="dropdown" aria-expanded="false">${title}</button>
+                        <ul class="dropdown-menu">
+                            <li tal:repeat="(sub_title, sub_link, sub_active, _) submenu">
+                                <a href="${sub_link}" class="dropdown-item${' active' if sub_active else ''}"
+                                   tal:attributes="aria-current 'page' if sub_active else None">${sub_title}</a>
+                            </li>
+                        </ul>
+                    </tal:block>
+                </tal:block>
+            </li>
+        </ul>
+    </nav>
+</metal:result_tabs>
+
+<metal:vote_result_overview define-macro="vote_result_overview" i18n:domain="onegov.election_day">
+    <tal:block condition="layout.completed">
+        <div metal:use-macro="layout.macros['result_status']" />
+    </tal:block>
+
+    <div metal:use-macro="layout.macros['vote_factoids']" />
+
+    <tal:block tal:condition="layout.type == 'simple' and layout.menu" tal:define="navigation_class 'vote-result-navigation'"
+               metal:use-macro="layout.macros['result_tabs']" />
+    <div class="vote-result-navigation" tal:condition="layout.type == 'complex' and layout.menu">
+        <div metal:use-macro="layout.macros['tab_menu']" />
+    </div>
+</metal:vote_result_overview>
+
+<metal:election_result_overview define-macro="election_result_overview" i18n:domain="onegov.election_day">
+    <tal:block condition="not layout.visible">
+        <div metal:use-macro="layout.macros['status_callout']" />
+    </tal:block>
+    <tal:block condition="layout.visible">
+        <tal:block condition="layout.completed">
+            <div metal:use-macro="layout.macros['result_status']" />
+        </tal:block>
+        <tal:block condition="layout.type in ('majorz', 'proporz')">
+            <div metal:use-macro="layout.macros['election_factoids']" />
+        </tal:block>
+        <tal:block condition="layout.type in ('compound', 'compound_part')">
+            <div metal:use-macro="layout.macros['election_compound_factoids']" tal:define="election_compound layout.model" />
+        </tal:block>
+        <tal:block tal:condition="layout.menu" tal:define="navigation_class 'election-result-navigation'"
+                   metal:use-macro="layout.macros['result_tabs']" />
+    </tal:block>
+</metal:election_result_overview>
+
 <metal:election_factoids define-macro="election_factoids" i18n:domain="onegov.election_day">
     <tal:block tal:condition="not election.tacit">
-        <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
-            <li class="col">
+        <ul class="row row-cols-2 row-cols-md-3 row-gap-2 list-unstyled factoids">
+            <li class="col-lg">
                 <span i18n:translate="">Turnout</span>
                 <strong>${'{0:.2f}'.format(election.turnout)} %</strong>
             </li>
-            <li class="col">
+            <li class="col-lg">
                 <span i18n:translate="">eligible Voters</span>
                 <strong>${layout.format_number(election.eligible_voters)}</strong>
             </li>
-            <li class="col">
+            <li class="col-lg">
                 <span i18n:translate="">Received Ballots</span>
                 <strong>${layout.format_number(election.received_ballots)}</strong>
             </li>
-            <li class="col" tal:condition="election.domain!='municipality'">
+            <li class="col-lg" tal:condition="election.domain!='municipality'">
                 <span i18n:translate="">Counted</span>
                 <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress election.progress" /></strong>
             </li>
-            <li class="col">
+            <li class="col-lg">
                 <span i18n:translate="" tal:condition="layout.majorz">Seats</span>
                 <span i18n:translate="" tal:condition="layout.proporz">${layout.label('mandates')}</span>
                 <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress (election.allocated_mandates, election.number_of_mandates)" /></strong>
             </li>
-            <li class="col" tal:condition="layout.majorz and election.majority_type=='absolute'">
+            <li class="col-lg" tal:condition="layout.majorz and election.majority_type == 'absolute' and layout.completed and election.absolute_majority">
                 <span i18n:translate="">Absolute majority</span>
-                <strong tal:condition="election.absolute_majority and layout.completed">${layout.format_number(election.absolute_majority or 0)}</strong>
+                <strong>${layout.format_number(election.absolute_majority)}</strong>
             </li>
         </ul>
     </tal:block>
 </metal:election_factoids>
 
 <metal:election_compound_factoids define-macro="election_compound_factoids" i18n:domain="onegov.election_day">
-    <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
+    <ul class="row row-cols-2 row-cols-md-4 row-gap-2 list-unstyled factoids">
         <li class="col">
             <span i18n:translate="">Counted</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress election_compound.progress" /></strong>
@@ -1460,7 +1666,7 @@
 </metal:election_compound_factoids>
 
 <metal:vote_factoids define-macro="vote_factoids" i18n:domain="onegov.election_day">
-    <ul class="row row-cols-1 row-cols-md-4 list-unstyled factoids">
+    <ul class="row row-cols-2 row-cols-md-4 row-gap-2 row-gap-md-0 list-unstyled factoids vote-factoids">
         <li class="col">
             <span i18n:translate="turnout_vote">Voter turnout</span>
             <strong>${'{0:.2f}'.format(ballot.turnout)} %</strong>
@@ -1473,7 +1679,7 @@
             <span i18n:translate="">Cast Ballots</span>
             <strong>${layout.format_number(ballot.cast_ballots)}</strong>
         </li>
-        <li class="col" tal:condition="vote.domain!='municipality'">
+        <li class="col text-md-end" tal:condition="vote.domain!='municipality'">
             <span i18n:translate="">Counted</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress ballot.progress" /></strong>
         </li>
@@ -1491,7 +1697,10 @@
 <metal:pdf_download define-macro="pdf_download" i18n:domain="onegov.election_day">
     <tal:block tal:condition="layout.pdf_path">
         <h4>PDF</h4>
-        <p><span i18n:translate="">Download a PDF with all the results:</span> <a i18n:translate="" href="${request.link(model, 'pdf')}">PDF Results</a></p>
+        <p>
+            <span class="d-block" i18n:translate="">Download a PDF with all the results:</span>
+            <a i18n:translate="" href="${request.link(model, 'pdf')}">PDF Results</a>
+        </p>
     </tal:block>
 </metal:pdf_download>
 
@@ -1502,17 +1711,17 @@
         <h5 tal:condition="has_candidate_results" i18n:translate="">Candidate results</h5>
         <p tal:condition="has_candidate_results" i18n:translate="">The raw data of the candidates are available in the following formats:</p>
         <p tal:condition="not: has_candidate_results" i18n:translate="">The raw data are available in the following formats:</p>
-        <ol>
+        <ul class="list-unstyled" role="list">
             <li><a href="${request.link(model, 'data-json')}">JSON</a></li>
             <li><a href="${request.link(model, 'data-csv')}">CSV</a></li>
-        </ol>
+        </ul>
 
         <h5 tal:condition="has_party_results" i18n:translate="">Party results</h5>
         <p tal:condition="has_party_results" i18n:translate="">The raw data of the parties are available in the following formats:</p>
-        <ol tal:condition="has_party_results">
+        <ul class="list-unstyled" role="list" tal:condition="has_party_results">
             <li><a href="${request.link(model, 'data-parties-json')}">JSON</a></li>
             <li><a href="${request.link(model, 'data-parties-csv')}">CSV</a></li>
-        </ol>
+        </ul>
 
         <p><span i18n:translate="">The format of the data is described here:</span> <a href="${layout.opendata_link}"><span i18n:translate="">Format Description</span></a>.</p>
 
@@ -1643,7 +1852,7 @@
 <metal:candidate-statistics define-macro="candidate-statistics" i18n:domain="onegov.election_day">
     <div class="candidate-statistics" tal:condition="candidate_statistics">
         <table
-            class="table table-striped statistics tablesaw sortable"
+            class="table table-striped statistics results tablesaw sortable"
             data-tablesaw-mode="columntoggle"
             data-tablesaw-mode-switch="" data-tablesaw-mode-exclude="swipe"
             data-tablesaw-minimap=""

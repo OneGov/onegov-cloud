@@ -1,27 +1,25 @@
 <div metal:use-macro="layout.base" i18n:domain="onegov.election_day">
     <tal:block metal:fill-slot="title">${vote.title} - ${request.app.principal.name}</tal:block>
     <tal:block metal:fill-slot="before-content">
-        <div metal:use-macro="layout.macros['election_day_link']" tal:define="item vote"/>
-        <div metal:use-macro="layout.macros['vote_header']" tal:define="ballot layout.ballot" />
+        <div metal:use-macro="layout.macros['vote_detail_header']" tal:define="ballot layout.ballot" />
 
     </tal:block>
-    <tal:block metal:fill-slot="content" tal:define="ballot layout.ballot">
+    <tal:block metal:fill-slot="content"
+               tal:define="ballot layout.ballot; show_entity_results layout.visible and vote.domain != 'municipality'">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
+        <tal:block tal:condition="not layout.visible">
+            <div metal:use-macro="layout.macros['status_callout']" />
+        </tal:block>
 
         <div metal:use-macro="layout.macros['vote-actions']" />
 
-        <tal:block tal:condition="layout.visible and vote.domain != 'municipality'">
+        <tal:block tal:condition="show_entity_results">
 
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
+            <div metal:use-macro="layout.macros['vote_result_overview']" />
 
-            <div metal:use-macro="layout.macros['vote_factoids']" />
-
-            <div metal:use-macro="layout.macros['tab_menu']"/>
-
-            <h3 tal:condition="layout.title()">
-            ${layout.title()}<span tal:condition="ballot.title">: ${ballot.title}</span>
+            <h3 tal:condition="layout.title()"
+                tal:attributes="class 'visually-hidden' if layout.type == 'simple' and not ballot.title else None">
+                ${layout.title()}<span tal:condition="ballot.title">: ${ballot.title}</span>
             </h3>
             <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
 
@@ -37,21 +35,23 @@
                 </div>
             </div>
 
-            <tal:b metal:use-macro="layout.macros['ballot-entities-table']"/>
-
-            <tal:block metal:use-macro="layout.macros['embedded_widget']" tal:define="embed_link layout.table_link()"/>
+            <div class="results-band py-3 py-md-4">
+                <tal:block metal:use-macro="layout.macros['embedded_widget']" tal:define="embed_link layout.table_link()"/>
+                <tal:b metal:use-macro="layout.macros['ballot-entities-table']"/>
+            </div>
 
         </tal:block>
 
         <tal:block tal:condition="layout.visible and vote.domain == 'municipality'">
-            <h2 i18n:translate>Statistics</h2>
+            <tal:block tal:condition="layout.completed" metal:use-macro="layout.macros['result_status']" />
+            <h2 tal:condition="not layout.completed" i18n:translate>Statistics</h2>
             <div metal:use-macro="layout.macros['vote_factoids']" />
 
-            <tal:block tal:condition="layout.completed">
+            <div tal:condition="layout.completed" class="results-band mt-4 py-3 py-md-4">
                 <h2 i18n:translate>Downloads</h2>
                 <div metal:use-macro="layout.macros['pdf_download']" tal:define="model vote"/>
                 <div metal:use-macro="layout.macros['open_data_download']" tal:define="model vote"/>
-            </tal:block>
+            </div>
 
         </tal:block>
 

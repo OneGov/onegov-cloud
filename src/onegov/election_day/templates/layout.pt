@@ -48,27 +48,17 @@
         <a accesskey="3" class="show-only-on-tab" href="${request.link(layout.principal, 'sitemap')}" i18n:translate="">Sitemap</a>
     </div>
     <div tal:condition="not request.browser_session.get('headerless')" class="container">
-        <div class="row header" tal:define="position request.app.principal.logo_position|'left'">
-            <tal:block tal:condition="position == 'left'">
-                <div class="col-12 col-md-4 order-md-2 text-end">
-                    <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
-                </div>
-                <div class="col-12 col-md-8 order-md-1 text-center text-md-start">
-                    <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
-                        <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing" >
-                    </a>
-                </div>
-            </tal:block>
-            <tal:block tal:condition="position == 'right'">
-                <div class="col-12 text-end">
-                    <a href="${layout.principal.base}" class="back-to-base" tal:condition="layout.principal.base|nothing">${layout.principal.base_domain}</a>
-                </div>
-                <div class="col-12 text-end">
-                    <a href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
-                        <img aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(request.app.logo)}" tal:condition="request.app.logo|nothing">
-                    </a>
-                </div>
-            </tal:block>
+        <div tal:define="logo request.app.logo|nothing; base layout.principal.base|nothing; position layout.principal.logo_position|'left'"
+             tal:condition="logo or base"
+             class="row header align-items-center flex-nowrap py-3 ${'flex-row-reverse' if position == 'right' else ''}">
+            <div tal:condition="logo" class="col d-flex ${'justify-content-end' if position == 'right' else ''}">
+                <a class="mw-100" href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
+                    <img class="img-fluid d-block" aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(logo)}">
+                </a>
+            </div>
+            <div tal:condition="base" class="col-auto d-flex ms-auto">
+                <a href="${base}" class="back-to-base mt-0">${layout.principal.base_domain}</a>
+            </div>
         </div>
     </div>
 
@@ -101,68 +91,66 @@
         </div>
     </div>
 
-    <footer tal:condition="not request.browser_session.get('headerless')">
+    <footer class="site-footer" tal:define="show_navigation not request.browser_session.get('headerless')">
         <h2 class="visually-hidden" i18n:translate>
             Footer
         </h2>
         <div class="container">
-            <div class="row">
-                <div class="col-12 col-md-4 order-md-2 text-center">
-                    <h3 class="visually-hidden" i18n:translate>
-                        Language
-                    </h3>
-                    <ul class="locales horizontal list-inline">
-                        <li class="list-inline-item" tal:repeat="(name, url) layout.locales">
-                            <a tal:condition="request.locale not in url" href="${url}">${name}</a>
-                            <strong tal:condition="request.locale in url">${name}</strong>
+            <div class="footer-row" tal:condition="show_navigation">
+                <nav aria-label="Language" i18n:attributes="aria-label">
+                    <ul class="locales nav nav-underline">
+                        <li tal:repeat="(lang, name, url) layout.locales" lang="${lang}">
+                            <a tal:condition="lang != request.html_lang" class="nav-link" href="${url}" hreflang="${lang}">${name}</a>
+                            <strong tal:condition="lang == request.html_lang" class="nav-link active fw-semibold" aria-current="true">${name}</strong>
                         </li>
                     </ul>
-                </div>
-                <div class="col-12 col-md-4 order-md-1 text-center text-md-start">
-                    <ul class="additional-links list-unstyled">
-                        <li>&copy; ${layout.copyright_year} ${layout.principal.name}</li>
+                </nav>
+                <ul class="manage-links">
+                    <li><a class="open-data-link" href="${layout.opendata_link}" i18n:translate>Open Data</a></li>
+                    <li><a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}" i18n:translate>Sitemap</a></li>
+                    <li tal:condition="layout.login_link"><a href="${layout.login_link}" i18n:translate>Login</a></li>
+                    <tal:block tal:condition="layout.logout_link">
                         <li>
-                            <ul class="horizontal list-inline">
-                                <li class="list-inline-item">
-                                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud</a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}">${layout.app.version}</a>
-                                </li>
-                            </ul>
+                            <span i18n:translate>You are logged in: </span>
+                            <a href="${layout.manage_link}" i18n:translate>Manage</a>
                         </li>
-                        <li>
-                            <ul class="horizontal list-inline">
-                                <li class="list-inline-item">
-                                    <a class="open-data-link" href="${layout.opendata_link}" i18n:translate>Open Data</a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a class="sitemap-link" href="${request.link(layout.principal, 'sitemap')}" i18n:translate>Sitemap</a>
-                                </li>
-                            </ul>
-                        </li>
-                    </ul>
-                </div>
-                <div class="col-12 col-md-4 order-md-3 text-center text-md-end manage-links">
-                    <p tal:condition="layout.login_link"><a href="${layout.login_link}" i18n:translate>Login</a></p>
-                    <tal:block condition="layout.logout_link" >
-                    <p>
-                        <span i18n:translate>You are logged in: </span>
-                        <a href="${layout.manage_link}" i18n:translate>Manage</a> |
-                        <a href="${layout.logout_link}" i18n:translate>Logout</a><br>
-                    </p>
+                        <li><a href="${layout.logout_link}" i18n:translate>Logout</a></li>
                     </tal:block>
+                </ul>
+            </div>
+            <div class="footer-row footer-meta">
+                <span>&copy; ${layout.copyright_year} ${layout.principal.name}</span>
+                <span tal:condition="show_navigation">
+                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}" i18n:translate="">Version <tal:block i18n:name="number" tal:content="layout.app.version"/></a>
+                </span>
+            </div>
+        </div>
+    </footer>
+    <template id="embed-code-template">
+        <div class="embed">
+            <button type="button" class="btn embed-icon-toggle" data-bs-toggle="modal" data-bs-target="#embed-modal" aria-haspopup="dialog"><i class="fa fa-code" aria-hidden="true"></i></button>
+        </div>
+    </template>
+    <div class="modal" id="embed-modal" tabindex="-1" aria-labelledby="embed-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="embed-modal-title"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" i18n:attributes="aria-label"></button>
+                </div>
+                <div class="modal-body">
+                    <textarea class="form-control font-monospace" rows="7" dir="ltr" aria-label="HTML" readonly></textarea>
+                </div>
+                <div class="modal-footer">
+                    <small role="status" data-copied="Code copied." data-selected="Code selected. Copy it manually."
+                           i18n:attributes="data-copied; data-selected"></small>
+                    <button type="button" class="btn btn-primary" id="copy-embed-code"><i class="fa fa-copy me-1" aria-hidden="true"></i><span i18n:translate="">Copy code</span></button>
                 </div>
             </div>
         </div>
-    </footer>
-    <footer tal:condition="request.browser_session.get('headerless')">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">&copy; ${layout.copyright_year} ${layout.principal.name}</div>
-            </div>
-        </div>
-    </footer>
+    </div>
     <tal:block tal:content="layout.principal.analytics|nothing" />
 </body>
 </html>
