@@ -139,7 +139,7 @@
             <div class="footer-row footer-meta">
                 <span>&copy; ${layout.copyright_year} ${layout.principal.name}</span>
                 <span class="footer-product-links" tal:condition="show_navigation">
-                    <a class="onegov-link" href="https://onegovcloud.ch">OneGov Cloud<i class="fa fa-external-link" aria-hidden="true"></i></a>
+                    <a class="onegov-link" href="https://admin.digital">admin.digital</a>
                     <span aria-hidden="true">·</span>
                     <a href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}" i18n:translate="">Version <tal:block i18n:name="number" tal:content="layout.app.version"/></a>
                 </span>
