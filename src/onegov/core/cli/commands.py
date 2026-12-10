@@ -459,9 +459,9 @@ def transfer(
         dry_run = shlex.join([
             'rsync',
             '-a',
-            "--include='*/'",
-            '--include={}'.format(shlex.quote(glob)),
-            "--exclude='*'",
+            '--include=*/',
+            f'--include={glob}',
+            '--exclude=*',
             '--dry-run',
             '--itemize-changes',
             f'{server}:{remote}/',
@@ -473,9 +473,9 @@ def transfer(
         send = shlex.join([
             'rsync',
             '-av',
-            "--include='*/'",
-            '--include={}'.format(shlex.quote(glob)),
-            "--exclude='*'",
+            '--include=*/',
+            f'--include={glob}',
+            '--exclude=*',
             f'{server}:{remote}/',
             f'{local}/',
         ])

@@ -1,6 +1,11 @@
+import os
 from datetime import date
+from io import BytesIO
+from onegov.election_day.formats import import_ech
 from onegov.election_day.models import ComplexVote
 from onegov.election_day.models import Vote
+from tests.onegov.election_day.common import create_principal
+from tests.onegov.election_day.common import get_fixture_path
 
 
 from typing import TYPE_CHECKING
@@ -212,3 +217,40 @@ def test_import_ech_vote_gr(
     assert vote.eligible_voters == 0
     assert vote.cast_ballots == 0
     assert vote.yeas == 0
+
+
+def test_import_ech_vote_same_identification_different_date(
+    session: Session
+) -> None:
+    # ONEGOV-CLOUD-61S: same identification under a different polling day
+    # must reuse the existing row, not insert a duplicate primary key.
+    principal = create_principal('gr')
+    path = os.path.join(
+        get_fixture_path('multiple', 'gr'),
+        'ech_neu',
+        'votes-empty.xml'
+    )
+    with open(path, 'rb') as f:
+        original = f.read()
+
+    # first delivery
+    errors, updated, deleted = import_ech(
+        principal, BytesIO(original), session, 'de_CH'
+    )
+    assert not errors
+    assert updated
+    session.flush()
+    existing_ids = {v.id for v in session.query(Vote)}
+    assert 'ipq50' in existing_ids
+    assert all(v.date == date(2024, 3, 3) for v in session.query(Vote))
+
+    # same identifications, different polling day (same year)
+    moved = original.replace(b'2024-03-03', b'2024-06-09')
+    assert moved != original
+    errors, updated, deleted = import_ech(
+        principal, BytesIO(moved), session, 'de_CH'
+    )
+    session.flush()
+    assert not errors
+    assert {v.id for v in session.query(Vote)} == existing_ids
+    assert all(v.date == date(2024, 6, 9) for v in session.query(Vote))

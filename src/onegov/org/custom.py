@@ -1,6 +1,7 @@
 from onegov.chat import MessageCollection
 from onegov.core.elements import Link, LinkGroup
 from onegov.core.orm.audit import AuditEntryCollection
+from onegov.core.security import Private
 from onegov.directory import DirectoryCollection
 from onegov.event import OccurrenceCollection
 from onegov.form.collection import FormCollection, SurveyCollection
@@ -216,12 +217,15 @@ def get_global_tools(
             )
         )
 
-        links.append(
-            Link(
-                _('Timeline'), request.class_link(MessageCollection),
-                attrs={'class': 'timeline'}
+        if request.has_permission(
+            MessageCollection(request.session), Private
+        ):
+            links.append(
+                Link(
+                    _('Timeline'), request.class_link(MessageCollection),
+                    attrs={'class': 'timeline'}
+                )
             )
-        )
 
         if request.is_admin:
             links.append(

@@ -54,6 +54,18 @@ $person-email-icon: '\f0e0';
         }
     }
 
+    .person-card-portrait.person-card-portrait-full {
+        background: none;
+        height: auto;
+        width: 12rem;
+
+        img {
+            display: block;
+            height: auto;
+            width: 100%;
+        }
+    }
+
     ul {
         list-style: none;
         margin-bottom: 0;
