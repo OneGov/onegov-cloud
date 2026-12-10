@@ -11,7 +11,7 @@ don't support decoding...
 import datetime
 import isodate
 import json
-import orjson
+import meteorjson as orjson
 import re
 import types
 
