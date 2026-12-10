@@ -658,6 +658,35 @@ table {
         background-color: $white;
     }
 
+    &.current-results {
+        $section-gap: clamp(2rem, 4vw, 3rem);
+
+        padding-top: $section-gap;
+
+        > h2,
+        .result-group:has(> *),
+        .municipal-results {
+            margin-bottom: $section-gap;
+        }
+
+        .archive-day > h2 {
+            margin-bottom: 1rem;
+        }
+
+        .homepage-vote-summary {
+            margin-block: .5rem .75rem;
+        }
+
+        .vote-cards,
+        .overview {
+            margin-block: .75rem 0;
+        }
+
+        + .archive .homepage-archive-links {
+            padding-top: 0;
+        }
+    }
+
     @include media-breakpoint-up(md) {
         .summary-updated:not(:first-child) {
             margin-inline-start: auto;

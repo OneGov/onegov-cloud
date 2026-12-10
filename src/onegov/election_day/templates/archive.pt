@@ -72,7 +72,7 @@
     </tal:block>
 
     <tal:block metal:fill-slot="content">
-        <div class="homepage homepage-results" data-domain="${layout.principal.domain}" data-date="${date}">
+        <div class="homepage homepage-results${' current-results' if layout.is_root else ''}" data-domain="${layout.principal.domain}" data-date="${date}">
 
             <tal:block tal:condition="not: all_municipal_view">
             <tal:block condition="not:archive_items">
@@ -103,7 +103,7 @@
                         </a>
                     </h3>
 
-                    <div tal:repeat="type archive_items[date][domain]" class="type-${type}">
+                    <div tal:repeat="type archive_items[date][domain]" class="result-group type-${type}">
 
                         <h2 tal:condition="municipal_day and not domain">
                             <tal:block tal:condition="type == 'election'" i18n:translate="">Elections</tal:block>
@@ -227,7 +227,7 @@
                         </tal:block>
                     </div>
                 </div>
-                <div tal:condition="show_communal_nav and archive_items[date].get('municipality')" class="mt-3">
+                <div tal:condition="show_communal_nav and archive_items[date].get('municipality')" class="municipal-results mt-3">
                     <h3 class="mb-1" i18n:translate="">Municipal results</h3>
                     <a class="d-inline-block py-1" href="${request.link(layout.municipal_archive.for_date(date))}" i18n:translate="">Results by municipality</a>
                 </div>
