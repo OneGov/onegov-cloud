@@ -10,7 +10,9 @@ from datetime import datetime, date, timedelta
 
 from freezegun import freeze_time
 
+from onegov.core.orm.audit import AuditEntry
 from onegov.event.models import Event
+from onegov.event.restore import EventRestore
 from tempfile import TemporaryDirectory
 from tests.shared.utils import create_image, create_pdf
 from tests.shared.utils import get_meta
@@ -825,6 +827,44 @@ def test_delete_event(client: Client) -> None:
     editor.delete(delete_link)
 
     assert "Generalversammlung" not in editor.get('/events')
+
+
+def test_restore_rejected_event(client: Client) -> None:
+    form_page = client.get('/events').click("Veranstaltung erfassen")
+    event_date = date.today() + timedelta(days=1)
+    form_page.form['email'] = "test@example.org"
+    form_page.form['title'] = "My Event"
+    form_page.form['organizer'] = "Organizer"
+    form_page.form['location'] = "Location"
+    form_page.form['start_date'] = event_date.isoformat()
+    form_page.form['start_time'] = "18:00"
+    form_page.form['end_time'] = "22:00"
+    form_page.form['repeat'] = 'without'
+    form_page.form.submit().follow().form.submit().follow()
+
+    client.login_supporter()
+    ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
+    ticket_url = ticket_page.request.url
+    assert "Veranstaltung annehmen" in ticket_page
+
+    delete_link = ticket_page.pyquery('a.delete-link').attr('ic-delete-from')
+    client.delete(delete_link)
+    assert "Veranstaltung annehmen" not in client.get(ticket_url)
+
+    session = client.app.session()
+    entry = (
+        session.query(AuditEntry)
+        .filter_by(target_table='events', operation='delete')
+        .one()
+    )
+    assert entry.username == 'supporter@example.org'
+    assert entry.snapshot['state'] == 'submitted'
+    EventRestore.prepare(session, entry.snapshot).apply(session)
+    transaction.commit()
+
+    ticket_page = client.get(ticket_url)
+    ticket_page.click("Veranstaltung annehmen").follow()
+    assert "My Event" in client.get('/events')
 
 
 def clear_submit_accept_single_event(

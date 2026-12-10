@@ -39,6 +39,7 @@ from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
 from onegov.event.collections.events import EventImportItem
+from onegov.event.restore import EventRestore
 from onegov.file.models import File, SigningRequest
 from onegov.form import (
     FormCollection,
@@ -216,6 +217,55 @@ def restore_page(
                 click.echo('Dry run complete. No changes saved.')
             else:
                 click.echo(f'Restored {len(plan.snapshots)} page(s).')
+        except (ValueError, TypeError, StatementError) as error:
+            transaction.abort()
+            raise click.ClickException(str(error)) from error
+
+    return restore
+
+
+@cli.command(context_settings={'singular': True})
+@click.argument('snapshot', type=click.File('r', encoding='utf-8'))
+@click.option('--dry-run', is_flag=True, help='Validate without saving.')
+def restore_event(
+    snapshot: IO[str],
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Restore an event from audit snapshot JSON.
+
+    An existing event is overwritten by ID. The ticket of the event finds it
+    again by ID. File IDs reconnect existing files; binaries are not restored,
+    so the image and PDF of a deleted event are missing.
+    """
+    try:
+        data = custom_json.load(snapshot)
+    except (ValueError, TypeError) as error:
+        raise click.ClickException(
+            f'Invalid snapshot JSON: {error}'
+        ) from error
+
+    def restore(request: OrgRequest, app: OrgApp) -> None:
+        session = request.session
+        try:
+            plan = EventRestore.prepare(session, data)
+            existing = session.get(Event, plan.event_id)
+            action = 'Update' if existing else 'Create'
+            click.echo(
+                f"{action} event {plan.event_id}: {plan.snapshot['title']}"
+            )
+            if plan.missing_files:
+                click.echo(
+                    f"Skipping missing files: {', '.join(plan.missing_files)}"
+                )
+            with app.session_manager.set_current_user(
+                None, 'cli:restore-event'
+            ):
+                plan.apply(session)
+            if dry_run:
+                transaction.abort()
+                click.echo('Dry run complete. No changes saved.')
+            else:
+                click.echo('Restored 1 event.')
         except (ValueError, TypeError, StatementError) as error:
             transaction.abort()
             raise click.ClickException(str(error)) from error
