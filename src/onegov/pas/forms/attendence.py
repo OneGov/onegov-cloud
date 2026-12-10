@@ -274,13 +274,27 @@ class AttendenceForm(Form, SettlementRunBoundMixin):
             collection = PASParliamentarianCollection(self.request.app)
             parliamentarian = collection.by_id(self.parliamentarian_id.data)
             if parliamentarian:
-                if self.commission_id.data not in (
-                    membership.commission_id
+                memberships = [
+                    membership
                     for membership in parliamentarian.commission_memberships
-                ):
+                    if membership.commission_id == self.commission_id.data
+                ]
+                if not memberships:
                     assert isinstance(self.commission_id.errors, list)
                     self.commission_id.errors.append(
                         _('Parliamentarian is not in this commission.')
+                    )
+                    return False
+                if self.date.data and not any(
+                    membership.is_active_on(self.date.data)
+                    for membership in memberships
+                ):
+                    assert isinstance(self.commission_id.errors, list)
+                    self.commission_id.errors.append(
+                        _(
+                            'Parliamentarian was not a member of this '
+                            'commission on this date.'
+                        )
                     )
                     return False
 
