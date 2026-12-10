@@ -466,6 +466,24 @@ table {
         }
     }
 
+    &.ballot-table {
+        .yeas::before,
+        .nays::before {
+            background-color: $accepted-color;
+            border-radius: 50%;
+            content: '';
+            display: inline-block;
+            height: 5px;
+            margin-inline-end: .375em;
+            vertical-align: .15em;
+            width: 5px;
+        }
+
+        .nays::before {
+            background-color: $rejected-color;
+        }
+    }
+
     &.collapsible {
         .less,
         .more {

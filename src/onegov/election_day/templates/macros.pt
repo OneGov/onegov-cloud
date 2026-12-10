@@ -186,10 +186,10 @@
                 <th tal:condition="vote.domain != 'municipality'" data-tablesaw-priority="persist" i18n:translate="" class="column-entity left-aligned">${layout.principal.label('entity')}</th>
                 <th data-tablesaw-priority="3" i18n:translate="" class="column-district left-aligned" tal:condition="layout.has_districts">${layout.principal.label('district')}</th>
                 <th data-tablesaw-priority="1" i18n:translate="" class="column-result right-aligned">Result</th>
-                <th data-tablesaw-priority="5" i18n:translate="" class="column-yeas right-aligned">${layout.label('Yeas')}</th>
-                <th data-tablesaw-priority="5" i18n:translate="" class="column-nays right-aligned">${layout.label('Nays')}</th>
-                <th data-tablesaw-priority="2" i18n:translate="" class="column-yeas-percentage right-aligned">${layout.label('Yes %')}</th>
-                <th data-tablesaw-priority="2" i18n:translate="" class="column-nays-percentage right-aligned">${layout.label('No %')}</th>
+                <th data-tablesaw-priority="5" class="column-yeas right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yeas')}</span></th>
+                <th data-tablesaw-priority="5" class="column-nays right-aligned"><span class="nays" i18n:translate="">${layout.label('Nays')}</span></th>
+                <th data-tablesaw-priority="2" class="column-yeas-percentage right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yes %')}</span></th>
+                <th data-tablesaw-priority="2" class="column-nays-percentage right-aligned"><span class="nays" i18n:translate="">${layout.label('No %')}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -197,17 +197,21 @@
                 <tal:b condition="not: result.counted">
                     <th tal:condition="vote.domain != 'municipality'" class="column-entity">${layout.format_name(result)}</th>
                     <td class="column-district" tal:condition="layout.has_districts">${result.district}</td>
-                    <td class="column-result answer" colspan="5" i18n:translate="">Not yet counted</td>
+                    <td class="column-result answer" colspan="5" data-tablesaw-no-labels="" i18n:translate="">Not yet counted</td>
                 </tal:b>
                 <tal:b condition="result.counted">
                     <th tal:condition="vote.domain != 'municipality'" class="column-entity">${layout.format_name(result)}</th>
                     <td class="column-district" tal:condition="layout.has_districts">${result.district}</td>
-                    <td tal:condition="result.accepted" class="column-result answer accepted" i18n:translate="">${layout.label('Accepted')}</td>
-                    <td tal:condition="not result.accepted" class="column-result answer rejected" i18n:translate="">${layout.label('Rejected')}</td>
+                    <td tal:condition="result.accepted" class="column-result answer accepted">
+                        <span class="yeas" i18n:translate="">${layout.label('Accepted')}</span>
+                    </td>
+                    <td tal:condition="not result.accepted" class="column-result answer rejected">
+                        <span class="nays" i18n:translate="">${layout.label('Rejected')}</span>
+                    </td>
                     <td class="column-yeas right-aligned" data-text="${result.yeas}">${layout.format_number(result.yeas)}</td>
                     <td class="column-nays right-aligned" data-text="${result.nays}">${layout.format_number(result.nays)}</td>
-                    <td class="column-yeas-percentage right-aligned">${layout.format_number(result.yeas_percentage)}</td>
-                    <td class="column-nays-percentage right-aligned">${layout.format_number(result.nays_percentage)}</td>
+                    <td class="column-yeas-percentage right-aligned${' fw-semibold' if result.yeas > result.nays else ''}">${layout.format_number(result.yeas_percentage)}</td>
+                    <td class="column-nays-percentage right-aligned${' fw-semibold' if result.nays > result.yeas else ''}">${layout.format_number(result.nays_percentage)}</td>
                 </tal:b>
             </tr>
         </tbody>
@@ -237,10 +241,10 @@
             <tr>
                 <th data-tablesaw-priority="persist" i18n:translate="" class="left-aligned">${layout.principal.label('district')}</th>
                 <th data-tablesaw-priority="1" i18n:translate="" class="left-aligned">Result</th>
-                <th data-tablesaw-priority="5" i18n:translate="" class="column-yeas right-aligned">${layout.label('Yeas')}</th>
-                <th data-tablesaw-priority="5" i18n:translate="" class="column-nays right-aligned">${layout.label('Nays')}</th>
-                <th data-tablesaw-priority="2" i18n:translate="" class="column-yeas-percentage right-aligned">${layout.label('Yes %')}</th>
-                <th data-tablesaw-priority="2" i18n:translate="" class="column-nays-percentage right-aligned">${layout.label('No %')}</th>
+                <th data-tablesaw-priority="5" class="column-yeas right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yeas')}</span></th>
+                <th data-tablesaw-priority="5" class="column-nays right-aligned"><span class="nays" i18n:translate="">${layout.label('Nays')}</span></th>
+                <th data-tablesaw-priority="2" class="column-yeas-percentage right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yes %')}</span></th>
+                <th data-tablesaw-priority="2" class="column-nays-percentage right-aligned"><span class="nays" i18n:translate="">${layout.label('No %')}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -255,8 +259,8 @@
                     <td tal:condition="not result.accepted" class="answer rejected" i18n:translate="">${layout.label('Rejected')}</td>
                     <td class="right-aligned">${layout.format_number(result.yeas)}</td>
                     <td class="right-aligned">${layout.format_number(result.nays)}</td>
-                    <td class="right-aligned">${layout.format_number(result.yeas_percentage)} %</td>
-                    <td class="right-aligned">${layout.format_number(result.nays_percentage)} %</td>
+                    <td class="right-aligned${' fw-semibold' if result.yeas > result.nays else ''}">${layout.format_number(result.yeas_percentage)} %</td>
+                    <td class="right-aligned${' fw-semibold' if result.nays > result.yeas else ''}">${layout.format_number(result.nays_percentage)} %</td>
                 </tal:b>
             </tr>
         </tbody>
