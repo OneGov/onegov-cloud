@@ -182,7 +182,7 @@ class PoliticalBusiness(
         'number': {'type': 'text', 'weight': 'A'}
     }
 
-    chronology: dict_property[str | None] = content_property()
+    brief_minutes: dict_property[str | None] = content_property()
 
     @property
     def fts_suggestion(self) -> list[str]:

@@ -453,15 +453,15 @@ def transfer(
 
         # '/***' means to include all files and directories under a directory
         # recursively. Without that, it will only transfer the directory but
-        # not it's contents. The patterns are anchored, and must not be
-        # quoted, since shlex.join already takes care of that.
-        include = f'--include=/{glob}/***'
+        # not it's contents.
+        glob += '/***'
 
         dry_run = shlex.join([
             'rsync',
             '-a',
-            include,
-            '--exclude=/*',
+            '--include=*/',
+            f'--include={glob}',
+            '--exclude=*',
             '--dry-run',
             '--itemize-changes',
             f'{server}:{remote}/',
@@ -473,8 +473,9 @@ def transfer(
         send = shlex.join([
             'rsync',
             '-av',
-            include,
-            '--exclude=/*',
+            '--include=*/',
+            f'--include={glob}',
+            '--exclude=*',
             f'{server}:{remote}/',
             f'{local}/',
         ])
