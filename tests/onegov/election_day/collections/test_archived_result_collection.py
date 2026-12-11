@@ -456,6 +456,37 @@ def test_archived_result_collection_updates(session: Session) -> None:
     assert result.url == 'https://wab.govikon.ch/vote/2001'
 
 
+def test_archived_result_collection_delete_compound(
+    session: Session
+) -> None:
+    # a deleted compound must take its members' archived results with it,
+    # else they linger as 404 entries
+    archive = ArchivedResultCollection(session)
+    request: Any = DummyRequest()
+
+    election = ProporzElection(
+        title='Election', domain='district', date=date(2024, 1, 1)
+    )
+    compound = ElectionCompound(
+        title='Elections', domain='canton', date=date(2024, 1, 1)
+    )
+    session.add(election)
+    session.add(compound)
+    session.flush()
+    compound.elections = [election]
+
+    archive.add(election, request)
+    archive.add(compound, request)
+    assert archive.query().count() == 2
+
+    archive.delete(compound, request)
+
+    # both the compound and its (cascade-deleted) member election are gone
+    assert archive.query().count() == 0
+    assert session.query(Election).count() == 0
+    assert session.query(ElectionCompound).count() == 0
+
+
 def test_all_municipal_archived_result_collection(session: Session) -> None:
     from onegov.election_day.collections import (
         AllMunicipalArchivedResultCollection,
