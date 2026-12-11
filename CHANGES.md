@@ -1,8 +1,43 @@
 # Changes
 
+## 2026.68
+
+`2026-12-11` | [c77c5fb2c0...d7fe772dc9](https://github.com/OneGov/onegov-cloud/compare/c77c5fb2c0^...d7fe772dc9)
+
+### Core
+
+##### Fixes linting.
+
+Ruff changed some error code names.
+
+`Bugfix` | [NONE](#NONE) | [c77c5fb2c0](https://github.com/onegov/onegov-cloud/commit/c77c5fb2c01fc280f8b5552ab0e196275fb8ee16)
+
+### Election Day
+
+##### Fix various issues around compound elections based on TG feedback
+
+- Fix: the two candidate asserts replaced by FileImportErrors 
+- real TG Grossratswahl 2024 compound test — 5 districts, interim→final progression, per-district list-vote parsing, compound completion
+
+`Bugfix` | [OGC-3247](https://linear.app/onegovcloud/issue/OGC-3247) | [a09d6ff60c](https://github.com/onegov/onegov-cloud/commit/a09d6ff60c6d03423d9e6d5ca06c8a7c557b247f)
+
+### Feriennet
+
+##### Extend crawl guard to activities volunteer filter links
+
+Apply the same mechanism as we have it for the /activities view to block non-xhr requests
+
+`Feature` | [PRO-1637](https://linear.app/projuventute/issue/PRO-1637) | [ad1011ff8a](https://github.com/onegov/onegov-cloud/commit/ad1011ff8a7613b54364fe91c44541a273d989bf)
+
+### Town6
+
+##### Fix parliamentary group role assignment during import for Horw
+
+`Bugfix` | [OGC-3707](https://linear.app/onegovcloud/issue/OGC-3707) | [d7fe772dc9](https://github.com/onegov/onegov-cloud/commit/d7fe772dc9982553a756dea4ab348f166d4be82d)
+
 ## 2026.67
 
-`2026-12-10` | [93a29fa214...a97ad18639](https://github.com/OneGov/onegov-cloud/compare/93a29fa214^...a97ad18639)
+`2026-12-10` | [93a29fa214...7f8e40a35c](https://github.com/OneGov/onegov-cloud/compare/93a29fa214^...7f8e40a35c)
 
 ### Core
 
@@ -5721,44 +5756,4 @@ affected: political business, commissions, parliamentarian groups
 ##### Event import for multiple zip codes
 
 `Feature` | [OGC-2530](https://linear.app/onegovcloud/issue/OGC-2530) | [4e7b700a57](https://github.com/onegov/onegov-cloud/commit/4e7b700a57d56fe325f021cb4ecec0028b55a547)
-
-## 2025.39
-
-`2025-08-06` | [3cfa6d9948...96f2b550b5](https://github.com/OneGov/onegov-cloud/compare/3cfa6d9948^...96f2b550b5)
-
-### Org
-
-##### Allows members to view tickets if they know the URL
-
-They can also create notes and edit/delete their own notes, but they
-cannot perform any other actions on the ticket.
-
-This allows involving interested third parties to be involved in the
-ticket process, like e.g. a janitor for a reservation ticket.
-
-`Feature` | [OGC-2285](https://linear.app/onegovcloud/issue/OGC-2285) | [7b6a59e613](https://github.com/onegov/onegov-cloud/commit/7b6a59e6131a1782bcef5a5809ef13a40b479fcc)
-
-##### Fixes deleting the final reservation on a ticket with a submission
-
-`Bugfix` | [OGC-2503](https://linear.app/onegovcloud/issue/OGC-2503) | [2534b698f6](https://github.com/onegov/onegov-cloud/commit/2534b698f60cd51bfff1c451732badc028ce8ce9)
-
-### Ris
-
-##### Edit commission membership
-
-`Feature` | [OGC-2461](https://linear.app/onegovcloud/issue/OGC-2461) | [d86689e0c0](https://github.com/onegov/onegov-cloud/commit/d86689e0c083a9ba3ba2597730bca523c7e4ca14)
-
-##### Include commission memberships in Parliamentarians active property
-
-`Feature` | [OGC-2245](https://linear.app/onegovcloud/issue/OGC-2245) | [62b6a77a88](https://github.com/onegov/onegov-cloud/commit/62b6a77a88cf84dd024e981f6d47dabc5adabd25)
-
-##### Create interest ties from scratch for new parliamentarian
-
-`Bugfix` | [OGC-2455](https://linear.app/onegovcloud/issue/OGC-2455) | [3cfa6d9948](https://github.com/onegov/onegov-cloud/commit/3cfa6d994887ada9404cbbc7a96f7f5c2e01fb71)
-
-### User
-
-##### Show active users by default
-
-`Bugfix` | [OGC-2276](https://linear.app/onegovcloud/issue/OGC-2276) | [ec4eb4130c](https://github.com/onegov/onegov-cloud/commit/ec4eb4130cf6d0d2a895d4d97156ef8fe369bea1)
 
