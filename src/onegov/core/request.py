@@ -125,7 +125,7 @@ class ReturnToMixin:
         @property
         def url(self) -> str: ...
         @property
-        def GET(self) -> GetDict: ...  # ruff: ignore[invalid-function-name]
+        def GET(self) -> GetDict: ...  # ruff: ignore[non-lowercase-function-name]
 
     @property
     def identity_secret(self) -> str:

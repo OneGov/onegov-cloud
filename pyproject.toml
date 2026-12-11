@@ -49,6 +49,7 @@ dependencies = [
     "lingua-language-detector",
     "lxml",
     "markupsafe",
+    "meteorjson[orjson]",
     "mistletoe >= 1.2.0",
     "more.content_security >= 1",
     "more.transaction >= 1",
@@ -56,10 +57,9 @@ dependencies = [
     "more_itertools",
     "morepath>=1",
     "msal",
-    "niquests[speedups]",
+    "niquests[brotli,zstd]",
     "oauthlib",
     "ordered-set",
-    "orjson",
     "ormsgpack > 1.7.0",
     "openpyxl",
     "passlib >= 1.9.5",
@@ -205,7 +205,7 @@ lint = [
 mypy = [
     "dogpile.cache>=1.2.1",
     "GitPython",
-    "mypy[faster-cache]",
+    "mypy",
     "pytest-xdist",
     "sortedcontainers-stubs",
     "types-gunicorn",
@@ -673,3 +673,6 @@ known_first_party = ["onegov"]
 
 [tool.deptry.per_rule_ignores]
 DEP002 = ["bcrypt", "cssmin"]
+
+[tool.uv]
+exclude-dependencies = ["orjson"]

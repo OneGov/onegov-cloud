@@ -60,6 +60,7 @@ from weasyprint.text.fonts import (  # type: ignore[import-untyped]
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from onegov.core.types import RenderData
     from onegov.town6.request import TownRequest
     from onegov.pas.request import PasRequest
@@ -512,6 +513,56 @@ def add_attendence(
     }
 
 
+def parse_uuids(values: Iterable[object]) -> list[UUID]:
+    result = []
+    for value in values:
+        if isinstance(value, str):
+            try:
+                result.append(UUID(value))
+            except ValueError:
+                continue
+    return result
+
+
+def alert_non_members(
+    request: PasRequest,
+    commission_id: UUID,
+    parliamentarian_ids: Iterable[UUID],
+    on_date: date,
+) -> bool:
+    """Attendances can only be booked for people who were a member of the
+    commission on the day of the meeting, no matter who books them.
+
+    """
+    members = {
+        membership.parliamentarian_id
+        for membership in request.session.query(
+            PASCommissionMembership
+        ).filter_by(commission_id=commission_id)
+        if membership.is_active_on(on_date)
+    }
+    non_members = set(parliamentarian_ids) - members
+    if not non_members:
+        return False
+
+    names = sorted(
+        parliamentarian.title
+        for parliamentarian in PASParliamentarianCollection(request.app)
+        .query()
+        .filter(PASParliamentarian.id.in_(non_members))
+    )
+    request.alert(
+        _(
+            'Not a member of the commission on ${date}: ${names}',
+            mapping={
+                'date': on_date.strftime('%d.%m.%Y'),
+                'names': ', '.join(names),
+            },
+        )
+    )
+    return True
+
+
 def handle_commission_bulk_add(
     self: AttendenceCollection,
     request: PasRequest,
@@ -544,6 +595,23 @@ def handle_commission_bulk_add(
 
         data = form.get_useful_data()
         if raw_parl_ids := request.POST.getall('parliamentarian_id'):
+            if (
+                form.commission_id.data
+                and form.date.data
+                and alert_non_members(
+                    request,
+                    form.commission_id.data,
+                    parse_uuids(raw_parl_ids),
+                    form.date.data,
+                )
+            ):
+                return {
+                    'layout': AttendenceCollectionLayout(self, request),
+                    'title': title,
+                    'form': form,
+                    'form_width': 'large',
+                }
+
             if not request.is_admin and form.commission_id.data:
                 blocked_parls: list[str] = []
                 commission_id = form.commission_id.data
@@ -851,6 +919,18 @@ def edit_commission_bulk_attendence(
                     'form': form,
                     'form_width': 'large'
                 }
+            if self.commission_id and alert_non_members(
+                request,
+                self.commission_id,
+                form.parliamentarian_id.data or [],
+                form.date.data,
+            ):
+                return {
+                    'layout': AttendenceCollectionLayout(self, request),
+                    'title': title,
+                    'form': form,
+                    'form_width': 'large'
+                }
 
         data = form.get_useful_data()
         # Newly added attendences inherit the type of the bulk group
@@ -988,7 +1068,7 @@ def add_plenary_attendence(self: AttendenceCollection,
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': _('New plenary session'),
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
 
         data = form.get_useful_data()
@@ -1013,7 +1093,7 @@ def add_plenary_attendence(self: AttendenceCollection,
         'layout': layout,
         'title': _('New plenary session'),
         'form': form,
-        'form_width': 'large'
+        'form_width': 'full'
     }
 
 

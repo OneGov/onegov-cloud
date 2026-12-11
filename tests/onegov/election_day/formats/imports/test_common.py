@@ -139,7 +139,11 @@ def test_convert_ech_domain() -> None:
     municipality = Municipality(
         name='Baar', canton='zg', canton_name='Kanton Zug', municipality='1701'
     )
-    entities = {3231: {'name': 'Au (SG)'}, 3427: {'name': 'Wil (SG)'}}
+    entities = {
+        3231: {'name': 'Au (SG)', 'district': 'Rheintal'},
+        3232: {'name': 'Berneck', 'district': 'Rheintal'},
+        3427: {'name': 'Wil (SG)', 'district': 'Wil'},
+    }
 
     assert convert_ech_domain(_doi('CH'), canton, entities) == (
         True,
@@ -150,6 +154,22 @@ def test_convert_ech_domain() -> None:
         True,
         'canton',
         '',
+    )
+
+    # BZ: segment resolved from member municipalities (counting circles)
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [3231, 3232]) == (
+            True, 'district', 'Rheintal'
+    )
+    # spanning districts -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [3231, 3427]) == (
+            True, 'none', ''
+    )
+    # unknown or no members -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [9999]) == (
+            True, 'none', ''
     )
     assert convert_ech_domain(_doi('BZ'), canton, entities) == (
         True,
@@ -192,3 +212,52 @@ def test_convert_ech_domain() -> None:
         assert supported is False
         assert domain == 'none'
         assert segment == ''
+
+
+# real bfs ids: district members + one from another district
+@pytest.mark.parametrize('canton_id,district,ids,other_id', [
+    ('sg', 'Rheintal', [3231, 3232], 3201),
+    ('bl', 'Arlesheim', [2761, 2762], 2781),
+    ('gr', 'Albula', [3506, 3513], 3551),
+    ('sz', 'Einsiedeln', [1301], 1311),
+    ('tg', 'Arbon', [4401, 4406], 4471),
+])
+def test_convert_ech_domain_bz_districts(
+    canton_id: str,
+    district: str,
+    ids: list[int],
+    other_id: int,
+) -> None:
+    canton = Canton(name=canton_id.upper(), canton=canton_id)
+    entities = canton.entities[max(canton.entities)]
+
+    # single district -> that district
+    assert convert_ech_domain(_doi('BZ'), canton, entities, ids) == (
+        True, 'district', district
+    )
+    # spanning districts -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [*ids, other_id]) == (True, 'none', '')
+    # unknown or no members -> none
+    assert convert_ech_domain(_doi('BZ'), canton, entities, [99999]) == (
+        True, 'none', ''
+    )
+    assert convert_ech_domain(_doi('BZ'), canton, entities) == (
+        True, 'none', ''
+    )
+
+
+# flat cantons (no districts) -> none
+@pytest.mark.parametrize('canton_id,ids', [
+    ('zg', [1701, 1702]),
+    ('bs', [2701, 2702]),
+])
+def test_convert_ech_domain_bz_without_districts(
+    canton_id: str,
+    ids: list[int],
+) -> None:
+    canton = Canton(name=canton_id.upper(), canton=canton_id)
+    entities = canton.entities[max(canton.entities)]
+    assert convert_ech_domain(_doi('BZ'), canton, entities, ids) == (
+        True, 'none', ''
+    )

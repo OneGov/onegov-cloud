@@ -142,7 +142,7 @@ var on_internal_link_button_click = function(input, type) {
         imageUpload: form.data('image-upload-url'),
         imageManagerJson: form.data('image-list-url'),
         imageCropperInitialAspectRatio: $(input).data('initial-aspect-ratio') || 'free',
-        imageCropperFixedAspectRatio: $(input).data('initial-aspect-ratio') || false,
+        imageCropperFixedAspectRatio: $(input).data('fixed-aspect-ratio') || false,
         imageCropperCircular: $(input).data('circular') || false,
         definedLinks: form.data('sitecollection-url'),
         lang: window.locale.language,

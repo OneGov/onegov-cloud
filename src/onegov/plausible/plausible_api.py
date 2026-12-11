@@ -47,6 +47,10 @@ class PlausibleAPI:
             else:
                 log.exception('HTTP error occurred')
             return {}
+        except (niquests.ConnectionError, niquests.Timeout) as e:
+            # analytics server unreachable: log instead of raising error
+            log.warning('Could not reach analytics server: %s', e)
+            return {}
         except Exception:
             log.exception('An error occurred')
             return {}

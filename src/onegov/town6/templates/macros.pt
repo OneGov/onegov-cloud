@@ -1144,8 +1144,8 @@
         <div class="grid-x" tal:define="url person.picture_url">
             <div class="cell small-12 medium-5 large-4" tal:condition="url" >
                 <div aria-hidden="true">
-                    <div class="person-card-portrait">
-                        <div class="cover-image" style='background-image: url("${url}");'></div>
+                    <div class="person-card-portrait person-card-portrait-full">
+                        <img src="${url}" alt="">
                     </div>
                 </div>
             </div>

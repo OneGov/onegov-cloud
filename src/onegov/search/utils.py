@@ -131,7 +131,7 @@ def suppress_overcomplex_tsquery_error(session: Session) -> Generator[None]:
         session.rollback()
 
 
-class classproperty[T_co]:  # ruff:ignore[invalid-class-name]
+class classproperty[T_co]:  # ruff:ignore[non-camel-case-class-name]
     def __init__(self, f: Callable[[type[Any]], T_co]) -> None:
         if isinstance(f, classmethod):
             # unwrap classmethod decorator which is used for typing

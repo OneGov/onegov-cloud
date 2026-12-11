@@ -1,8 +1,113 @@
 # Changes
 
+## 2026.67
+
+`2026-12-10` | [93a29fa214...a97ad18639](https://github.com/OneGov/onegov-cloud/compare/93a29fa214^...a97ad18639)
+
+### Core
+
+##### Fixes `--delta` not respecting schema in with `--transfer-schema`.
+
+`Bugfix` | [NONE](#NONE) | [c6862c2bb7](https://github.com/onegov/onegov-cloud/commit/c6862c2bb7748f713ea80db2b3c4e2e34d9f6c4c)
+
+##### Reduces `--delta` transfer fix to the quoting regression.
+
+Restores the original rsync filter rules and only drops the inner
+quotes, which became part of the patterns when the command was
+moved to `shlex.join`.
+
+`Bugfix` | [NONE](#NONE) | [e97d56b54b](https://github.com/onegov/onegov-cloud/commit/e97d56b54b555d36c5e32f7d2d55ec8fff0b03b6)
+
+##### Replaces `orjson` with `meteorjson`
+
+`Bugfix` | [OGC-3730](https://linear.app/onegovcloud/issue/OGC-3730) | [22c36d49e3](https://github.com/onegov/onegov-cloud/commit/22c36d49e331e53811671d2d06fbfb705e988add)
+
+### Election Day
+
+##### Fixes eCH 0252 vote import crash on re-delivery under a new date
+
+`Bugfix` | [ONEGOV-CLOUD-61S](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-61S) | [49fb01b49f](https://github.com/onegov/onegov-cloud/commit/49fb01b49fded6020a731f0341afd661e71d4ed5)
+
+### Org
+
+##### Downgrade plausible connection error to log entry (instead of raising)
+
+`Feature` | [ONEGOV-CLOUD-61Q](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-61Q) | [11281341de](https://github.com/onegov/onegov-cloud/commit/11281341dee2fd9bb0a7c7eb6829888461589149)
+
+##### Allow portrait images for persons and parliamentarians while keeping aspect ratio
+
+Affecting RIS, PAS and People views
+
+`Feature` | [OGC-3709](https://linear.app/onegovcloud/issue/OGC-3709) | [826f3a2e6b](https://github.com/onegov/onegov-cloud/commit/826f3a2e6b285fa3c34e0cffdd02658315f6f554)
+
+##### Hardens ticket timeline permissions.
+
+`Bugfix` | [OGC-3691](https://linear.app/onegovcloud/issue/OGC-3691) | [590e6cf070](https://github.com/onegov/onegov-cloud/commit/590e6cf0701ba848f24d38394e6fc16a7c0903e2)
+
+##### Improves robustness of copying/pasting news/topics/newsletters
+
+Previously `Editor` and `TraitInfo` only had very basic checks, based
+on the assumption that only `TraitInfo` objects would ever be copied.
+
+This assumption has later been broken, without adjusting the affected
+checks. In addition the `Editor` checks were very loose and could end
+up allowing weird transactions to go through.
+
+The form validation meant that we couldn't paste invalid data, so the
+missing checks were not dangerous, but they could lead to exceptions
+being raised and confusing behavior.
+
+This change also disables copying of links and iframes. While it was
+possible to paste them, it was only possible in specific places and
+in the places it was possible, it didn't do the right thing.
+
+`Bugfix` | [ONEGOV-CLOUD-61P](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-61P) | [6e721dffe2](https://github.com/onegov/onegov-cloud/commit/6e721dffe27b61a0a62f4e290d9ef64903c40d18)
+
+### Pas
+
+##### Aligns parliamentarian checkboxes in plenary session form.
+
+`Bugfix` | [OGC-3601](https://linear.app/onegovcloud/issue/OGC-3601) | [752ecdb840](https://github.com/onegov/onegov-cloud/commit/752ecdb8400afb759601926bce4b38d6cc38abd4)
+
+##### Groups entries by commission in PDF "Total Alle Parteien".
+
+`Bugfix` | [OGC-3602](https://linear.app/onegovcloud/issue/OGC-3602) | [ed883d722a](https://github.com/onegov/onegov-cloud/commit/ed883d722a2fcecd9a0d4ad7c0d90511e4e31230)
+
+##### Checks commission membership on the meeting date for admins too.
+
+Only bookings by commission presidents were checked against the
+membership dates, so admins could still book someone after their exit
+from the commission. The membership on the meeting date now applies to
+everyone, in single and bulk bookings and when editing them.
+
+`Bugfix` | [OGC-3600](https://linear.app/onegovcloud/issue/OGC-3600) | [a97ad18639](https://github.com/onegov/onegov-cloud/commit/a97ad186394eccba15a8117d4dd36a3a74850512)
+
+### Ris
+
+##### Adds new parliamentary roles
+
+`Feature` | [OGC-3710](https://linear.app/onegovcloud/issue/OGC-3710) | [93a29fa214](https://github.com/onegov/onegov-cloud/commit/93a29fa21485ef8f89ffb23555fb5ca5e953e4e6)
+
+##### Make brief minutes of political business a html field and move it from sidebar to content.
+
+renames former chronology field of political business to brief_minutes as the translation changed.
+
+`Feature` | [OGC-3708](https://linear.app/onegovcloud/issue/OGC-3708) | [b6f0db674b](https://github.com/onegov/onegov-cloud/commit/b6f0db674bdde4444c490d57bb3016ee94e14f5e)
+
+### Search
+
+##### Also catch `OperationalError` from overly complex tsquery
+
+Postgres has been reworking how over-complex / deeply-nested tsquery input is reported (hard error → "soft" error) across minor releases:                                              
+  - 17.12: operators-nested-too-deeply treated as soft errors https://www.postgresql.org/docs/release/17.12/                                                         
+  - Oct 2026 (backpatch-through 16): operator-stack-overflow handled softly http://www.mail-archive.com/pgsql-committers@lists.postgresql.org/msg49514.html                        
+  - 18.6: hardened tsvector/tsquery length limits (CVE-2026-14662) https://www.postgresql.org/docs/release/18.6/
+
+`Feature` | [112b1c8254](https://github.com/onegov/onegov-cloud/commit/112b1c8254bac7d36b79e44eb4b5e0407271c211)
+
 ## 2026.66
 
-`2026-12-04` | [97a5631e31...a18c5a6acc](https://github.com/OneGov/onegov-cloud/compare/97a5631e31^...a18c5a6acc)
+`2026-12-04` | [97a5631e31...1eed53925c](https://github.com/OneGov/onegov-cloud/compare/97a5631e31^...1eed53925c)
 
 ### Event
 
@@ -5656,52 +5761,4 @@ ticket process, like e.g. a janitor for a reservation ticket.
 ##### Show active users by default
 
 `Bugfix` | [OGC-2276](https://linear.app/onegovcloud/issue/OGC-2276) | [ec4eb4130c](https://github.com/onegov/onegov-cloud/commit/ec4eb4130cf6d0d2a895d4d97156ef8fe369bea1)
-
-## 2025.38
-
-`2025-08-05` | [1e867a456f...8ad8b62294](https://github.com/OneGov/onegov-cloud/compare/1e867a456f^...8ad8b62294)
-
-### Agency
-
-##### Add `miscField` for sync.
-
-`Feature` | [OGC-1894](https://linear.app/onegovcloud/issue/OGC-1894) | [6af98c9c2f](https://github.com/onegov/onegov-cloud/commit/6af98c9c2f4a15175fa162c7e50c1e5ad9163ac1)
-
-### Org
-
-##### Makes sure that changing the tag updates the Kaba code
-
-`Bugfix` | [OGC-2495](https://linear.app/onegovcloud/issue/OGC-2495) | [98ddf66068](https://github.com/onegov/onegov-cloud/commit/98ddf66068ac8bab03067dc2842e684c42fd4156)
-
-### Ris
-
-##### Meeting Items can be edited and extended
-
-`Feature` | [OGC-2477](https://linear.app/onegovcloud/issue/OGC-2477) | [e435583f66](https://github.com/onegov/onegov-cloud/commit/e435583f664f31e36a684f8b3dbcdfc4213ed13e)
-
-##### Interest ties are now editable
-
-`Feature` | [OGC-2455](https://linear.app/onegovcloud/issue/OGC-2455) | [f3a878e491](https://github.com/onegov/onegov-cloud/commit/f3a878e49165933313ecdda96db6d706b862750d)
-
-##### Adds hard-coded RIS link for non logged-in users
-
-`Feature` | [OGC-2371](https://linear.app/onegovcloud/issue/OGC-2371) | [dafd61b5d9](https://github.com/onegov/onegov-cloud/commit/dafd61b5d92044d5ffee4443cec90ce42daa1828)
-
-##### Main url for RIS is now configurable
-
-`Feature` | [OGC-2371](https://linear.app/onegovcloud/issue/OGC-2371) | [2f0b2f4c8d](https://github.com/onegov/onegov-cloud/commit/2f0b2f4c8dfe8b461445a3177f9b96fa4257fd25)
-
-##### Menu to add commission memberships
-
-`Feature` | [OGC-2461](https://linear.app/onegovcloud/issue/OGC-2461) | [a139888454](https://github.com/onegov/onegov-cloud/commit/a1398884547a04c41deac591a7a07f0d4b2b0fff)
-
-##### Improve political business filtering
-
-Sentry: https://seantis-gmbh.sentry.io/issues/6778531266/
-
-`Bugfix` | [NONE](#NONE) | [1e867a456f](https://github.com/onegov/onegov-cloud/commit/1e867a456f7b36044e8e0c248eee4467d929863d)
-
-##### Makes form fields in edit meeting evenly wide.
-
-`Bugfix` | [OGC-2453](https://linear.app/onegovcloud/issue/OGC-2453) | [0727a45720](https://github.com/onegov/onegov-cloud/commit/0727a457205f90d675509f671f03f8275050d9ed)
 
