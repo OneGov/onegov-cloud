@@ -224,6 +224,28 @@ def test_pdf_preview_creation(session: Session) -> None:
     assert w in (362, 396)
 
 
+def test_pdf_preview_creation_timeout(
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(WithPDFThumbnailFilter, 'timeout', 0.001)
+
+    path = module_path('tests.onegov.file', 'fixtures/example.pdf')
+    with open(path, 'rb') as f:
+        session.add(File(name='example.pdf', reference=f))
+    transaction.commit()
+
+    pdf = session.query(File).one()
+    thumb = DepotManager.get().get(pdf.reference['thumbnail_medium']['id'])  # type: ignore[union-attr]
+
+    fallback = Path(
+        module_path('onegov.org', 'static/pdf_preview')
+        + os.sep
+        + 'thumbnail_medium_pdf_preview_fallback.png'
+    ).read_bytes()
+    assert thumb.read() == fallback
+
+
 def test_pdf_preview_creation_with_erroneous_pdf(
     session: Session,
     monkeypatch: pytest.MonkeyPatch
