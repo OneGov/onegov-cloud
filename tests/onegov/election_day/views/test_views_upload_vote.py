@@ -66,6 +66,46 @@ def test_upload_vote_submit(election_day_app_zg: TestApp) -> None:
         assert import_.called
 
 
+def test_upload_vote_expats_hint_still_rejected(
+    election_day_app_zg: TestApp
+) -> None:
+    # internal CSV stays strict: unlisted expat id rejected, hint still shown
+    client = Client(election_day_app_zg)
+    client.get('/locale/de_CH').follow()
+    login(client)
+
+    new = client.get('/manage/votes/new-vote')
+    new.form['type'] = 'simple'
+    new.form['title_de'] = 'vote'
+    new.form['date'] = '2015-01-01'
+    new.form['domain'] = 'federation'
+    new.form.submit()
+
+    header = ','.join((
+        'status', 'type', 'entity_id', 'counted', 'yeas', 'nays',
+        'invalid', 'empty', 'eligible_voters',
+    ))
+
+    def line(entity_id: str) -> str:
+        return ','.join((
+            'unknown', 'proposal', entity_id,
+            'true', '20', '10', '0', '0', '100',
+        ))
+
+    # 9170 folds away; 12345 is unlisted so stays unknown and fails - view
+    # still surfaces the hint
+    csv = '\n'.join((header, line('9170'), line('12345'))).encode('utf-8')
+
+    upload = client.get('/vote/vote/upload')
+    upload.form['file_format'] = 'internal'
+    upload.form['proposal'] = Upload('data.csv', csv, 'text/plain')
+    upload = upload.form.submit()
+
+    assert 'Ihre Resultate wurden erfolgreich hochgeladen' not in upload
+    assert '12345' in upload
+    assert 'sieht aus wie ein Auslandschweizer-Zählkreis' in upload
+
+
 def test_upload_vote_invalidate_cache(election_day_app_zg: TestApp) -> None:
     client = Client(election_day_app_zg)
     client.get('/locale/de_CH').follow()
