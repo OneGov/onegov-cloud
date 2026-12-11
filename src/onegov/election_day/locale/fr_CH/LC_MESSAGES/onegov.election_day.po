@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-16 13:16+0200\n"
+"POT-Creation-Date: 2026-12-08 12:01+0100\n"
 "PO-Revision-Date: 2022-03-22 07:59+0100\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: \n"
@@ -129,6 +129,14 @@ msgstr ""
 
 msgid "Changing types is not supported"
 msgstr "Le changement de types n'est pas pris en charge"
+
+#, python-format
+msgid "Candidate ${id} is missing a date of birth."
+msgstr "Le candidat ${id} n'a pas de date de naissance."
+
+#, python-format
+msgid "Candidate ${id} is missing a sex."
+msgstr "Le candidat ${id} n'a pas de sexe."
 
 #, python-format
 msgid "Cannot import election results. Year ${year} does not exist."
