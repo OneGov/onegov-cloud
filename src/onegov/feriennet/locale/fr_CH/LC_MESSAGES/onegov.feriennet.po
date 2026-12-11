@@ -3622,8 +3622,11 @@ msgstr "L'e-mail de l'expéditeur n'est pas disponible"
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} participants inscrits"
 
-msgid "Your account will be deleted"
-msgstr "Votre compte sera supprimé"
+msgid "A reminder about your ${organisation} account"
+msgstr "Un rappel concernant votre compte ${organisation}"
+
+msgid "This is a message regarding your account at ${organisation}."
+msgstr "Ce message concerne votre compte ${organisation}."
 
 msgid "The login link is invalid or has expired."
 msgstr "Le lien de connexion est invalide ou a expiré."

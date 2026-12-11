@@ -3593,8 +3593,11 @@ msgstr "L'email del mittente non è disponibile"
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} partecipanti registrati"
 
-msgid "Your account will be deleted"
-msgstr "Il suo account verrà eliminato"
+msgid "A reminder about your ${organisation} account"
+msgstr "Un promemoria riguardo al suo account ${organisation}"
+
+msgid "This is a message regarding your account at ${organisation}."
+msgstr "Questo messaggio riguarda il suo account presso ${organisation}."
 
 msgid "The login link is invalid or has expired."
 msgstr "Il link di accesso non è valido o è scaduto."

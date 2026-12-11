@@ -117,7 +117,10 @@ def send_inactivity_reminder(
     send_transactional_html_mail(
         request=request,
         template='mail_inactivity_reminder.pt',
-        subject=_('Your account will be deleted'),
+        subject=request.translate(_(
+            'A reminder about your ${organisation} account',
+            mapping={'organisation': request.app.org.title}
+        )),
         receivers=(user.username, ),
         content={
             'model': user,

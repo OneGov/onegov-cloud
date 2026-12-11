@@ -5,6 +5,10 @@
     <tal:b metal:fill-slot="body">
         <p i18n:translate>Hello!</p>
         <p i18n:translate>
+            This is a message regarding your account at
+            <tal:b i18n:name="organisation" replace="layout.org.title" />.
+        </p>
+        <p i18n:translate>
             You have not logged in for over
             <tal:b i18n:name="years" replace="inactive_years" /> years.
             If you do not log in

@@ -3659,8 +3659,11 @@ msgstr "Die E-Mail-Adresse des Absenders ist nicht verfügbar"
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} registierte Teilnehmende"
 
-msgid "Your account will be deleted"
-msgstr "Ihr Konto wird gelöscht"
+msgid "A reminder about your ${organisation} account"
+msgstr "Eine Erinnerung zu Ihrem Konto bei ${organisation}"
+
+msgid "This is a message regarding your account at ${organisation}."
+msgstr "Diese Nachricht betrifft Ihr Konto bei ${organisation}."
 
 msgid "The login link is invalid or has expired."
 msgstr "Der Anmeldelink ist ungültig oder abgelaufen."

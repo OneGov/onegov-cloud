@@ -119,7 +119,14 @@ def test_inactive_account_reminded_then_deleted(
         run_cronjob(client)  # sends the reminder
 
     # the reminder was sent and the account is still there
-    assert client.get_email(0) is not None
+    reminder = client.get_email(0)
+    assert reminder is not None
+    assert 'Eine Erinnerung zu Ihrem Konto bei Govikon' in reminder['Subject']
+    body = reminder['TextBody']
+    assert 'Diese Nachricht betrifft Ihr Konto bei Govikon' in body
+    assert 'Sie haben sich seit über 2 Jahren nicht mehr angemeldet' in body
+    assert 'Anmelden und Konto behalten' in body
+    assert 'magic-login?' in body
     session = client.app.session()
     reminded = UserCollection(session).by_username('inactive@example.org')
     assert reminded is not None
