@@ -99,8 +99,8 @@ def is_expats(entity_id: int, hints: set[int] | None = None) -> bool:
             hints.add(entity_id)
         else:
             log.warning(
-                f'** Entity id {entity_id} looks like an expats counting '
-                f'circle but is not in EXPATS - please report it **'
+                f'Entity id {entity_id} looks like an expats counting '
+                f'circle but is not in EXPATS - please report it'
             )
     return False
 
@@ -158,8 +158,8 @@ def expats_hint_errors(
     don't surface warnings (e.g. REST). """
     if hints:
         log.warning(
-            '** Entity ids %s look like expats counting circles but are not '
-            'in EXPATS - please add them **',
+            'Entity ids %s look like expats counting circles but are not '
+            'in EXPATS - please add them',
             ', '.join(str(entity_id) for entity_id in sorted(hints))
         )
     return [
