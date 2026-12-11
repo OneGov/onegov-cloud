@@ -3621,3 +3621,34 @@ msgstr "L'e-mail de l'expéditeur n'est pas disponible"
 #, python-format
 #~ msgid "${count} registered Attendees"
 #~ msgstr "${count} participants inscrits"
+
+msgid "A reminder about your ${organisation} account"
+msgstr "Un rappel concernant votre compte ${organisation}"
+
+msgid "This is a message regarding your account at ${organisation}."
+msgstr "Ce message concerne votre compte ${organisation}."
+
+msgid "The login link is invalid or has expired."
+msgstr "Le lien de connexion est invalide ou a expiré."
+
+msgid "You have been logged in. Your account will be kept."
+msgstr "Vous êtes connecté. Votre compte sera conservé."
+
+#, python-format
+msgid ""
+"You have not logged in for over ${years} years. If you do not log in by "
+"${date}, your account and all associated data will be permanently deleted."
+msgstr ""
+"Vous ne vous êtes pas connecté depuis plus de ${years} ans. Si vous ne vous "
+"connectez pas d'ici le ${date}, votre compte et toutes les données associées "
+"seront définitivement supprimés."
+
+msgid "To keep your account, simply log in using the following link:"
+msgstr ""
+"Pour conserver votre compte, connectez-vous simplement via le lien suivant :"
+
+msgid "Log in and keep my account"
+msgstr "Se connecter et conserver mon compte"
+
+msgid "If you no longer need your account, you do not have to do anything."
+msgstr "Si vous n'avez plus besoin de votre compte, vous n'avez rien à faire."
