@@ -101,7 +101,7 @@ def get_upgrade_modules() -> Iterator[tuple[str, ModuleType]]:
         yield entry.name, entry.load()
 
 
-class upgrade_task:  # ruff:ignore[invalid-class-name]
+class upgrade_task:  # ruff:ignore[non-camel-case-class-name]
     """ Marks the decorated function as an upgrade task. Upgrade tasks should
     be defined outside classes (except for testing) - that is in the root of
     the module (directly in onegov/form/upgrades.py for example).

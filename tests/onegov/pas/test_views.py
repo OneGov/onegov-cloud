@@ -2320,3 +2320,124 @@ def test_presidential_substitute_booking(client: Client[TestPasApp]) -> None:
     page.form['date'] = '2026-03-03'
     page = page.form.submit().follow()
     assert 'Neue Anwesenheit hinzugefügt' in page
+
+
+def test_admin_cannot_book_outside_commission_membership(
+    client: Client[TestPasApp],
+) -> None:
+    client.login_admin()
+    client.get('/').follow()
+    session = client.app.session()
+    session.add(
+        SettlementRun(
+            name='H2 2024',
+            start=datetime.date(2024, 7, 1),
+            end=datetime.date(2024, 12, 31),
+            active=True,
+            closed=False,
+        )
+    )
+
+    parliamentarians = PASParliamentarianCollection(client.app)
+    heinz = parliamentarians.add(
+        first_name='Heinz',
+        last_name='Achermann',
+        email_primary='heinz.achermann@example.org',
+    )
+    anna = parliamentarians.add(
+        first_name='Anna',
+        last_name='Bieri',
+        email_primary='anna.bieri@example.org',
+    )
+    for p in (heinz, anna):
+        session.add(PASParliamentarianRole(
+            parliamentarian_id=p.id,
+            role='member',
+            meta={'org_type': 'Kantonsrat'},
+        ))
+
+    commission = PASCommissionCollection(session).add(
+        name='Bildungskommission'
+    )
+    session.add_all([
+        PASCommissionMembership(
+            parliamentarian_id=heinz.id,
+            commission_id=commission.id,
+            role='member',
+            end=datetime.date(2024, 10, 29),
+        ),
+        PASCommissionMembership(
+            parliamentarian_id=anna.id,
+            commission_id=commission.id,
+            role='member',
+        ),
+    ])
+    commission_id = commission.id.hex
+    heinz_id = heinz.id.hex
+    anna_id = anna.id.hex
+    transaction.commit()
+
+    def count(parliamentarian_id: str) -> int:
+        return client.app.session().query(Attendence).filter_by(
+            parliamentarian_id=UUID(parliamentarian_id)
+        ).count()
+
+    def bulk(view: str, day: str) -> ExtendedResponse:
+        page = client.get(f'/attendences/{view}')
+        page.form['date'] = day
+        page.form['duration'] = '2'
+        page.form['commission_id'] = commission_id
+        page.form['parliamentarian_id'] = [heinz_id, anna_id]
+        return page.form.submit().maybe_follow()
+
+    bulk('new-file-study-bulk', '2024-10-15')
+    assert (count(heinz_id), count(anna_id)) == (1, 1)
+
+    bulk('new-file-study-bulk', '2024-10-29')
+    assert (count(heinz_id), count(anna_id)) == (2, 2)
+
+    for view in ('new-file-study-bulk', 'new-commission-bulk'):
+        page = bulk(view, '2024-10-30')
+        assert 'Am 30.10.2024 nicht Mitglied der Kommission' in page
+        assert 'Achermann Heinz' in page.pyquery('.alert-box').text()
+        assert (count(heinz_id), count(anna_id)) == (2, 2)
+
+    def single(day: str) -> None:
+        page = client.get('/attendences/new')
+        page.form['date'] = day
+        page.form['type'] = 'commission'
+        page.form['duration'] = '1'
+        page.form['commission_id'] = commission_id
+        page.form['parliamentarian_id'] = heinz_id
+        page.form.submit().maybe_follow()
+
+    single('2024-10-30')
+    assert count(heinz_id) == 2
+    single('2024-10-15')
+    assert count(heinz_id) == 3
+
+    session = client.app.session()
+    booked = session.query(Attendence).filter_by(
+        parliamentarian_id=UUID(heinz_id),
+        date=datetime.date(2024, 10, 15),
+    )
+    bulk_edit_url = '/attendence/{}/edit-commission-bulk-attendences'.format(
+        booked.filter(Attendence.bulk_edit_id.isnot(None)).one().id.hex
+    )
+    single_edit_url = '/attendence/{}/edit'.format(
+        booked.filter(Attendence.bulk_edit_id.is_(None)).one().id.hex
+    )
+    transaction.commit()
+
+    for url in (bulk_edit_url, single_edit_url):
+        page = client.get(url)
+        page.form['date'] = '2024-10-30'
+        page.form.submit().maybe_follow()
+
+    dates = {
+        attendence.date
+        for attendence in client.app.session().query(Attendence).filter_by(
+            parliamentarian_id=UUID(heinz_id)
+        )
+    }
+    assert dates == {datetime.date(2024, 10, 15), datetime.date(2024, 10, 29)}
