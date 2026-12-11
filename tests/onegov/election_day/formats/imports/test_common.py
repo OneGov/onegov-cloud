@@ -5,6 +5,7 @@ from onegov.core.utils import module_path
 from onegov.election_day.formats.imports.common import load_csv
 from onegov.election_day.formats.imports.common import convert_ech_domain
 from onegov.election_day.formats.imports.common import is_expats
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.models import Canton, Municipality
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceType
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceTypeType
@@ -218,3 +219,34 @@ def test_is_expats(caplog: pytest.LogCaptureFixture) -> None:
     caplog.clear()
     assert not is_expats(6831)
     assert not caplog.records
+
+    # unlisted id logs a dev hint when no collector
+    caplog.clear()
+    assert not is_expats(12345)
+    assert any('12345' in r.message for r in caplog.records)
+
+
+def test_is_expats_collects_hints() -> None:
+    hints: set[int] = set()
+
+    # listed and real ids are never collected
+    assert is_expats(9170, hints) is True
+    assert is_expats(6831, hints) is False
+    assert hints == set()
+
+    # unlisted ids collected (deduped), not logged
+    assert is_expats(12345, hints) is False
+    assert is_expats(12345, hints) is False
+    assert is_expats(23456, hints) is False
+    assert hints == {12345, 23456}
+
+
+def test_expats_hint_errors() -> None:
+    errors = expats_hint_errors({23456, 12345}, filename='results.csv')
+
+    # sorted errors that name the id and the file
+    assert all(e.filename == 'results.csv' for e in errors)
+    assert '12345' in errors[0].error.interpolate()  # type: ignore[attr-defined]
+    assert '23456' in errors[1].error.interpolate()  # type: ignore[attr-defined]
+
+    assert expats_hint_errors(set()) == []

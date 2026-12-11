@@ -333,6 +333,50 @@ def test_import_internal_vote_expats(session: Session) -> None:
             assert result is None
 
 
+def test_import_internal_vote_expats_hint(session: Session) -> None:
+    session.add(
+        Vote(title='vote', domain='federation', date=date(2017, 2, 12))
+    )
+    session.flush()
+    vote = session.query(Vote).one()
+    vote.has_expats = True
+    principal = Canton(canton='zg')
+
+    def line(entity_id: str) -> str:
+        return ','.join((
+            'unknown', 'proposal', entity_id,
+            'true', '20', '10', '0', '0', '100',
+        ))
+
+    header = ','.join((
+        'status', 'type', 'entity_id', 'counted', 'yeas', 'nays',
+        'invalid', 'empty', 'eligible_voters',
+    ))
+
+    # unlisted id above threshold stays unknown (not folded); one deduped hint
+    raw_errors = import_vote_internal(
+        vote, principal,
+        BytesIO(
+            '\n'.join((header, line('9170'), line('12345'), line('12345')))
+            .encode('utf-8')
+        ),
+        'text/plain'
+    )
+
+    messages = [
+        e.error.interpolate()  # type: ignore[attr-defined]
+        for e in raw_errors
+    ]
+
+    # one report-hint, deduped across both 12345 lines
+    report_hints = [m for m in messages if 'please report it to us' in m]
+    assert len(report_hints) == 1
+    assert '12345' in report_hints[0]
+
+    # plus the blocking unknown error, so the import fails
+    assert any('unknown' in m.lower() for m in messages)
+
+
 def test_import_internal_vote_temporary_results(session: Session) -> None:
     session.add(
         Vote(title='vote', domain='federation', date=date(2017, 2, 12))
