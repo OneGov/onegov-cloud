@@ -88,15 +88,20 @@ EXPATS = (
 EXPATS_HINT_THRESHOLD = 7000
 
 
-def is_expats(entity_id: int) -> bool:
+def is_expats(entity_id: int, hints: set[int] | None = None) -> bool:
+    """ Whether the entity id is a known expats counting circle. An unlisted
+    id at/above the threshold isn't folded in (might be a real municipality)
+    but is flagged: collected into ``hints`` if given, else logged. """
     if entity_id in EXPATS:
         return True
     if entity_id >= EXPATS_HINT_THRESHOLD:
-        hint = (
-            f'** Entity id {entity_id} looks like an expats counting circle '
-            f'but is not in EXPATS - please report it so it can be added **'
-        )
-        log.warning(hint)
+        if hints is not None:
+            hints.add(entity_id)
+        else:
+            log.warning(
+                f'** Entity id {entity_id} looks like an expats counting '
+                f'circle but is not in EXPATS - please report it **'
+            )
     return False
 
 
@@ -114,17 +119,20 @@ BALLOT_TYPES: set[BallotType] = {
 
 
 class FileImportError:
-    __slots__ = ('filename', 'line', 'error')
+    __slots__ = ('filename', 'line', 'error', 'warning')
 
     def __init__(
         self,
         error: str,
         line: int | None = None,
-        filename: str | None = None
+        filename: str | None = None,
+        warning: bool = False
     ):
         self.filename = filename
         self.error = error
         self.line = line
+        # shown to the user but does not abort the upload
+        self.warning = warning
 
     def __eq__(self, other: object) -> bool:
         def interpolate(text: str) -> str:
@@ -139,6 +147,33 @@ class FileImportError:
 
     def __hash__(self) -> int:
         return hash((self.__class__, self.filename, self.error, self.line))
+
+
+def expats_hint_errors(
+    hints: set[int],
+    filename: str | None = None
+) -> list[FileImportError]:
+    """ Non-blocking warnings for unlisted expat-looking ids, asking the user
+    to report them. Also logged once per import, to reach us even on paths that
+    don't surface warnings (e.g. REST). """
+    if hints:
+        log.warning(
+            '** Entity ids %s look like expats counting circles but are not '
+            'in EXPATS - please add them **',
+            ', '.join(str(entity_id) for entity_id in sorted(hints))
+        )
+    return [
+        FileImportError(
+            _(
+                'Entity id ${id} looks like an expats counting circle but is '
+                'unknown - please report it to us so we can add it',
+                mapping={'id': entity_id}
+            ),
+            filename=filename,
+            warning=True,
+        )
+        for entity_id in sorted(hints)
+    ]
 
 
 def load_csv(

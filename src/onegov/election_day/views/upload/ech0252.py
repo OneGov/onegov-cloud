@@ -31,18 +31,22 @@ def view_upload_ech(
     """ Upload results via eCH-0252."""
 
     errors: list[FileImportError] = []
+    warnings: list[FileImportError] = []
     status = 'open'
 
     if form.submitted(request):
         session = request.session
         assert form.xml.file is not None
         assert request.app.default_locale is not None
-        errors, updated, _deleted = import_ech(
+        result, updated, _deleted = import_ech(
             self,
             form.xml.file,
             session,
             request.app.default_locale
         )
+        # warnings don't abort the upload
+        errors = [e for e in result if not e.warning]
+        warnings = [e for e in result if e.warning]
         archive = ArchivedResultCollection(session)
         for item in updated:
             archive.update(item, request)
@@ -69,5 +73,6 @@ def view_upload_ech(
         'form': form,
         'cancel': layout.manage_model_link,
         'errors': errors,
+        'warnings': warnings,
         'status': status,
     }

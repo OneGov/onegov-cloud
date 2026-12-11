@@ -1,5 +1,6 @@
 from onegov.election_day import _
 from onegov.election_day.formats.imports.common import is_expats
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.formats.imports.common import load_csv
@@ -76,7 +77,8 @@ def parse_election_result(
     errors: list[str],
     entities: dict[int, dict[str, str]],
     election: Election,
-    principal: Canton | Municipality
+    principal: Canton | Municipality,
+    expats_hints: set[int]
 ) -> dict[str, Any] | None:
 
     try:
@@ -99,7 +101,7 @@ def parse_election_result(
         errors.append(_('Invalid entity values'))
 
     else:
-        if entity_id not in entities and is_expats(entity_id):
+        if entity_id not in entities and is_expats(entity_id, expats_hints):
             entity_id = 0
 
         if entity_id and entity_id not in entities:
@@ -216,6 +218,7 @@ def import_election_internal_majorz(
 
     assert csv is not None
     errors: list[FileImportError] = []
+    expats_hints: set[int] = set()
     candidates: dict[str, dict[str, Any]] = {}
     candidate_results = []
     results: dict[int, dict[str, Any]] = {}
@@ -232,7 +235,7 @@ def import_election_internal_majorz(
         # Parse the line
         absolute_majority, status = parse_election(line, line_errors)
         result = parse_election_result(
-            line, line_errors, entities, election, principal
+            line, line_errors, entities, election, principal, expats_hints
         )
         counted = (result or {}).get('counted', False)
         candidate = parse_candidate(line, line_errors, election_id, colors)
@@ -262,6 +265,8 @@ def import_election_internal_majorz(
         candidate_result['candidate_id'] = candidate['id']
         candidate_result['election_result_id'] = result['id']
         candidate_results.append(candidate_result)
+
+    errors.extend(expats_hint_errors(expats_hints))
 
     if not errors and not results:
         errors.append(FileImportError(_('No data found')))

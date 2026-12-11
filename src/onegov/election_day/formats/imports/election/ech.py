@@ -1,6 +1,7 @@
 from onegov.election_day import _
 from onegov.election_day import log
 from onegov.election_day.formats.imports.common import convert_ech_domain
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
@@ -451,6 +452,7 @@ def import_result_delivery(
         return
 
     entities = principal.entities[polling_day.year]
+    expats_hints: set[int] = set()
 
     # process results
     for group_result in delivery.election_group_result:
@@ -497,7 +499,9 @@ def import_result_delivery(
                 entity_id = int(
                     circle.counting_circle.counting_circle_id
                 )
-                entity_id = 0 if is_expats(entity_id) else entity_id
+                entity_id = (
+                    0 if is_expats(entity_id, expats_hints) else entity_id
+                )
                 if entity_id == 0:
                     election.has_expats = True
                 election_result = existing_election_results.get(entity_id)
@@ -685,6 +689,8 @@ def import_result_delivery(
                 e_candidate = get_candidate(candidates, candidate_id, errors)
                 if e_candidate:
                     e_candidate.elected = True
+
+    errors.update(expats_hint_errors(expats_hints))
 
 
 def import_majority_election_result(

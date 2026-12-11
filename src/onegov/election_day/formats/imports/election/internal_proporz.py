@@ -1,5 +1,6 @@
 from onegov.election_day import _
 from onegov.election_day.formats.imports.common import is_expats
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.formats.imports.common import load_csv
@@ -77,7 +78,8 @@ def parse_election_result(
     entities: dict[int, dict[str, str]],
     election: Election,
     principal: Canton | Municipality,
-    ignore_extra: bool
+    ignore_extra: bool,
+    expats_hints: set[int]
 ) -> dict[str, Any] | bool:
 
     try:
@@ -97,7 +99,7 @@ def parse_election_result(
         errors.append(e.args[0])
 
     else:
-        if entity_id not in entities and is_expats(entity_id):
+        if entity_id not in entities and is_expats(entity_id, expats_hints):
             entity_id = 0
 
         if entity_id and entity_id not in entities:
@@ -392,6 +394,7 @@ def import_election_internal_proporz(
 
     assert csv is not None
     errors: list[FileImportError] = []
+    expats_hints: set[int] = set()
 
     candidates: dict[str, dict[str, Any]] = {}
     candidate_results = []
@@ -415,7 +418,8 @@ def import_election_internal_proporz(
 
         # Parse the line
         result = parse_election_result(
-            line, line_errors, entities, election, principal, ignore_extra
+            line, line_errors, entities, election, principal, ignore_extra,
+            expats_hints
         )
         if result is True:
             continue
@@ -513,6 +517,8 @@ def import_election_internal_proporz(
         for values in candidate_panachage
         if values['list_id'] != '999' and values['list_id'] not in lists
     )
+
+    errors.extend(expats_hint_errors(expats_hints))
 
     if errors:
         return errors
