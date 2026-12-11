@@ -1,17 +1,19 @@
 import re
 import turbohtml
 
+from contextlib import contextmanager
 from lingua import IsoCode639_1, LanguageDetectorBuilder
 from onegov.core.orm import find_models
 from sqlalchemy import inspect
+from sqlalchemy.exc import InternalError, OperationalError
 
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Generator, Iterator, Sequence
     from lingua import ConfidenceValue
     from onegov.search.mixins import Searchable
-    from sqlalchemy.orm import DeclarativeBase, Query
+    from sqlalchemy.orm import DeclarativeBase, Query, Session
 
 
 # XXX this is doubly defined in onegov.org.utils, maybe move to a common
@@ -100,6 +102,33 @@ def apply_searchable_polymorphic_filter[T](
 
 def extract_hashtags(text: str) -> list[str]:
     return HASHTAG.findall(turbohtml.unescape(text))
+
+
+@contextmanager
+def suppress_overcomplex_tsquery_error(session: Session) -> Generator[None]:
+    """ Suppresses the error Postgres raises for a search term that produces
+    an over-complex tsquery (a likely attempt to burn CPU cycles), rolling
+    back the now doomed transaction so subsequent queries can run again.
+
+    The exception class differs by Postgres version and is not stable, since
+    upstream keeps reworking how over-complex/deeply-nested tsquery input is
+    reported (hard -> soft error): PG 16 raises ``program_limit_exceeded``
+    (``OperationalError``), while PG 18 raises an internal ``XX000``
+    (``InternalError``), hence we catch both.
+
+    Note, on how to use it:
+    Assign the fallback result *before* running the query inside the block,
+    so it stands if the query blows up::
+
+        results = ()
+        with suppress_overcomplex_tsquery_error(session):
+            results = run_tsquery()
+
+    """
+    try:
+        yield
+    except (InternalError, OperationalError):
+        session.rollback()
 
 
 class classproperty[T_co]:  # ruff:ignore[non-camel-case-class-name]

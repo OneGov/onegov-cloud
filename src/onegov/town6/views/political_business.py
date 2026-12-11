@@ -1,4 +1,4 @@
-from sqlalchemy import func, exc, or_
+from sqlalchemy import func, or_
 from webob.exc import HTTPNotFound
 
 from onegov.core.elements import Link
@@ -93,17 +93,6 @@ def view_political_businesses(
 ) -> RenderData | Response:
     if not request.app.org.ris_enabled:
         raise HTTPNotFound()
-
-    try:
-        __ = self.subset_count
-    except (exc.InternalError, exc.OperationalError):
-        # NOTE: Probably a malicious search term that tried to burn CPU
-        #       cycles. Postgres guards against this and will throw an
-        #       exception. We just pretend everything is fine and we
-        #       get no results when that happens.
-        self.request.session.rollback()  # get back to a working state
-        self.__dict__['subset_count'] = 0
-        self.__dict__['batch'] = ()
 
     count_per_business_type = count_political_businesses_by_type(request)
     types = sorted((

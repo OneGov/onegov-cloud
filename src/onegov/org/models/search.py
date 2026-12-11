@@ -1,11 +1,11 @@
 import math
 
 from functools import cached_property
-from onegov.core.collection import Pagination
 from onegov.core.orm.types import MarkupText
 from onegov.event.models import Event
-from onegov.search import SearchIndex
+from onegov.search import SearchableModelPagination, SearchIndex
 from onegov.search.utils import language_from_locale
+from onegov.search.utils import suppress_overcomplex_tsquery_error
 from markupsafe import Markup
 from operator import itemgetter
 from sedate import align_date_to_day, as_datetime, replace_timezone, utcnow
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from uuid import UUID
 
 
-class Search(Pagination[Any]):
+class Search(SearchableModelPagination[Any]):
     results_per_page = 10
     TYPE_LABEL_TEMPLATE = Markup(
         '<span class="with-count" data-count="{count}">{label}</span>'
@@ -53,6 +53,7 @@ class Search(Pagination[Any]):
         self.page = page  # page index
 
         self.number_of_results: int | None = None
+        self.session = request.session
 
     # for morepath link generation
     @cached_property
@@ -163,17 +164,22 @@ class Search(Pagination[Any]):
             self.number_of_results = 0
             return ()
 
-        query = self.cached_subset
-
-        # compute the number of results for this query
-        self.number_of_results = (
-            query
-            # remove order for speed
-            .order_by(None)
-            .with_entities(func.count(SearchIndex.id))
-            .scalar()
-        )
-        return self.load_batch(query)
+        result: tuple[Any, ...] = ()
+        self.number_of_results = 0
+        self.search_aborted = True
+        with suppress_overcomplex_tsquery_error(self.session):
+            query = self.cached_subset
+            # compute the number of results for this query
+            self.number_of_results = (
+                query
+                # remove order for speed
+                .order_by(None)
+                .with_entities(func.count(SearchIndex.id))
+                .scalar()
+            )
+            result = self.load_batch(query)
+            self.search_aborted = False
+        return result
 
     @cached_property
     def load_batch_results(self) -> tuple[Any, ...]:
