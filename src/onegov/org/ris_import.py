@@ -1145,7 +1145,7 @@ def connect_relationships(
                 person.roles.append(role)
             role.parliamentary_group_role = (
                 'president'
-                if function in ('Präsident', 'Präsidentin')
+                if function in ('Fraktionschef', 'Fraktionschefin')
                 else 'member'
             )
     for business_id, business in businesses.items():
