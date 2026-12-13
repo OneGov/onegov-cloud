@@ -122,12 +122,16 @@
                         </div>
                     </div>
 
-                    <div class="filter-panel side-panel" tal:condition="filters">
-                        <div tal:repeat="filter filters" class="filter-periods">
-                            <h3 class="filter-title">${filter.title}</h3>
-                            <div metal:use-macro="layout.macros['tags']" tal:define="tags filter.tags" />
-                        </div>
-                    </div>
+                    <metal:b use-macro="layout.macros['filter_form']" tal:condition="filters">
+                        <tal:b metal:fill-slot="filters">
+                            <div class="filter-panel side-panel">
+                                <div tal:repeat="filter filters" class="filter-periods">
+                                    <h3 class="filter-title">${filter.title}</h3>
+                                    <div metal:use-macro="layout.macros['filter_tags']" tal:define="tags filter.tags" />
+                                </div>
+                            </div>
+                        </tal:b>
+                    </metal:b>
 
                     <div class="side-panel files-panel" tal:condition="files and directory.show_file_links_in_sidebar|True">
                         <h3 i18n:translate>Documents</h3>

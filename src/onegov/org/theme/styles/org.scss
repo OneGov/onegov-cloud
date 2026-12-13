@@ -543,6 +543,29 @@ del {
     cursor: pointer;
 }
 
+/*
+    Filter choices rendered as checkboxes styled like tags (see the
+    filter_tags macro)
+*/
+label.filter-tag {
+    color: inherit;
+    cursor: pointer;
+    display: inline;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    margin: 0;
+
+    .blank-label {
+        white-space: normal;
+    }
+
+    input:focus-visible + .blank-label {
+        outline: 2px solid $primary-color;
+        outline-offset: 2px;
+    }
+}
+
 // we need to use exact pixel measurements for the footer or we end up with
 // incosistent results across browsers, which might mean the difference between
 // showing a scrollbar and not showing one

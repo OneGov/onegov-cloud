@@ -5,6 +5,7 @@ import re
 from functools import cached_property
 from pyquery import PyQuery as pq  # type: ignore[import-untyped]
 from webtest import TestApp as BaseTestApp
+from webtest.forms import Checkbox
 
 
 from typing import Any, Self, TYPE_CHECKING
@@ -214,6 +215,41 @@ class GenericResponseExtension(BaseExtension):
             if label in el.label.text_content():
                 form.get(groupname).value = el.values()[-1]
                 break
+
+    @property
+    def filter_form(self) -> Form[Self]:
+        """ The first form rendered by the ``filter_form`` macro. """
+
+        for ix, el in enumerate(self.pyquery('form')):
+            if 'filter-form' in (el.get('class') or '').split():
+                return self.forms[ix]
+
+        raise KeyError('No filter form found')
+
+    def select_filter(self, label: str, checked: bool = True) -> Form[Self]:
+        """ Checks (or unchecks) the choice of the filter form whose label
+        starts with the given text and returns the form.
+
+        """
+
+        form = self.filter_form
+        element = self.pyquery('form.filter-form').eq(0)
+
+        for checkbox in element.find('input[type="checkbox"]'):
+            if checkbox.getparent().text_content().strip().startswith(label):
+                break
+        else:
+            raise KeyError(f'No filter choice {label} found')
+
+        for field in form.fields[checkbox.get('name')]:
+            if (
+                isinstance(field, Checkbox)
+                and getattr(field, '_value', None) == checkbox.get('value')
+            ):
+                field.checked = checked
+                return form
+
+        raise KeyError(f'No filter choice {label} found')
 
     @cached_property
     def pyquery(self) -> pq:

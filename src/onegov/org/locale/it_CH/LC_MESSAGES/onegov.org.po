@@ -686,6 +686,9 @@ msgstr ""
 msgid "Filters"
 msgstr "Filtri"
 
+msgid "Apply filters"
+msgstr "Applicare i filtri"
+
 msgid "Thumbnail"
 msgstr "Anteprima immagine"
 

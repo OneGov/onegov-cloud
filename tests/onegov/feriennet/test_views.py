@@ -3782,12 +3782,11 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
-def test_view_volunteer_activities_filters_crawl_guard(
+def test_view_volunteer_activities_filters_not_crawlable(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: volunteer filter links point at the guarded
-    # /activities/volunteer-filters sub-view, which bounces non-XHR crawls
+    # the filters are checkboxes in a GET form, crawlers don't submit forms
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
@@ -3805,56 +3804,70 @@ def test_view_volunteer_activities_filters_crawl_guard(
     page.form.submit()
 
     page = client.get('/activities/volunteer')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert page.pyquery('.tags input[type="checkbox"]')
+    assert not page.pyquery('.tags a')
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/volunteer-filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    form = page.filter_form
+    assert form.method == 'GET'
+    assert form.action.endswith('/activities/volunteer')
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities/volunteer')
+    page = page.select_filter('Mehrtägig').submit()
+    assert page.request.path == '/activities/volunteer'
+    assert 'filter=durations%3A4' in page.request.url
+    assert page.pyquery('#filters-top input[checked]').length == 1
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    # the old filter urls known to crawlers are gone
+    client.get('/activities/volunteer-filters?filter=tags:Zoo', status=404)
 
 
-def test_view_activities_filters_crawl_guard(
+def test_view_activities_filters_not_crawlable(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: activity filter links point at the guarded
-    # /activities/filters sub-view, which bounces non-XHR crawls
+    # the filters are checkboxes in a GET form, crawlers don't submit forms
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
+    scenario.add_activity(title="Free Zoo", state='accepted')
+    scenario.add_occasion(cost=0)
     scenario.commit()
 
     client.login_admin()
 
     page = client.get('/activities')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert page.pyquery('.tags input[type="checkbox"]')
+    assert not page.pyquery('.tags a')
+    assert "Pet Zoo" in page
+    assert "Free Zoo" in page
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    form = page.filter_form
+    assert form.method == 'GET'
+    assert form.action.endswith('/activities')
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities')
+    # the desktop and the mobile filters are separate forms
+    assert len(page.pyquery('form.filter-form')) == 2
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    page = page.select_filter('Mehr als 100 CHF').submit()
+    assert page.request.path == '/activities'
+    assert "Pet Zoo" in page
+    assert "Free Zoo" not in page
+    assert page.pyquery('#filters-top input[checked]').length == 1
+
+    # combine with another choice of the same filter
+    page = page.select_filter('Kostenlos').submit()
+    assert "Pet Zoo" in page
+    assert "Free Zoo" in page
+    assert page.pyquery('#filters-top input[checked]').length == 2
+
+    # submitted through intercooler, the canonical url is pushed
+    response = client.get(
+        page.request.url + '&ic-request=true&ic-element-id=x', xhr=True)
+    pushed = response.headers['X-IC-PushURL']
+    assert '/activities?' in pushed
+    assert 'ic-' not in pushed
+
+    # the old filter urls known to crawlers are gone
+    client.get('/activities/filters?filter=tags:Zoo', status=404)
 
 
 def test_view_volunteer_activities_no_n_plus_one(

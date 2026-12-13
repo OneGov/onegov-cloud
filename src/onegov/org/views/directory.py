@@ -28,6 +28,8 @@ from onegov.directory.models.directory import EntrySubscription
 from onegov.form import FormCollection, as_internal_id, move_fields
 from onegov.form.fields import UploadField
 from onegov.org import OrgApp, _, log
+from onegov.org.converters import keywords_encode
+from onegov.org.elements import FilterForm, FilterOption
 from onegov.org.forms import DirectoryForm, DirectoryImportForm
 from onegov.org.forms.directory import DirectoryRecipientForm, DirectoryUrlForm
 from onegov.org.forms.generic import ExportForm
@@ -410,14 +412,12 @@ def change_directory_url(
 
 class Filter(NamedTuple):
     title: str
-    tags: Sequence[Link]
+    tags: Sequence[FilterOption]
 
 
 def get_filters(
-    request: OrgRequest,
     self: ExtendedDirectoryEntryCollection,
-    keyword_counts: Mapping[str, Mapping[str, int]] | None = None,
-    view_name: str = ''
+    keyword_counts: Mapping[str, Mapping[str, int]] | None = None
 ) -> list[Filter]:
 
     filters = []
@@ -433,30 +433,20 @@ def get_filters(
         f.id for f in self.directory.fields if f.type == 'radio'
     }
 
-    def link_title(field_id: str, value: str) -> str:
+    def option_title(field_id: str, value: str) -> str:
         if keyword_counts is None:
             return value
         count = keyword_counts.get(field_id, {}).get(value, 0)
         return f'{value} ({count})'
 
     for keyword, title, values in self.available_filters(sort_choices=False):
-        singular = keyword in radio_fields
         filters.append(Filter(title=title, tags=tuple(
-            Link(
-                text=link_title(keyword, value),
+            FilterOption(
+                text=option_title(keyword, value),
+                name='keywords',
+                value=keywords_encode({keyword: [value]}),
                 active=value in self.keywords.get(keyword, empty),
-                url=request.link(
-                    self.for_toggled_keyword_value(
-                        keyword,
-                        value,
-                        singular=singular
-                    ),
-                    name=view_name
-                ),
-                # every combination of filters is a separate url, so they
-                # should not be followed by crawlers
-                attrs={'rel': 'nofollow'},
-                rounded=singular
+                exclusive=keyword if keyword in radio_fields else None
             )
             for value in values
             if keyword_counts is None
@@ -464,6 +454,15 @@ def get_filters(
         )))
 
     return filters
+
+
+def get_filter_form(
+    self: ExtendedDirectoryEntryCollection,
+    request: OrgRequest,
+    view_name: str = ''
+) -> FilterForm:
+    # the keywords are submitted by the filter form
+    return FilterForm(request.link(self.for_keywords(), name=view_name))
 
 
 @OrgApp.html(
@@ -495,7 +494,7 @@ def view_directory(
     #       publication status into account.
     self.request = request
     keyword_counts = self.keyword_counts()
-    filters = get_filters(request, self, keyword_counts)
+    filters = get_filters(self, keyword_counts)
     layout = layout or DirectoryEntryCollectionLayout(self, request)
     if request.is_manager:
         layout.editbar_links.append(
@@ -517,6 +516,7 @@ def view_directory(
         'search_widget': self.search_widget,
         'new_recipient_link': new_recipient_link,
         'filters': filters,
+        'filter_form': get_filter_form(self, request),
         'geojson': request.link(self, name='+geojson'),
         'submit': request.link(self, name='+submit'),
         'show_thumbnails': layout.thumbnail_field_id and True or False,
@@ -1125,8 +1125,7 @@ def view_export(
     #       be a little bit more complex, since they also have to take
     #       publication status into account.
     self.request = request
-    filters = get_filters(request, self, self.keyword_counts(),
-                          view_name='+export')
+    filters = get_filters(self, self.keyword_counts())
 
     if filters:
         pretext = _('On the right side, you can filter the entries of this '
@@ -1143,6 +1142,7 @@ def view_export(
             'as metadata and images/files if the directory contains any.'
         )),
         'filters': filters,
+        'filter_form': get_filter_form(self, request, view_name='+export'),
         'count': self.query().count()
     }
 

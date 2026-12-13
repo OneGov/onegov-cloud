@@ -11,6 +11,7 @@ from onegov.core.elements import AccessMixin, LinkGroup
 from onegov.core.elements import Link as BaseLink
 from onegov.org import _
 from purl import URL
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 
 from typing import Any, TYPE_CHECKING
@@ -332,3 +333,83 @@ class IFrameLink(BaseLink):
 
     def __repr__(self) -> str:
         return f'<IFrameLink {self.text}>'
+
+
+class FilterOption:
+    """ A single choice of a filter, rendered as a checkbox styled like a tag
+    by the ``filter_tags`` macro. Has to be placed inside a ``filter_form``.
+
+    """
+
+    __slots__ = ('text', 'name', 'value', 'active', 'exclusive')
+
+    def __init__(
+        self,
+        text: str,
+        name: str,
+        value: str,
+        active: bool = False,
+        exclusive: str | None = None
+    ) -> None:
+
+        #: The label of the choice
+        self.text = text
+
+        #: The query parameter name and value submitted if checked
+        self.name = name
+        self.value = value
+
+        #: True if the choice is currently selected
+        self.active = active
+
+        #: Checking a choice unchecks the other choices of the same exclusive
+        #: group (like a radio button which may be unchecked again)
+        self.exclusive = exclusive
+
+    @property
+    def rounded(self) -> bool:
+        return self.exclusive is not None
+
+    def __repr__(self) -> str:
+        return f'<FilterOption {self.name}={self.value}>'
+
+
+class FilterForm:
+    """ The GET form wrapping :class:`FilterOption` checkboxes, rendered by
+    the ``filter_form`` macro.
+
+    The form is created with the url of the current view with all the
+    filters handled by the form removed. The query parameters left in that
+    url (e.g. a search term) are kept as hidden fields.
+
+    If ``target`` is given, the form is submitted using intercooler and only
+    the selected element is replaced.
+
+    """
+
+    __slots__ = ('action', 'hidden', 'target', 'auto_submit')
+
+    def __init__(
+        self,
+        url: str,
+        target: str | None = None,
+        auto_submit: bool = True
+    ) -> None:
+
+        scheme, netloc, path, query, _fragment = urlsplit(url)
+
+        #: The url the form is submitted to
+        self.action = urlunsplit((scheme, netloc, path, '', ''))
+
+        #: The query parameters which are kept as hidden fields (blank ones
+        #: are left out, e.g. the empty keywords of an unfiltered collection)
+        self.hidden = parse_qsl(query)
+
+        #: The element replaced with the response, if intercooler is used
+        self.target = target
+
+        #: Submit the form as soon as a checkbox is changed
+        self.auto_submit = auto_submit
+
+    def __repr__(self) -> str:
+        return f'<FilterForm {self.action}>'

@@ -71,7 +71,20 @@ def keywords_decode(text: str) -> dict[str, list[str]] | None:
     return result
 
 
-keywords_converter = morepath.Converter(
+class KeywordsConverter(morepath.Converter[dict[str, list[str]]]):
+    """ Like a regular converter, but it also accepts the keywords spread
+    over multiple query parameters, which is what a GET form with one
+    checkbox per keyword submits::
+
+        ?keywords=color:blue&keywords=weight:normal
+
+    """
+
+    def decode(self, strings: list[str]) -> dict[str, list[str]] | None:
+        return keywords_decode('+'.join(s for s in strings if s))
+
+
+keywords_converter = KeywordsConverter(
     decode=keywords_decode,
     encode=keywords_encode
 )

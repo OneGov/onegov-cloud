@@ -1680,6 +1680,57 @@
 
 </metal:tags_collapsed>
 
+<metal:filter_form i18n:domain="onegov.org" define-macro="filter_form">
+    <form method="GET" action="${filter_form.action}" class="filter-form"
+        tal:attributes="data-auto-submit filter_form.auto_submit and 'true' or None;
+                        ic-get-from filter_form.target and filter_form.action or None;
+                        ic-target filter_form.target;
+                        ic-select-from-response filter_form.target">
+        <input tal:repeat="param filter_form.hidden" type="hidden" name="${param[0]}" value="${param[1]}">
+        <metal:b define-slot="filters" />
+        <noscript tal:condition="filter_form.auto_submit">
+            <button type="submit" class="button small" i18n:translate>Apply filters</button>
+        </noscript>
+    </form>
+</metal:filter_form>
+
+<metal:filter_tag define-macro="filter_tag">
+    <label class="filter-tag">
+        <input type="checkbox" class="show-for-sr" name="${option.name}" value="${option.value}"
+            tal:attributes="checked option.active or None; data-exclusive option.exclusive">
+        <span class="${option.active and 'active' or ''} blank-label ${option.rounded and 'rounded' or ''}">${option.text}</span>
+    </label>
+</metal:filter_tag>
+
+<metal:filter_tags define-macro="filter_tags">
+    <ul class="tags">
+        <li tal:repeat="option tags">
+            <metal:b use-macro="layout.macros['filter_tag']" />
+        </li>
+    </ul>
+</metal:filter_tags>
+
+<metal:filter_tags_collapsed i18n:domain="onegov.org" define-macro="filter_tags_collapsed">
+    <tal:b tal:switch="len(tags) >= 15">
+        <tal:b tal:case="False">
+            <metal:b use-macro="layout.macros['filter_tags']" />
+        </tal:b>
+        <tal:b tal:case="True">
+            <tal:b define="tags_start tags[:12]; tags_rest tags[12:]">
+                <metal:b use-macro="layout.macros['filter_tags']" tal:define="tags tags_start" />
+                <ul class="accordion" data-accordion tal:condition="len(tags_rest)">
+                    <li class="accordion-navigation">
+                        <a class="more-items" href="#panel-${filters.index(filter)}"><tal:b i18n:translate>Show more</tal:b> <i class="fa fa-chevron-down"></i></a>
+                        <div id="panel-${filters.index(filter)}" class="content">
+                            <metal:b use-macro="layout.macros['filter_tags']" tal:define="tags tags_rest" />
+                        </div>
+                    </li>
+                </ul>
+            </tal:b>
+        </tal:b>
+    </tal:b>
+</metal:filter_tags_collapsed>
+
 <metal:generic_message define-macro="generic_message" i18n:domain="onegov.org">
     <div class="title">
         <metal:b define-slot="title" />
