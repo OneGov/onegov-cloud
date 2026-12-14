@@ -1932,6 +1932,7 @@ def create_imported_reservations(
     open_states: Collection[str] = IMPORT_OPEN_STATES,
     unmapped_count: int = 0,
     internal_layer: bool = True,
+    hide_import_no: bool = False,
 ) -> None:
     """ Creates the reservations, their submissions and tickets.
 
@@ -1950,6 +1951,9 @@ def create_imported_reservations(
         accepted but not closed.
     :param unmapped_count: The number of reservations which couldn't be
         mapped to a resource, they are counted as failed in the summary.
+    :param hide_import_no: Leaves the ja/nein import fields empty unless
+        they are answered with ja, so they aren't shown on the ticket (see
+        hide_import_no_answers).
     """
 
     user = UserCollection(request.session).by_username('info@seantis.ch')
@@ -1984,7 +1988,8 @@ def create_imported_reservations(
         resource_id = resource.id
         choices = form_choices(resource.form_class)
         decimals = decimal_fields(resource.form_class)
-        hidden_fields = import_yes_no_fields(choices)
+        hidden_fields = (
+            import_yes_no_fields(choices) if hide_import_no else set())
         log.info(f'Importing reservations for {resource.title}')
         # The internal (virtual) layer ignores the regular allocations but
         # still blocks against them
@@ -2835,15 +2840,25 @@ def map_export_resources(
     return mapped, unmapped
 
 
+hide_import_no_option = click.option(
+    '--hide-import-no', is_flag=True, default=False,
+    help=f'Leave the ja/nein fields of the import (ids starting with '
+         f'"{IMPORT_FIELD_PREFIX}") empty unless they are answered with ja, '
+         f'so they are not shown on the ticket. Pass it to '
+         f'check-imported-reservations as well if used for the import.')
+
+
 @cli.command(name='import-reservations', context_settings={'singular': True})
 @click.argument('reservation_file', type=click.File('rb'))
 @click.argument('option_file', type=click.File('rb'))
 @click.argument('mapping_yaml', type=click.File('rb'))
 @reservation_import_options
+@hide_import_no_option
 def import_reservations(
     reservation_file: IO[bytes],
     option_file: IO[bytes],
     mapping_yaml: IO[bytes],
+    hide_import_no: bool,
     dry_run: bool,
     test_run: bool,
     success_log: str,
@@ -2898,7 +2913,8 @@ def import_reservations(
                 f'{", ".join(reservations[resource_name])}')
 
         create_imported_reservations(
-            request, app, log, mapped, unmapped_count=unmapped_count)
+            request, app, log, mapped, unmapped_count=unmapped_count,
+            hide_import_no=hide_import_no)
 
     return import_reservations
 
@@ -2915,11 +2931,13 @@ def import_reservations(
                    'reservations of, wildcards like "lagerhaus-*" are '
                    'supported. Can be passed multiple times.')
 @reservation_import_options
+@hide_import_no_option
 def import_overnight_reservations(
     reservation_file: IO[bytes],
     option_file: IO[bytes],
     mapping_yaml: IO[bytes],
     resource_names: tuple[str, ...],
+    hide_import_no: bool,
     dry_run: bool,
     test_run: bool,
     success_log: str,
@@ -2989,7 +3007,8 @@ def import_overnight_reservations(
             return
 
         create_imported_reservations(
-            request, app, log, selected, internal_layer=False)
+            request, app, log, selected, internal_layer=False,
+            hide_import_no=hide_import_no)
 
     return import_reservations
 
@@ -3014,6 +3033,7 @@ def import_overnight_reservations(
                    'the export (only their number is shown otherwise).')
 @click.option('--report', type=click.Path(dir_okay=False), default=None,
               help='Also write the report to this file.')
+@hide_import_no_option
 def check_imported_reservations(
     reservation_file: IO[bytes],
     mapping_yaml: IO[bytes],
@@ -3022,6 +3042,7 @@ def check_imported_reservations(
     default_email: str,
     list_unexpected: bool,
     report: str | None,
+    hide_import_no: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
     """ Checks whether the reservations of an export were imported with
     import-reservations: Each reservation of the export needs to exist in
@@ -3292,8 +3313,10 @@ def check_imported_reservations(
                             for field, value in reservation['fields'].items()
                         }
                         resolve_choices(expected_fields, choices)
-                        hide_import_no_answers(
-                            expected_fields, import_yes_no_fields(choices))
+                        if hide_import_no:
+                            hide_import_no_answers(
+                                expected_fields,
+                                import_yes_no_fields(choices))
                         for field, value in expected_fields.items():
                             # Fields not in the form aren't stored
                             if field not in data:
