@@ -1790,6 +1790,16 @@ RESERVATION_EXPORT_PER_DATE_COLUMNS = {
 # mapped to the same form field (street and house number)
 RESERVATION_EXPORT_SPACE_JOINED_COLUMNS = {'Strasse', 'Nr.'}
 
+# Amount columns, the amounts of all rows of a reservation are added up
+# (they differ between its rows, so they aren't compared when merging rows)
+RESERVATION_EXPORT_SUMMED_COLUMNS = {
+    'Objektbetrag',
+    'Zubehörbetrag',
+    'Optionsbetrag',
+    'Postenbetrag',
+    'Totalbetrag exkl. Gebühr',
+}
+
 # Headers of the columns of the option export (sheet "Reservationen")
 # which are read by the import
 OPTION_EXPORT_RESOURCE_COLUMN = 'Objekt'
@@ -1974,6 +1984,7 @@ def create_imported_reservations(
         resource_id = resource.id
         choices = form_choices(resource.form_class)
         decimals = decimal_fields(resource.form_class)
+        hidden_fields = import_yes_no_fields(choices)
         log.info(f'Importing reservations for {resource.title}')
         # The internal (virtual) layer ignores the regular allocations but
         # still blocks against them
@@ -2067,6 +2078,7 @@ def create_imported_reservations(
                 log.warning(
                     f'{id}: {field_name}: {value!r} is not a number, not '
                     f'imported')
+            hide_import_no_answers(form_data, hidden_fields)
             form = resource.form_class(data=form_data)
 
             # Form errors don't prevent the import, they are warnings
@@ -2074,6 +2086,12 @@ def create_imported_reservations(
             if not form_is_valid:
                 has_other_errors = False
                 for field_name, errors in form.errors.items():
+                    # Hidden "nein" answers are no valid choice on purpose
+                    if (
+                        field_name in hidden_fields
+                        and form_data.get(field_name) is None
+                    ):
+                        continue
                     for error in errors:
                         is_required = (
                             isinstance(error, str)
@@ -2419,6 +2437,47 @@ def coerce_decimals(
     return invalid
 
 
+def add_amounts(current: str | None, value: str) -> str | None:
+    """ Adds an amount of the export to the amounts added up so far. Empty
+    values count as 0, but stay empty if all amounts are empty. None if one
+    of them isn't a number. """
+    amounts = [a for a in (current, value) if a and a.strip()]
+    if not amounts:
+        return ''
+    try:
+        return str(sum((Decimal(a) for a in amounts), Decimal(0)))
+    except InvalidOperation:
+        return None
+
+
+# Prefix of the ids of the fields added for the import (the "Import"
+# fieldset of the formcode imported with import-resource-options-formcode)
+IMPORT_FIELD_PREFIX = 'import_'
+
+
+def import_yes_no_fields(choices: dict[str, list[str]]) -> set[str]:
+    """ The import fields (see IMPORT_FIELD_PREFIX) with only ja and nein as
+    choices. """
+    return {
+        field for field, values in choices.items()
+        if field.startswith(IMPORT_FIELD_PREFIX)
+        and {normalize_export_value(v) for v in values} == {'ja', 'nein'}
+    }
+
+
+def hide_import_no_answers(
+    form_data: dict[str, Any],
+    fields: Collection[str]
+) -> None:
+    """ Empties the given ja/nein fields unless they are answered with ja,
+    so they aren't shown on the ticket. They are set to None explicitly, as
+    missing fields would get their default (nein) instead. """
+    for field in fields:
+        value = form_data.get(field)
+        if not isinstance(value, str) or normalize_export_value(value) != 'ja':
+            form_data[field] = None
+
+
 def first_word(text: str) -> str:
     match = re.search(r'\w+', text)
     return match.group(0).casefold() if match else ''
@@ -2495,6 +2554,9 @@ def parse_reservation_export(
     choices of two form fields. Mapped export values aren't imported as they
     are, even if their column or option is mapped to a field as well.
 
+    The amounts (see RESERVATION_EXPORT_SUMMED_COLUMNS) of all rows of a
+    reservation are added up.
+
     Returns the reservations and the parts of the export missing in the
     mapping.
     """
@@ -2549,7 +2611,8 @@ def parse_reservation_export(
                     *(column for column, _ in columns_of(resource_name)),
                     *value_columns(resource_name),
                 }
-                - RESERVATION_EXPORT_PER_DATE_COLUMNS)
+                - RESERVATION_EXPORT_PER_DATE_COLUMNS
+                - RESERVATION_EXPORT_SUMMED_COLUMNS)
         return detail_columns_cache[resource_name]
 
     # A reservation may span multiple (not necessarily consecutive) rows
@@ -2629,6 +2692,11 @@ def parse_reservation_export(
             # 0 is a value (e.g. amounts), only empty cells are empty
             value = '' if row[column] is None else str(row[column])
             current = fields.get(field)
+            if column in RESERVATION_EXPORT_SUMMED_COLUMNS:
+                total = add_amounts(current, value)
+                if total is not None:
+                    fields[field] = total
+                    continue
             if not current:
                 fields[field] = value
             elif value not in current:
@@ -3224,6 +3292,8 @@ def check_imported_reservations(
                             for field, value in reservation['fields'].items()
                         }
                         resolve_choices(expected_fields, choices)
+                        hide_import_no_answers(
+                            expected_fields, import_yes_no_fields(choices))
                         for field, value in expected_fields.items():
                             # Fields not in the form aren't stored
                             if field not in data:
