@@ -132,6 +132,12 @@ def view_news_collection(
     if self.root is None:
         raise exc.HTTPNotFound()
 
+    # crawl guard: bounce non-XHR hits on the filter url to the bare collection
+    is_filter_request = request.params.get('view') == 'filters'
+    if is_filter_request and not request.is_xhr:
+        return morepath.redirect(
+            request.link(NewsCollection(request, root=self.root)))
+
     children: Sequence[News] = self.batch
     if not request.is_manager:
         # we should have pre-emptively excluded anything that
@@ -186,21 +192,33 @@ def view_news_collection(
         )
 
     rss_link_for_selected_tags = (
-        append_query_param(request.url, 'format', 'rss')
+        append_query_param(request.link(self), 'format', 'rss')
     )
+
+    def filter_attrs(target: NewsCollection) -> dict[str, str]:
+        # intercooler-only: filter url lives in ic-get-from, never in href
+        return {
+            'ic-get-from': append_query_param(
+                request.link(target), 'view', 'filters'),
+            'ic-target': '#content',
+            'ic-select-from-response': '#content',
+            'rel': 'nofollow',
+        }
 
     year_links = [CoreLink(
         text=str(year),
         active=year in self.filter_years,
-        url=request.link(self.for_year(year)),
-        rounded=True
+        url='#',
+        rounded=True,
+        attrs=filter_attrs(self.for_year(year))
     ) for year in self.all_years]
 
     tag_links = [CoreLink(
         text=str(tag),
         active=tag in self.filter_tags,
-        url=request.link(self.for_tag(tag)),
-        rounded=True
+        url='#',
+        rounded=True,
+        attrs=filter_attrs(self.for_tag(tag))
     ) for tag in self.all_tags]
 
     layout = layout or NewsLayout(self.root, request)
@@ -209,6 +227,12 @@ def view_news_collection(
         layout.editbar_links = list(self.root.get_editbar_links(request))
     if self.root.photo_album_id:
         request.include('photoswipe')
+
+    if is_filter_request:
+        @request.after
+        def push_canonical_url(response: Response) -> None:
+            # push the clean url, without the ?view=filters marker
+            response.headers['X-IC-PushURL'] = request.link(self)
 
     assert self.root.trait is not None
     return {

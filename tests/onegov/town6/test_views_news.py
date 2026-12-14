@@ -228,3 +228,37 @@ def test_news_overview_detail(client: Client) -> None:
     assert "Wir haben" in more_news
     assert "Bar" in more_news
     assert "Zap" in more_news
+
+
+def test_news_filter_crawl_guard(client: Client) -> None:
+    client.login_admin()
+
+    page = client.get('/news').click('Nachricht')
+    page.form['title'] = "Tagged news"
+    page.form['lead'] = "Lead"
+    page.form['text'] = "Body \n #fun"
+    page.form.submit().follow()
+
+    client.logout()
+    page = client.get('/news')
+
+    # filter url lives in ic-get-from, never in href
+    anchors = page.pyquery('a[ic-get-from]')
+    anchors = [a for a in anchors if 'view=filters' in a.attrib['ic-get-from']]
+    assert anchors
+    for anchor in anchors:
+        url = anchor.attrib['ic-get-from']
+        assert anchor.attrib['href'] == '#'
+        assert anchor.attrib['rel'] == 'nofollow'
+
+        # non-XHR: bounced to the bare collection
+        response = client.get(url)
+        assert response.status_code == 302
+        location = response.headers['Location']
+        assert '/news' in location
+        assert 'view=filters' not in location
+
+        # XHR: 200, clean pushed url
+        response = client.get(url, xhr=True)
+        assert response.status_code == 200
+        assert 'view=filters' not in response.headers['X-IC-PushURL']
