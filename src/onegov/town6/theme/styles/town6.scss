@@ -584,7 +584,7 @@ input[type="url"] {
 form .button {
     margin-top: 1rem;
 
-    &.secondary {
+    &.secondary:not(.cancel-button) {
         margin: 0;
         padding: 0 !important;
 
@@ -1384,6 +1384,10 @@ ul.recipients {
 
     #back-button {
         display: block;
+    }
+
+    .cancel-button {
+        margin-right: 1rem;
     }
 }
 

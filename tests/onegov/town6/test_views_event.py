@@ -421,3 +421,41 @@ def test_view_occurrences_event_information(client: Client) -> None:
     page = client.get('/events')
     assert 'My bold Header' in page.pyquery('.event-header').text()
     assert 'My bold Footer' in page.pyquery('.event-footer').text()
+
+
+def test_event_edit_has_inline_submit_button(client: Client) -> None:
+    # OGC-3735: submit button must be in the form, not only the header edit
+    # bar which is hidden inside an iframe (`.framed #header`)
+    form_page = client.get('/events').click("Veranstaltung erfassen")
+    start_date = date.today() + timedelta(days=1)
+
+    form_page.form['email'] = "test@example.org"
+    form_page.form['title'] = "My Event"
+    form_page.form['description'] = "My event is an event."
+    form_page.form['location'] = "Location"
+    form_page.form['organizer'] = "The Organizer"
+    form_page.form['start_date'] = start_date.isoformat()
+    form_page.form['start_time'] = "18:00"
+    form_page.form['end_time'] = "22:00"
+    form_page.form['end_date'] = start_date.isoformat()
+    form_page.form['repeat'] = 'without'
+
+    preview_page = form_page.form.submit().follow()
+
+    edit_url = (
+        preview_page.pyquery('a:contains("Bearbeiten")')[0].attrib)['href']
+    sep = '&' if '?' in edit_url else '?'
+    edit_page = client.get(f'{edit_url}{sep}framed=true')
+
+    # submit button must be inside the form, never in the (hidden) header
+    assert edit_page.pyquery(
+        '#main-form input[type="submit"], #main-form button[type="submit"]'
+    )
+    assert not edit_page.pyquery(
+        '#header input[type="submit"], #header button[type="submit"]'
+    )
+
+    # and submitting it saves
+    edit_page.form['title'] = "My edited Event"
+    preview_page = edit_page.form.submit().follow()
+    assert "My edited Event" in preview_page

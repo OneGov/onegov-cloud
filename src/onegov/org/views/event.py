@@ -499,16 +499,24 @@ def handle_edit_event(
 
     layout = layout or EventLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
-    cancel_url = (
+    cancel_url = request.return_to_url(
         request.link(view_ticket) if view_ticket is not None
         else request.link(self)
     )
-    layout.editmode_links[1] = CoreLink(
-        text=_('Cancel'),
-        url=request.return_to_url(cancel_url),
-        attrs={'class': 'cancel-link'}
-    )
-    layout.edit_mode = True
+
+    # the header edit bar is hidden in an iframe, render buttons in the form
+    framed = request.GET.get('framed') == 'true'
+    extra: RenderData = {}
+    if not framed:
+        layout.editmode_links[1] = CoreLink(
+            text=_('Cancel'),
+            url=cancel_url,
+            attrs={'class': 'cancel-link'}
+        )
+        layout.edit_mode = True
+    else:
+        layout.editbar_links = []
+        extra = {'cancel': cancel_url, 'button_text': _('Save')}
 
     callout = None
     if self.source:
@@ -522,7 +530,8 @@ def handle_edit_event(
         'title': self.title,
         'form': form,
         'form_width': 'large',
-        'callout': callout
+        'callout': callout,
+        **extra,
     }
 
 
