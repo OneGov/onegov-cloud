@@ -1631,9 +1631,9 @@
 </metal:occurrence_list_view>
 
 <metal:date_range_selector define-macro="date-range-selector" i18n:domain="onegov.town6">
+    <!--! has to be placed inside a filter form, start and end are submitted by it -->
     <div class="date-range-selector">
-        <form action="" method="GET">
-            <div metal:define-slot="before-date-range"></div>
+        <div>
 
             <div class="grid-x grid-padding-x date-range-selector">
                 <div class="large-6 cell">
@@ -1658,7 +1658,7 @@
                     </div>
                 </div>
             </noscript>
-        </form>
+        </div>
     </div>
 </metal:date_range_selector>
 

@@ -24,6 +24,13 @@ var set_date_range_selector_filter = function(name, value) {
     // keep range in query if range is equal 'past' and if date (value) is in the past, otherwise delete
     if (date.isSame(moment(), 'day') || date.isAfter(moment(), 'day') || location.query.range !== 'past') {
         delete location.query.range;
+
+        // the date range choices of the surrounding filter form are replaced
+        $('.date-range-selector').closest('.filter-form')
+            .find('input[name="range"]').each(function() {
+                this.checked = false;
+                $(this).siblings('.blank-label').removeClass('active');
+            });
     }
 
     var url = location.toString();

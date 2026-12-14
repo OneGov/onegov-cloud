@@ -16,7 +16,7 @@ from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable
+    from collections.abc import Collection, Iterable, Sequence
     from onegov.core.elements import Trait
     from onegov.core.elements import ChameleonLayout
     from onegov.core.request import CoreRequest
@@ -341,7 +341,7 @@ class FilterOption:
 
     """
 
-    __slots__ = ('text', 'name', 'value', 'active', 'exclusive')
+    __slots__ = ('text', 'name', 'value', 'active', 'exclusive', 'clears')
 
     def __init__(
         self,
@@ -349,7 +349,8 @@ class FilterOption:
         name: str,
         value: str,
         active: bool = False,
-        exclusive: str | None = None
+        exclusive: str | None = None,
+        clears: Sequence[str] = ()
     ) -> None:
 
         #: The label of the choice
@@ -365,6 +366,10 @@ class FilterOption:
         #: Checking a choice unchecks the other choices of the same exclusive
         #: group (like a radio button which may be unchecked again)
         self.exclusive = exclusive
+
+        #: The names of other fields of the form which are no longer
+        #: submitted once this choice is changed
+        self.clears = clears
 
     @property
     def rounded(self) -> bool:

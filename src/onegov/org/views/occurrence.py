@@ -121,16 +121,6 @@ def view_occurrences(
         )
     ]
 
-    # the tags, locations and keyword filters are submitted by the filter form
-    unfiltered = self.for_filter(tags=(), locations=())
-    unfiltered.filter_keywords = MultiDict()
-    filter_form = FilterForm(request.link(unfiltered), target='#content')
-
-    if request.is_xhr:
-        @request.after
-        def push_canonical_url(response: BaseResponse) -> None:
-            response.headers['X-IC-PushURL'] = request.link(self)
-
     range_labels: tuple[tuple[DateRange, str], ...] = (
         ('today', _('Today')),
         ('tomorrow', _('Tomorrow')),
@@ -139,39 +129,40 @@ def view_occurrences(
         ('month', _('This month')),
         ('past', _('Past events')),
     )
+    # a date range replaces the start and end date chosen in the form
     ranges = [
-        Link(
-            text=_('All'),
-            url='#',
-            attributes={
-                'rel': 'nofollow',
-                'ic-get-from': request.link(
-                    self.for_filter(start=None, end=None), name='filters'),
-                'ic-target': '#content',
-                'ic-select-from-response': '#content',
-            },
-            active=not (self.range or self.start or self.end)
+        FilterOption(
+            text=request.translate(_('All')),
+            name='range',
+            value='',
+            active=not (self.range or self.start or self.end),
+            exclusive='range',
+            clears=('start', 'end')
         )
     ] + [
-        Link(
-            text=label,
-            url='#',
-            attributes={
-                'rel': 'nofollow',
-                'ic-get-from': request.link(
-                    self.for_filter(range=range, start=None, end=None),
-                    name='filters'),
-                'ic-target': '#content',
-                'ic-select-from-response': '#content',
-            },
-            active=range == self.range
+        FilterOption(
+            text=request.translate(label),
+            name='range',
+            value=range,
+            active=range == self.range,
+            exclusive='range',
+            clears=('start', 'end')
         ) for range, label in range_labels
     ]
+
+    # all the filters are submitted by the filter form
+    unfiltered = self.for_filter(tags=(), locations=(), start=None, end=None)
+    unfiltered.filter_keywords = MultiDict()
+    filter_form = FilterForm(request.link(unfiltered), target='#content')
+
+    if request.is_xhr:
+        @request.after
+        def push_canonical_url(response: BaseResponse) -> None:
+            response.headers['X-IC-PushURL'] = request.link(self)
 
     files = list(request.app.org.event_files)
 
     return {
-        'active_tags': self.tags,
         'add_link': request.link(self, name='new'),
         'date_placeholder': date.today().isoformat(),
         'end': self.end.isoformat() if self.end else '',
@@ -194,31 +185,6 @@ def view_occurrences(
         'header_html': request.app.org.event_header_html,
         'footer_html': request.app.org.event_footer_html,
     }
-
-
-@OrgApp.html(
-    model=OccurrenceCollection,
-    template='occurrences.pt',
-    permission=Public,
-    name='filters'
-)
-def view_occurrences_filters(
-    self: OccurrenceCollection,
-    request: OrgRequest,
-    layout: OccurrencesLayout | None = None
-) -> RenderData | BaseResponse:
-    """ Renders the filtered occurrences for an intercooler request (used by
-    the date range links). Non-XHR requests (bots, no-JS) are bounced to the
-    bare collection so the filter url combinations are never served.
-
-    The canonical /events?... url is pushed by :func:`view_occurrences`.
-
-    """
-
-    if not request.is_xhr:
-        return redirect(request.class_link(OccurrenceCollection))
-
-    return view_occurrences(self, request, layout)
 
 
 @OrgApp.html(model=Occurrence, template='occurrence.pt', permission=Public)

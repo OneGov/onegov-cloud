@@ -1288,9 +1288,9 @@
 </metal:occurrence_list_view>
 
 <metal:date_range_selector define-macro="date-range-selector" i18n:domain="onegov.org">
+    <!--! has to be placed inside a filter form, start and end are submitted by it -->
     <div class="date-range-selector">
-        <form action="" method="GET">
-            <div metal:define-slot="before-date-range"></div>
+        <div>
 
             <div class="row date-range-selector">
                 <div class="large-6 columns">
@@ -1315,7 +1315,7 @@
                     </div>
                 </div>
             </noscript>
-        </form>
+        </div>
     </div>
 </metal:date_range_selector>
 
@@ -1697,7 +1697,7 @@
 <metal:filter_tag define-macro="filter_tag">
     <label class="filter-tag">
         <input type="checkbox" class="show-for-sr" name="${option.name}" value="${option.value}"
-            tal:attributes="checked option.active or None; data-exclusive option.exclusive">
+            tal:attributes="checked option.active or None; data-exclusive option.exclusive; data-clears ' '.join(option.clears) or None">
         <span class="${option.active and 'active' or ''} blank-label ${option.rounded and 'rounded' or ''}">${option.text}</span>
     </label>
 </metal:filter_tag>

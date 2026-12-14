@@ -30,7 +30,7 @@
                     </div>
                 </div>
 
-                <metal:b use-macro="layout.macros['filter_form']" tal:condition="filters or tags or locations">
+                <metal:b use-macro="layout.macros['filter_form']">
                     <tal:b metal:fill-slot="filters">
                         <div class="filter-panel" tal:condition="filters">
                             <div tal:repeat="filter filters" class="filter-periods">
@@ -56,32 +56,19 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="date-filters borderless-side-panel">
+                            <h2 i18n:translate>Date</h2>
+                            <div class="occurrences-filter-ranges">
+                                <div class="filter-panel">
+                                    <div metal:use-macro="layout.macros['filter_tags']" tal:define="tags ranges" />
+                                </div>
+                            </div>
+
+                            <metal:b use-macro="layout.macros['date-range-selector']" />
+                        </div>
                     </tal:b>
                 </metal:b>
-
-                <div class="date-filters borderless-side-panel">
-                    <h2 i18n:translate>Date</h2>
-                    <div class="occurrences-filter-ranges">
-                        <div class="filter-panel">
-                            <ul class="tags">
-                                <li tal:repeat="range ranges">
-                                    <span class="blank-label click-through rounded ${range.active and 'active' or ''}">
-                                        <tal:b replace="range(request)"></tal:b>
-                                    </span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <metal:b use-macro="layout.macros['date-range-selector']">
-                        <tal:b metal:fill-slot="before-date-range">
-                            <input type="hidden" name="range" value="">
-                            <tal:b tal:repeat="tag active_tags">
-                                <input type="hidden" name="tags" value="${tag}">
-                            </tal:b>
-                        </tal:b>
-                    </metal:b>
-                </div>
 
                 <div class="side-panel files-panel occurrence-documents" tal:condition="files">
                     <h3 i18n:translate>Documents</h3>

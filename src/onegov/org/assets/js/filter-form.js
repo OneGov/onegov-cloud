@@ -15,6 +15,13 @@ $(document).on('change', '.filter-form input[type="checkbox"]', function() {
         }).not(checkbox).prop('checked', false);
     }
 
+    // some choices replace other fields (e.g. a date range replaces the
+    // start and end date), which are therefore no longer submitted
+    var clears = (checkbox.attr('data-clears') || '').split(' ');
+    form.find('input').filter(function() {
+        return this.name && clears.indexOf(this.name) !== -1;
+    }).prop('disabled', true);
+
     form.find('input[type="checkbox"]').each(function() {
         $(this).siblings('.blank-label').toggleClass('active', this.checked);
     });
