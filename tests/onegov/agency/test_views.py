@@ -307,8 +307,8 @@ def test_view_person_portrait_keeps_aspect_ratio(
     client.login_editor()
 
     new_person = client.get('/people').click('Person', href='new')
-    new_person.form['first_name'] = 'Lukas'
-    new_person.form['last_name'] = 'Ferreira'
+    new_person.form['first_name'] = 'Fake'
+    new_person.form['last_name'] = 'Person'
     new_person.form['picture_url'] = 'https://example.org/portrait.jpg'
     person = new_person.form.submit().follow()
 
