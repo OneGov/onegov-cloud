@@ -412,6 +412,14 @@ def test_cli(
     assert '[admin]' not in result.output
     assert '[editor]' in result.output
 
+    # give the user a source, as an LDAP login would, so we can check it is
+    # cleared on deactivation (otherwise it can't be reactivated via the UI)
+    session = session_manager.session()
+    user = session.query(User).filter_by(username='admin@example.org').one()
+    user.source = 'ldap'
+    user.source_id = 'x'
+    commit()
+
     # Deactivate user
     login('admin@example.org', totp='very_secret')
     result = runner.invoke(cli, [
@@ -429,6 +437,13 @@ def test_cli(
     assert result.exit_code == 0
     assert 'admin@example.org' in result.output
     assert '✘' in result.output
+
+    # the source must have been cleared so the user can be reactivated
+    session = session_manager.session()
+    user = session.query(User).filter_by(username='admin@example.org').one()
+    assert user.active is False
+    assert user.source is None
+    assert user.source_id is None
 
     # List all sessions, check if logged-out
     result = runner.invoke(cli, [
