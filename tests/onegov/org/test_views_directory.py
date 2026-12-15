@@ -733,16 +733,17 @@ def test_bug_semicolons_in_choices_with_filters(client: Client) -> None:
     page = client.get('/directories/choices')
     assert 'B (1)' in page
 
-    # Get the url with the filter
-    url = page.pyquery('.blank-label > a')[0].attrib['href']
-    assert {
-        link.attrib.get('rel') for link in page.pyquery('.blank-label > a')
-    } == {'nofollow'}
-    page = client.get(url)
+    # The filters are checkboxes in a GET form, not links crawlers follow
+    assert not page.pyquery('.filter-panel a')
+    page = page.select_filter(test_label).submit()
     assert 'Choices' in page
+    assert URL(page.request.url).query_param('keywords') == (
+        f'choice:{test_label}')
+    assert page.pyquery('.filter-panel input[checked]').attr('value') == (
+        f'choice:{test_label}')
 
     # Test that ordering is as defined by form and not alphabetically
-    tags = page.pyquery('ul.tags a')
+    tags = page.pyquery('ul.tags .blank-label')
     assert [t.text for t in tags] == [f'{test_label} (1)', 'B (1)', 'C (1)']
 
 
@@ -801,11 +802,11 @@ def test_directory_export(client: Client) -> None:
     assert events is not None
     export_page = client.get('/directories/events/+export')
 
-    # Does not find A (1) link by its text otherwise
-    filtered_url = export_page.pyquery(
-        '.filter-panel a:first-of-type')[0].attrib['href']
-
-    export_page = client.get(filtered_url)
+    export_page = export_page.select_filter('A (').submit()
+    assert URL(export_page.request.url).path() == (
+        '/directories/events/+export')
+    assert URL(export_page.request.url).query_param('keywords') == (
+        'category:A')
     export_page.form['file_format'] = 'csv'
     export_view = export_page.form.submit()
     export_view_url = export_view.headers['location']

@@ -246,6 +246,7 @@ def get_common_asset() -> Iterator[str]:
     yield 'lazyalttext.js'
     yield 'lazysizes.js'
     yield 'button-toggler.js'
+    yield 'filter-form.js'
     yield 'common.js'
     yield '_blank.js'
     yield 'homepage_video_or_slider.js'

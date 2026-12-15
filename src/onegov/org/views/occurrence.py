@@ -7,14 +7,15 @@ from onegov.core.security import Public, Private
 from onegov.core.utils import linkify, normalize_for_url
 from onegov.event import Occurrence, OccurrenceCollection
 from onegov.org import _, OrgApp
-from onegov.org.elements import Link
-from onegov.core.elements import Link as CoreLink
+from onegov.org.converters import keywords_encode
+from onegov.org.elements import FilterForm, FilterOption, Link
 from onegov.org.forms import ExportForm, EventImportForm
 from onegov.org.layout import OccurrenceLayout, OccurrencesLayout
 from onegov.org.views.utils import show_tags, show_filters
 from onegov.ticket import TicketCollection
 from operator import itemgetter
 from sedate import as_datetime, replace_timezone
+from webob.multidict import MultiDict
 
 
 from typing import NamedTuple, TYPE_CHECKING
@@ -29,14 +30,13 @@ if TYPE_CHECKING:
 
 class Filter(NamedTuple):
     title: str
-    tags: tuple[CoreLink, ...]
+    tags: tuple[FilterOption, ...]
 
 
 def get_filters(
     request: OrgRequest,
     self: OccurrenceCollection,
-    keyword_counts: Mapping[str, Mapping[str, int]],
-    view_name: str = ''
+    keyword_counts: Mapping[str, Mapping[str, int]]
 ) -> list[Filter]:
 
     filters = []
@@ -48,30 +48,15 @@ def get_filters(
     def get_count(keyword: str, value: str) -> int:
         return keyword_counts.get(keyword, {}).get(value, 0)
 
-    def link_title(field_id: str, value: str) -> str:
-        count = keyword_counts.get(field_id, {}).get(value, 0)
-        return f'{value} ({count})'
-
     for keyword, title, values in self.available_filters(sort_choices=False):
         selected = self.filter_keywords.getall(keyword)
         options = tuple(
-            CoreLink(
-                text=link_title(keyword, value),
+            FilterOption(
+                text=f'{value} ({get_count(keyword, value)})',
+                name='filter_keywords',
+                value=keywords_encode({keyword: [value]}),
                 active=value in selected,
-                rounded=keyword in radio_fields,
-                attrs={
-                    'rel': 'nofollow',
-                    'ic-get-from': request.link(
-                        self.for_toggled_keyword_value(
-                            keyword,
-                            value,
-                            singular=keyword in radio_fields,
-                        ),
-                        name=view_name
-                    ),
-                    'ic-target': '#content',
-                    'ic-select-from-response': '#content',
-                }
+                exclusive=keyword if keyword in radio_fields else None,
             ) for value in values if get_count(keyword, value)
         )
         if not options:
@@ -112,36 +97,23 @@ def view_occurrences(
         self.set_event_filter_fields(request.app.org.event_filter_fields)
 
         keyword_counts = self.keyword_counts()
-        filters = get_filters(request, self, keyword_counts,
-                              view_name='filters')
+        filters = get_filters(request, self, keyword_counts)
 
     if filter_type in ('tags', 'tags_and_filters'):
         tags = [
-            Link(
+            FilterOption(
                 text=translation + f' ({self.tag_counts[tag]})',
-                url='#',
-                attributes={
-                    'rel': 'nofollow',
-                    'ic-get-from': request.link(
-                        self.for_filter(tag=tag), name='filters'),
-                    'ic-target': '#content',
-                    'ic-select-from-response': '#content',
-                },
+                name='tags',
+                value=tag,
                 active=tag in self.tags
             ) for tag, translation in used_tags if self.tag_counts[tag]
         ]
 
     locations = [
-        Link(
+        FilterOption(
             text=location,
-            url='#',
-            attributes={
-                'rel': 'nofollow',
-                'ic-get-from': request.link(
-                    self.for_filter(location=location), name='filters'),
-                'ic-target': '#content',
-                'ic-select-from-response': '#content',
-            },
+            name='locations',
+            value=location,
             active=location in self.locations
         ) for location in sorted(
             request.app.org.event_locations,
@@ -157,39 +129,40 @@ def view_occurrences(
         ('month', _('This month')),
         ('past', _('Past events')),
     )
+    # a date range replaces the start and end date chosen in the form
     ranges = [
-        Link(
-            text=_('All'),
-            url='#',
-            attributes={
-                'rel': 'nofollow',
-                'ic-get-from': request.link(
-                    self.for_filter(start=None, end=None), name='filters'),
-                'ic-target': '#content',
-                'ic-select-from-response': '#content',
-            },
-            active=not (self.range or self.start or self.end)
+        FilterOption(
+            text=request.translate(_('All')),
+            name='range',
+            value='',
+            active=not (self.range or self.start or self.end),
+            exclusive='range',
+            clears=('start', 'end')
         )
     ] + [
-        Link(
-            text=label,
-            url='#',
-            attributes={
-                'rel': 'nofollow',
-                'ic-get-from': request.link(
-                    self.for_filter(range=range, start=None, end=None),
-                    name='filters'),
-                'ic-target': '#content',
-                'ic-select-from-response': '#content',
-            },
-            active=range == self.range
+        FilterOption(
+            text=request.translate(label),
+            name='range',
+            value=range,
+            active=range == self.range,
+            exclusive='range',
+            clears=('start', 'end')
         ) for range, label in range_labels
     ]
+
+    # all the filters are submitted by the filter form
+    unfiltered = self.for_filter(tags=(), locations=(), start=None, end=None)
+    unfiltered.filter_keywords = MultiDict()
+    filter_form = FilterForm(request.link(unfiltered), target='#content')
+
+    if request.is_xhr:
+        @request.after
+        def push_canonical_url(response: BaseResponse) -> None:
+            response.headers['X-IC-PushURL'] = request.link(self)
 
     files = list(request.app.org.event_files)
 
     return {
-        'active_tags': self.tags,
         'add_link': request.link(self, name='new'),
         'date_placeholder': date.today().isoformat(),
         'end': self.end.isoformat() if self.end else '',
@@ -200,6 +173,7 @@ def view_occurrences(
         'tags': tags,
         'files': files,
         'filters': filters,
+        'filter_form': filter_form,
         'locations': locations,
         'title': _('Events'),
         'search_widget': self.search_widget,
@@ -211,32 +185,6 @@ def view_occurrences(
         'header_html': request.app.org.event_header_html,
         'footer_html': request.app.org.event_footer_html,
     }
-
-
-@OrgApp.html(
-    model=OccurrenceCollection,
-    template='occurrences.pt',
-    permission=Public,
-    name='filters'
-)
-def view_occurrences_filters(
-    self: OccurrenceCollection,
-    request: OrgRequest,
-    layout: OccurrencesLayout | None = None
-) -> RenderData | BaseResponse:
-    """ Renders the filtered occurrences for an intercooler request. Non-XHR
-    requests (bots, no-JS) are bounced to the bare collection so the filter url
-    combinations are never served. """
-
-    if not request.is_xhr:
-        return redirect(request.class_link(OccurrenceCollection))
-
-    @request.after
-    def push_canonical_url(response: BaseResponse) -> None:
-        # push the clean /events?... url instead of /events/filters
-        response.headers['X-IC-PushURL'] = request.link(self)
-
-    return view_occurrences(self, request, layout)
 
 
 @OrgApp.html(model=Occurrence, template='occurrence.pt', permission=Public)

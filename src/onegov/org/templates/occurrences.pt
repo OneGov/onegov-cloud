@@ -30,62 +30,45 @@
                     </div>
                 </div>
 
-                <div class="filter-panel" tal:condition="filters">
-                    <div tal:repeat="filter filters" class="filter-periods">
-                        <h2 class="filter-title">${filter.title}</h2>
-                        <div metal:use-macro="layout.macros['tags_collapsed']" tal:define="tags filter.tags" />
-                    </div>
-                </div>
-
-                <div class="tag-filters borderless-side-panel" tal:condition="tags">
-                    <h2 i18n:translate>Tag</h2>
-                    <div class="occurrences-filter-tags">
-                        <tal:b tal:repeat="tag tags">
-                            <span class="blank-label click-through ${tag.active and 'active' or ''}">
-                                <tal:b replace="tag(request)"></tal:b>
-                            </span>
-                        </tal:b>
-                    </div>
-                </div>
-
-                <div class="location-filters borderless-side-panel" tal:condition="locations">
-                    <h2 i18n:translate>Location</h2>
-                    <div class="occurrences-filter-locations">
-                        <div class="filter-panel">
-                            <ul class="tags">
-                                <li tal:repeat="location locations">
-                                    <span class="blank-label click-through ${location.active and 'active' or ''}">
-                                        <tal:b replace="location(request)"></tal:b>
-                                    </span>
-                                </li>
-                            </ul>
+                <metal:b use-macro="layout.macros['filter_form']">
+                    <tal:b metal:fill-slot="filters">
+                        <div class="filter-panel" tal:condition="filters">
+                            <div tal:repeat="filter filters" class="filter-periods">
+                                <h2 class="filter-title">${filter.title}</h2>
+                                <div metal:use-macro="layout.macros['filter_tags_collapsed']" tal:define="tags filter.tags" />
+                            </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="date-filters borderless-side-panel">
-                    <h2 i18n:translate>Date</h2>
-                    <div class="occurrences-filter-ranges">
-                        <div class="filter-panel">
-                            <ul class="tags">
-                                <li tal:repeat="range ranges">
-                                    <span class="blank-label click-through rounded ${range.active and 'active' or ''}">
-                                        <tal:b replace="range(request)"></tal:b>
-                                    </span>
-                                </li>
-                            </ul>
+                        <div class="tag-filters borderless-side-panel" tal:condition="tags">
+                            <h2 i18n:translate>Tag</h2>
+                            <div class="occurrences-filter-tags">
+                                <tal:b tal:repeat="option tags">
+                                    <metal:b use-macro="layout.macros['filter_tag']" />
+                                </tal:b>
+                            </div>
                         </div>
-                    </div>
 
-                    <metal:b use-macro="layout.macros['date-range-selector']">
-                        <tal:b metal:fill-slot="before-date-range">
-                            <input type="hidden" name="range" value="">
-                            <tal:b tal:repeat="tag active_tags">
-                                <input type="hidden" name="tags" value="${tag}">
-                            </tal:b>
-                        </tal:b>
-                    </metal:b>
-                </div>
+                        <div class="location-filters borderless-side-panel" tal:condition="locations">
+                            <h2 i18n:translate>Location</h2>
+                            <div class="occurrences-filter-locations">
+                                <div class="filter-panel">
+                                    <div metal:use-macro="layout.macros['filter_tags']" tal:define="tags locations" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="date-filters borderless-side-panel">
+                            <h2 i18n:translate>Date</h2>
+                            <div class="occurrences-filter-ranges">
+                                <div class="filter-panel">
+                                    <div metal:use-macro="layout.macros['filter_tags']" tal:define="tags ranges" />
+                                </div>
+                            </div>
+
+                            <metal:b use-macro="layout.macros['date-range-selector']" />
+                        </div>
+                    </tal:b>
+                </metal:b>
 
                 <div class="side-panel files-panel occurrence-documents" tal:condition="files">
                     <h3 i18n:translate>Documents</h3>

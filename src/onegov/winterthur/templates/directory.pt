@@ -33,12 +33,16 @@
                 <p tal:case="False">${directory.configuration.empty_notice}</p>
             </tal:b>
 
-            <div class="filter-panel" tal:condition="filters">
-                <div tal:repeat="filter filters" class="filter-periods">
-                    <h2 class="filter-title">${filter.title}</h2>
-                    <div metal:use-macro="layout.macros['tags']" tal:define="tags filter.tags" />
-                </div>
-            </div>
+            <metal:b use-macro="layout.macros['filter_form']" tal:condition="filters">
+                <tal:b metal:fill-slot="filters">
+                    <div class="filter-panel">
+                        <div tal:repeat="filter filters" class="filter-periods">
+                            <h2 class="filter-title">${filter.title}</h2>
+                            <div metal:use-macro="layout.macros['filter_tags']" tal:define="tags filter.tags" />
+                        </div>
+                    </div>
+                </tal:b>
+            </metal:b>
 
             <div class="submit-yours" tal:condition="directory.enable_submissions">
                 <dl>

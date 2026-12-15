@@ -9,11 +9,13 @@ from tests.onegov.town6.common import step_class
 from tests.shared.utils import create_pdf
 from unittest.mock import patch
 from webtest import Upload
+from webtest.forms import Checkbox
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from unittest.mock import MagicMock
+    from tests.shared.client import ExtendedResponse
     from .conftest import Client
 
 
@@ -288,9 +290,8 @@ def test_hide_event_submission_option(client: Client) -> None:
 
 
 def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
-    """ Filters route through an intercooler ``filters`` sub-view that bounces
-    non-XHR requests to the bare collection, so bots can't crawl the filter
-    url explosion. """
+    """ All the filters (tags, locations, keyword filters and date ranges)
+    are checkboxes in a GET form, which crawlers don't submit. """
 
     # enable keyword filters (the ``filter-periods`` group) in addition to
     # tags and ranges, and assign one to an event so it renders
@@ -308,37 +309,73 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
     event.form.submit()
     client.logout()
 
+    def titles(page: ExtendedResponse) -> set[str]:
+        return {e.text for e in page.pyquery('.occurrence h5')}
+
     page = client.get('/events')
+    unfiltered = titles(page)
 
-    # filter link: the filter url lives only in ic-get-from (intercooler);
-    # the href never exposes it, so crawlers can't follow the url explosion
-    anchors = page.pyquery(
-        '.occurrences-filter-tags a, '
-        '.occurrences-filter-ranges a, '
-        '.occurrences-filter-locations a, '
-        '.filter-periods a'
+    assert page.pyquery('.filter-periods input[type="checkbox"]')
+    assert page.pyquery('.occurrences-filter-tags input[type="checkbox"]')
+
+    # the filter form submits the checked choices to the canonical url
+    forms = page.pyquery('form')
+    index = next(
+        i for i, form in enumerate(forms)
+        if 'filter-form' in form.attrib.get('class', '')
     )
-    assert page.pyquery('.filter-periods a')  # keyword filters rendered
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert anchor.attrib['href'] == '#'
-        assert '/events/filters?' in url
+    form = page.forms[index]
+    assert form.method == 'GET'
+    assert form.action.endswith('/events')
 
-        # non-XHR (bot / no JavaScript): bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/events')
+    checkbox = form.get('filter_keywords', index=0)
+    assert checkbox._value == 'kategorie:Sport'
+    checkbox.checked = True
+    filtered = form.submit()
+    assert 'filter_keywords=kategorie%3ASport' in filtered.request.url
+    assert titles(filtered) == {'Fussballturnier'}
+    assert filtered.pyquery('.filter-periods input[checked]')
 
-        # XHR: filtered content + clean pushed url
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
-        assert '/events/filters' not in response.headers['X-IC-PushURL']
-        filtered = {e.text for e in response.pyquery('.occurrence h5')}
-        unfiltered = {
-            e.text for e in client.get('/events').pyquery('.occurrence h5')}
-        # the filtered content is a subset of the full list
-        assert filtered <= unfiltered
+    # submitted through intercooler, the canonical url is pushed
+    response = client.get(
+        filtered.request.url + '&ic-request=true&ic-element-id=x', xhr=True)
+    pushed = response.headers['X-IC-PushURL']
+    assert '/events?' in pushed
+    assert 'filter_keywords=kategorie%3ASport' in pushed
+    assert 'ic-' not in pushed
 
+    # the date ranges are part of the filter form as well
+    assert not page.pyquery('.occurrences-filter-ranges a')
+    form = page.filter_form
+    ranges = {
+        field._value: field  # type: ignore[attr-defined]
+        for field in form.fields['range']
+        if isinstance(field, Checkbox)
+    }
+    assert set(ranges) == {
+        '', 'today', 'tomorrow', 'weekend', 'week', 'month', 'past'}
+    assert ranges[''].checked
+    assert form['start'].value == ''
+    assert form['end'].value == ''
+
+    # the start and end date are submitted along with the ranges
+    ranges[''].checked = False
+    ranges['week'].checked = True
+    filtered = form.submit()
+    assert 'range=week' in filtered.request.url
+    assert titles(filtered) <= unfiltered
+    checked = filtered.pyquery('.occurrences-filter-ranges input[checked]')
+    assert [c.attrib['value'] for c in checked] == ['week']
+
+    # a date range takes precedence over the (derived) start and end date
+    assert filtered.filter_form['start'].value
+    filtered = filtered.filter_form.submit()
+    assert 'range=week' in filtered.request.url
+    checked = filtered.pyquery('.occurrences-filter-ranges input[checked]')
+    assert [c.attrib['value'] for c in checked] == ['week']
+
+    # the intercooler sub-view the date ranges used is gone
+    client.get('/events/filters?range=week', status=404)
 
 def test_view_occurrences_event_documents(client: Client) -> None:
     page = client.get('/events')
