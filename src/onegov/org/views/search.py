@@ -1,5 +1,4 @@
 import morepath
-import transaction
 
 from onegov.core.security import Public
 from onegov.core.templates import render_macro
@@ -9,7 +8,6 @@ from onegov.org.layout import DefaultLayout
 from onegov.org.forms import SearchForm
 from onegov.org.models import Search
 from onegov.search import SearchOfflineError
-from sqlalchemy.exc import InternalError, OperationalError
 from webob import exc
 
 
@@ -41,20 +39,8 @@ def search(
             'layout': layout,
             'connection': False
         }
-    try:
-        available_results = self.available_results
-    except (InternalError, OperationalError):
-        # reset transaction machinery so our transaction is no longer doomed
-        transaction.abort()
-        transaction.begin()
-        # probably some malicious search term, that tried to burn CPU cycles
-        # we just pretend we succeeded but return no results
-        available_results = self.__dict__['available_results'] = 0
-        self.__dict__['subset_count'] = 0
-        self.__dict__['batch'] = ()
-
     resultslabel = _('${count} Results', mapping={
-        'count': available_results
+        'count': self.available_results
     })
 
     if 'lucky' in request.GET:

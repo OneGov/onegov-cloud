@@ -6,7 +6,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import mapped_column, relationship, Mapped
 from uuid import uuid4, UUID
 
-from onegov.core.collection import GenericCollection, Pagination
+from onegov.core.collection import GenericCollection
 from onegov.core.orm import Base
 from onegov.core.orm.mixins import (
     ContentMixin,
@@ -20,7 +20,7 @@ from onegov.org import _
 from onegov.org.models.extensions import AccessExtension
 from onegov.org.models.extensions import GeneralFileLinkExtension
 from onegov.org.models.extensions import PublicationExtension
-from onegov.search import ORMSearchable, SearchIndex
+from onegov.search import ORMSearchable, SearchableModelPagination, SearchIndex
 from onegov.search.utils import language_from_locale
 from sedate import as_datetime, replace_timezone
 
@@ -320,7 +320,7 @@ class PoliticalBusinessParticipation(Base, ContentMixin):
 
 class PoliticalBusinessCollection(
     GenericCollection[PoliticalBusiness, UUID],
-    Pagination[PoliticalBusiness]
+    SearchableModelPagination[PoliticalBusiness]
 ):
 
     def __init__(

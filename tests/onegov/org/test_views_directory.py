@@ -1798,6 +1798,14 @@ def test_directory_search_widget(client_with_fts: Client) -> None:
     assert 'Pilatus Clubs' in page
     assert 'Pilatus Bars' not in page
 
+    # a malicious search term that produces an over-complex tsquery must
+    # not result in a visible error
+    page = client.get(
+        '/directories/clubs?search=inline'
+        '&search_query={"term"%3A"----------------------------------Pilatus"}')
+    assert page.status_code == 200
+    assert 'Pilatus Clubs' not in page
+
 
 def test_directory_search_preserves_filter(client_with_fts: Client) -> None:
     client = client_with_fts

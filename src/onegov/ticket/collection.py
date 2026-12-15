@@ -5,6 +5,7 @@ from functools import cached_property
 from onegov.core.collection import Pagination
 from onegov.core.custom import msgpack
 from onegov.pay.collections import InvoiceCollection
+from onegov.search import SearchableModelPagination
 from onegov.ticket import handlers as global_handlers
 from onegov.ticket.models.invoice import TicketInvoice
 from onegov.ticket.models.invoice_item import TicketInvoiceItem
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
         archived: int
 
 
-class TicketCollectionPagination(Pagination[Ticket]):
+class TicketCollectionPagination(SearchableModelPagination[Ticket]):
 
     if TYPE_CHECKING:
         # forward declare query

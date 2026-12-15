@@ -10,7 +10,7 @@ from onegov.org.forms import PersonForm
 from onegov.org.layout import PersonLayout, PersonCollectionLayout
 from onegov.org.models import AtoZ, Topic
 from onegov.people import Person, PersonCollection
-from onegov.search import SearchIndex
+from onegov.search import SearchIndex, suppress_overcomplex_tsquery_error
 from onegov.search.utils import language_from_locale
 from markupsafe import Markup
 
@@ -138,7 +138,9 @@ def view_people(
     query = self.query().order_by(Person.last_name, Person.first_name)
     query = people_by_organisation(query, selected_org, selected_sub_org)
     query = people_by_search_term(query, selected_search, request.locale)
-    people = query.all()
+    people: list[Person] = []
+    with suppress_overcomplex_tsquery_error(request.session):
+        people = query.all()
 
     class AtoZPeople(AtoZ[Person]):
 
