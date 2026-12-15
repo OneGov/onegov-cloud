@@ -1,5 +1,6 @@
 import babel
 import os
+import pytest
 import transaction
 
 from datetime import date, timedelta
@@ -423,9 +424,14 @@ def test_view_occurrences_event_information(client: Client) -> None:
     assert 'My bold Footer' in page.pyquery('.event-footer').text()
 
 
-def test_event_edit_has_inline_submit_button(client: Client) -> None:
-    # OGC-3735: submit button must be in the form, not only the header edit
-    # bar which is hidden inside an iframe (`.framed #header`)
+@pytest.mark.parametrize('framed', [False, True])
+def test_event_edit_on_review_can_be_saved(
+    client: Client, framed: bool
+) -> None:
+    # OGC-3735: editing an event on the review step ("Kontrolle") must offer
+    # a way to finish. Normally that's the header edit bar's Save button, but
+    # that header is hidden inside an iframe (`.framed #header`), so framed
+    # edits instead render the submit button inside the form.
     form_page = client.get('/events').click("Veranstaltung erfassen")
     start_date = date.today() + timedelta(days=1)
 
@@ -440,22 +446,29 @@ def test_event_edit_has_inline_submit_button(client: Client) -> None:
     form_page.form['end_date'] = start_date.isoformat()
     form_page.form['repeat'] = 'without'
 
-    preview_page = form_page.form.submit().follow()
-
+    # creating lands on the review step, which links to the edit view
+    review_page = form_page.form.submit().follow()
     edit_url = (
-        preview_page.pyquery('a:contains("Bearbeiten")')[0].attrib)['href']
-    sep = '&' if '?' in edit_url else '?'
-    edit_page = client.get(f'{edit_url}{sep}framed=true')
+        review_page.pyquery('a:contains("Bearbeiten")')[0].attrib)['href']
+    if framed:
+        sep = '&' if '?' in edit_url else '?'
+        edit_url = f'{edit_url}{sep}framed=true'
+    edit_page = client.get(edit_url)
 
-    # submit button must be inside the form, never in the (hidden) header
-    assert edit_page.pyquery(
-        '#main-form input[type="submit"], #main-form button[type="submit"]'
-    )
-    assert not edit_page.pyquery(
-        '#header input[type="submit"], #header button[type="submit"]'
-    )
+    if framed:
+        # framed: save and abort live in the form, header edit bar suppressed
+        assert edit_page.pyquery('#main-form input[type="submit"]')
+        assert edit_page.pyquery('#main-form a.cancel-button')
+        assert not edit_page.pyquery('#header .edit-bar button.save-link')
+        assert not edit_page.pyquery('#header .edit-bar a.cancel-link')
+    else:
+        # non-framed: save and abort live in the header edit bar, not the form
+        assert edit_page.pyquery('#header .edit-bar button.save-link')
+        assert edit_page.pyquery('#header .edit-bar a.cancel-link')
+        assert not edit_page.pyquery('#main-form input[type="submit"]')
+        assert not edit_page.pyquery('#main-form a.cancel-button')
 
     # and submitting it saves
     edit_page.form['title'] = "My edited Event"
-    preview_page = edit_page.form.submit().follow()
-    assert "My edited Event" in preview_page
+    review_page = edit_page.form.submit().follow()
+    assert "My edited Event" in review_page
