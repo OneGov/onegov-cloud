@@ -3,7 +3,6 @@ import morepath
 
 from morepath.request import Response
 from onegov.core.crypto import random_token
-from onegov.core.elements import Link as CoreLink
 from onegov.core.security import Private, Public
 from onegov.event import Event, EventCollection, OccurrenceCollection
 from onegov.form import merge_forms
@@ -499,24 +498,11 @@ def handle_edit_event(
 
     layout = layout or EventLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
+    layout.editbar_links = []
     cancel_url = request.return_to_url(
         request.link(view_ticket) if view_ticket is not None
         else request.link(self)
     )
-
-    # the header edit bar is hidden in an iframe, render buttons in the form
-    framed = request.GET.get('framed') == 'true'
-    extra: RenderData = {}
-    if not framed:
-        layout.editmode_links[1] = CoreLink(
-            text=_('Cancel'),
-            url=cancel_url,
-            attrs={'class': 'cancel-link'}
-        )
-        layout.edit_mode = True
-    else:
-        layout.editbar_links = []
-        extra = {'cancel': cancel_url, 'button_text': _('Save')}
 
     callout = None
     if self.source:
@@ -531,7 +517,9 @@ def handle_edit_event(
         'form': form,
         'form_width': 'large',
         'callout': callout,
-        **extra,
+        'cancel': cancel_url,
+        'hide_cancel': True,
+        'button_text': _('Save'),
     }
 
 

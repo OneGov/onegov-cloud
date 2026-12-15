@@ -428,10 +428,8 @@ def test_view_occurrences_event_information(client: Client) -> None:
 def test_event_edit_on_review_can_be_saved(
     client: Client, framed: bool
 ) -> None:
-    # OGC-3735: editing an event on the review step ("Kontrolle") must offer
-    # a way to finish. Normally that's the header edit bar's Save button, but
-    # that header is hidden inside an iframe (`.framed #header`), so framed
-    # edits instead render the submit button inside the form.
+    # OGC-3735: editing on the review step must be finishable framed or not,
+    # so the controls live in the form, not the iframe-hidden header edit bar
     form_page = client.get('/events').click("Veranstaltung erfassen")
     start_date = date.today() + timedelta(days=1)
 
@@ -455,18 +453,11 @@ def test_event_edit_on_review_can_be_saved(
         edit_url = f'{edit_url}{sep}framed=true'
     edit_page = client.get(edit_url)
 
-    if framed:
-        # framed: save and abort live in the form, header edit bar suppressed
-        assert edit_page.pyquery('#main-form input[type="submit"]')
-        assert edit_page.pyquery('#main-form a.cancel-button')
-        assert not edit_page.pyquery('#header .edit-bar button.save-link')
-        assert not edit_page.pyquery('#header .edit-bar a.cancel-link')
-    else:
-        # non-framed: save and abort live in the header edit bar, not the form
-        assert edit_page.pyquery('#header .edit-bar button.save-link')
-        assert edit_page.pyquery('#header .edit-bar a.cancel-link')
-        assert not edit_page.pyquery('#main-form input[type="submit"]')
-        assert not edit_page.pyquery('#main-form a.cancel-button')
+    # save and abort live in the form, never in the (iframe-hidden) header
+    assert edit_page.pyquery('#main-form input[type="submit"]')
+    assert edit_page.pyquery('#main-form a.cancel-button')
+    assert not edit_page.pyquery('#header .edit-bar button.save-link')
+    assert not edit_page.pyquery('#header .edit-bar a.cancel-link')
 
     # and submitting it saves
     edit_page.form['title'] = "My edited Event"
