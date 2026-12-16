@@ -177,8 +177,8 @@ class Form(BaseForm):
         ) -> Markup:
 
             field_render_kw = field.render_kw or {}
-            existing = field_render_kw.get('class_',
-                                           field_render_kw.get('class', ''))
+            existing = field_render_kw.get(
+                'class_', field_render_kw.get('class', ''))
             extra = render_kw.pop('class_', render_kw.pop('class', ''))
 
             if field.type in ('BooleanField', 'CheckboxField'):
