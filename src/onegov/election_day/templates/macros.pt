@@ -1633,15 +1633,15 @@
 </metal:result_tabs>
 
 <metal:vote_result_overview define-macro="vote_result_overview" i18n:domain="onegov.election_day">
-    <tal:block condition="layout.completed">
+    <tal:block condition="layout.has_results and layout.completed">
         <div metal:use-macro="layout.macros['result_status']" />
     </tal:block>
-
+    <h2 tal:condition="vote.domain == 'municipality' and layout.has_results and not layout.completed" i18n:translate="">Statistics</h2>
     <div metal:use-macro="layout.macros['vote_factoids']" />
 
-    <tal:block tal:condition="layout.type == 'simple' and layout.menu" tal:define="navigation_class 'vote-result-navigation'"
+    <tal:block tal:condition="layout.type == 'simple' or not layout.has_results" tal:define="navigation_class 'vote-result-navigation'"
                metal:use-macro="layout.macros['result_tabs']" />
-    <div class="vote-result-navigation" tal:condition="layout.type == 'complex' and layout.menu">
+    <div class="vote-result-navigation" tal:condition="layout.type == 'complex' and layout.has_results">
         <div metal:use-macro="layout.macros['tab_menu']" />
     </div>
 </metal:vote_result_overview>
@@ -1751,14 +1751,10 @@
 </metal:vote_factoids>
 
 <metal:vote_downloads define-macro="vote_downloads" i18n:domain="onegov.election_day">
-    <tal:block tal:condition="not layout.has_results">
-        <div metal:use-macro="layout.macros['vote_factoids']" />
-        <tal:block tal:define="navigation_class 'vote-result-navigation'" metal:use-macro="layout.macros['result_tabs']" />
-    </tal:block>
+    <div metal:use-macro="layout.macros['vote_result_overview']" />
     <div class="results-band py-3 py-md-4" tal:define="model vote">
-        <h2 tal:condition="layout.tab != 'data' or not layout.has_results"
-            tal:attributes="class 'visually-hidden' if not layout.has_results else None" i18n:translate="">Downloads</h2>
-        <h3 tal:condition="layout.tab == 'data' and layout.has_results" class="visually-hidden" i18n:translate="">Downloads</h3>
+        <h2 tal:condition="not layout.has_results" class="visually-hidden" i18n:translate="">Downloads</h2>
+        <h3 tal:condition="layout.has_results" class="visually-hidden" i18n:translate="">Downloads</h3>
         <div metal:use-macro="layout.macros['pdf_download']"/>
         <div metal:use-macro="layout.macros['open_data_download']"/>
     </div>

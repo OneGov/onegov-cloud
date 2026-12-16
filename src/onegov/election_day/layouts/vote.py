@@ -301,8 +301,13 @@ class VoteLayout(DetailLayout):
 
     @cached_property
     def menu(self) -> NestedMenu:
-        # Until counting starts, every detail URL shows the downloads tab.
-        active_tab = self.tab if self.has_results else 'data'
+        # Municipal overviews show downloads below the figures instead of
+        # a breakdown by municipality, even once counting has started.
+        municipal = self.model.domain == 'municipality'
+        active_tab = self.tab
+        if not self.has_results or (municipal and self.scope == 'entities'):
+            active_tab = 'data'
+
         if self.type == 'complex':
             result: NestedMenu = []
 
@@ -315,7 +320,7 @@ class VoteLayout(DetailLayout):
                     (
                         self.subtitle(tab),
                         self.request.link(self.model, tab),
-                        self.tab == tab,
+                        active_tab == tab,
                         []
                     ) for tab in (
                         f'{prefix}-entities',
@@ -327,7 +332,7 @@ class VoteLayout(DetailLayout):
                     result.append((
                         title,
                         '',
-                        self.tab.startswith(prefix),
+                        active_tab.startswith(prefix),
                         submenu
                     ))
             result.append((
@@ -338,13 +343,23 @@ class VoteLayout(DetailLayout):
             ))
             return result
 
+        tabs = self.all_tabs
+        if municipal:
+            tabs = ('districts', 'statistics', 'data')
+            # A single row without expats repeats the figures above the tabs.
+            if (
+                active_tab == 'data' and not self.has_districts
+                and not self.summarize and not self.ballot.expats
+            ):
+                tabs = ('data',)
+
         return [
             (
                 self.title(tab),
                 self.request.link(self.model, tab),
                 active_tab == tab,
                 []
-            ) for tab in self.all_tabs if self.tab_visible(tab)
+            ) for tab in tabs if self.tab_visible(tab)
         ]
 
     @cached_property

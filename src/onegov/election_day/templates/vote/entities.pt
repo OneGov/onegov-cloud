@@ -42,12 +42,6 @@
 
         </tal:block>
 
-        <tal:block tal:condition="layout.visible and vote.domain == 'municipality'">
-            <tal:block tal:condition="layout.completed" metal:use-macro="layout.macros['result_status']" />
-            <h2 tal:condition="not layout.completed" i18n:translate>Statistics</h2>
-            <div metal:use-macro="layout.macros['vote_factoids']" />
-        </tal:block>
-
         <div tal:condition="not layout.has_results or (layout.visible and vote.domain == 'municipality')"
              metal:use-macro="layout.macros['vote_downloads']" />
         <div metal:use-macro="layout.macros['related_link']" />
