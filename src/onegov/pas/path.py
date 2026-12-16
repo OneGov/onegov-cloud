@@ -46,6 +46,8 @@ if TYPE_CHECKING:
         'parliamentarian_id': str,
         'commission_id': str,
         'plenary_date': date,
+        'sort_by': str,
+        'sort_order': str,
     }
 )
 def get_attendences(
@@ -57,6 +59,8 @@ def get_attendences(
     parliamentarian_id: str | None = None,
     commission_id: str | None = None,
     plenary_date: date | None = None,
+    sort_by: str | None = None,
+    sort_order: str | None = None,
 ) -> AttendenceCollection:
     if settlement_run_id == 'all':
         settlement_run_id = None
@@ -77,6 +81,8 @@ def get_attendences(
         parliamentarian_id=parliamentarian_id,
         commission_id=commission_id,
         plenary_date=plenary_date,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 

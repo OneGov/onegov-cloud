@@ -6,6 +6,7 @@ from onegov.pay import InvoiceItemMeta, Payable, Price
 from onegov.reservation.models.resource import Resource
 from onegov.reservation.pricing_scheme import PRICING_SCHEMES
 from sedate import utcnow
+from sqlalchemy import or_
 from sqlalchemy.orm import object_session
 
 
@@ -49,7 +50,7 @@ class CustomReservation(Reservation, ModelBase, Payable):
 
         A reservation is adjustable when it's not yet been accepted,
         its start date is in the future and its target allocation is
-        partly available.
+        partly available or reservation time ranges are adjustable.
 
         """
         if self.display_start() < utcnow():
@@ -60,7 +61,12 @@ class CustomReservation(Reservation, ModelBase, Payable):
         return session.query(
             self
             ._target_allocations()
-            .filter(Allocation.partly_available.is_(True))
+            .filter(or_(
+                Allocation.partly_available.is_(True),
+                Allocation.data[
+                    'adjustable_reservation_range'
+                ].as_boolean().is_(True)
+            ))
             .exists()
         ).scalar()
 

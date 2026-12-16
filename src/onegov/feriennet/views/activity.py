@@ -128,7 +128,8 @@ def filter_link(
 ) -> Link:
     return Link(text=text, active=active, url=url,
                 rounded=rounded, attrs={
-        'ic-get-from': url
+        'ic-get-from': url,
+        'rel': 'nofollow'
     })
 
 
@@ -719,8 +720,8 @@ def view_activities_for_volunteers(
     filters = {k: v for k, v in filters.items() if v}
     mobile_filters = {k: v for k, v in copy.deepcopy(filters).items() if v}
     active_filter = request.params.get('active-filter', None)
-    adjust_filter_path(filters, suffix='volunteer')
-    adjust_filter_path(mobile_filters, suffix='volunteer')
+    adjust_filter_path(filters, suffix='volunteer-filters')
+    adjust_filter_path(mobile_filters, suffix='volunteer-filters')
 
     # batch-load occasions for all activities
     occasions_by_activity: dict[UUID, list[Occasion]] = {}
@@ -783,6 +784,23 @@ def view_activities_for_volunteers(
         'activity_min_cost': activity_min_cost,
         'activity_spots': activity_spots
     }
+
+
+@FeriennetApp.html(
+    model=VacationActivityCollection,
+    template='activities-for-volunteers.pt',
+    permission=Public,
+    name='volunteer-filters')
+def view_activities_for_volunteers_filters(
+    self: VacationActivityCollection,
+    request: FeriennetRequest
+) -> RenderData | Response:
+
+    if not request.is_xhr:
+        return request.redirect(
+            request.class_link(VacationActivityCollection, name='volunteer'))
+
+    return view_activities_for_volunteers(self, request)
 
 
 @FeriennetApp.html(

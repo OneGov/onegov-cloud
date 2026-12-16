@@ -4,7 +4,9 @@ from babel.numbers import format_decimal
 from datetime import date
 from decimal import Decimal
 from lxml import html
+from onegov.pas.i18n import _
 from onegov.pas.models.attendence import Attendence
+from onegov.pas.models.attendence import TYPES
 from onegov.pas.models.commission import PASCommission
 from onegov.pas.models.commission_membership import PASCommissionMembership
 from onegov.pas.models.party import Party
@@ -16,6 +18,7 @@ from onegov.pas.models.presidential_allowance import (
 )
 from onegov.pas.collections import PASParliamentarianCollection
 from sqlalchemy.orm import selectinload
+from unidecode import unidecode
 from uuid import UUID
 from webob.exc import HTTPBadRequest
 
@@ -57,6 +60,21 @@ def is_active_kantonsrat_member(
     )
 
 
+def periods_overlap(
+    start_a: date | None,
+    end_a: date | None,
+    start_b: date | None,
+    end_b: date | None,
+) -> bool:
+    """Whether two possibly open ended date ranges have any day in common."""
+
+    if start_a and end_b and start_a > end_b:
+        return False
+    if start_b and end_a and start_b > end_a:
+        return False
+    return True
+
+
 def get_attendance_settlement_run(
     request: CoreRequest,
 ) -> SettlementRun | None:
@@ -95,15 +113,30 @@ def get_attendance_parliamentarians(
         .options(selectinload(PASParliamentarian.roles))
         .all()
     )
-    return [
-        parliamentarian
-        for parliamentarian in parliamentarians
-        if is_active_kantonsrat_member(
-            parliamentarian,
-            run.start,
-            run.end,
-        )
-    ]
+    return sorted(
+        (
+            parliamentarian
+            for parliamentarian in parliamentarians
+            if is_active_kantonsrat_member(
+                parliamentarian,
+                run.start,
+                run.end,
+            )
+        ),
+        key=last_name_sort_key,
+    )
+
+
+def last_name_sort_key(
+    parliamentarian: PASParliamentarian | Parliamentarian,
+) -> tuple[str, str]:
+    """Alphabetical by last name, independent of the database collation
+    (umlauts sort like their base letter, case is ignored).
+    """
+    return (
+        unidecode(parliamentarian.last_name or '').casefold(),
+        unidecode(parliamentarian.first_name or '').casefold(),
+    )
 
 
 CLEX_URL = 'https://zg-compwork.clex.ch/frontend/people'
@@ -180,9 +213,13 @@ def is_president_for_attendance(
     attendance: Attendence,
 ) -> bool:
     """Whether the president rate applies. A plenary session has no
-    commission, there the Kantonsratspräsidium decides.
+    commission, there the Kantonsratspräsidium decides. A substitute of the
+    presidency is paid like the presidency.
 
     """
+    if attendance.presidential_substitute:
+        return True
+
     if attendance.type == 'plenary':
         return is_kantonsrat_president(parliamentarian, attendance.date)
 
@@ -193,6 +230,21 @@ def is_president_for_attendance(
         on_date=attendance.date,
         commission_id=attendance.commission_id,
     )
+
+
+def attendance_type_label(
+    request: CoreRequest,
+    attendance: Attendence,
+) -> str:
+    """The translated type, marking a substitute of the presidency since
+    it is paid with the president rate.
+
+    """
+    label = request.translate(TYPES[attendance.type])
+    if attendance.presidential_substitute:
+        marker = request.translate(_('Presidential substitute'))
+        label = f'{label} ({marker})'
+    return label
 
 
 def get_parliamentarians_with_settlements(

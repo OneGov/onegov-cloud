@@ -89,16 +89,20 @@ def test_view_election_compound_districts(
     client.get('/locale/de_CH').follow()
 
     login(client)
-    upload_election_compound(client)
+    with freeze_time('2026-12-08 10:26:22'):  # UTC
+        upload_election_compound(client)
 
-    districts = client.get('/elections/elections/districts')
-    assert "Alvaschein" in districts
-    assert "Belfort" in districts
-    assert '0 von 2' in districts
-    assert '0 von 15' in districts
-    assert "0 von 10" in districts
-    assert "0 von 5" in districts
-    assert "1 von 2" in districts
+    districts_page = client.get('/elections/elections/districts')
+    assert "Alvaschein" in districts_page
+    assert "Belfort" in districts_page
+    assert '0 von 2' in districts_page
+    assert '0 von 15' in districts_page
+    assert "0 von 10" in districts_page
+    assert "0 von 5" in districts_page
+    assert "1 von 2" in districts_page
+
+    # the status callout must carry the last result change date, not a blank
+    assert 'Aktualisiert</span>: 08.12.2026, 11:26:22' in districts_page.text
 
     map = client.get('/elections/elections/districts-map')
     assert '/elections/elections/by-district' in map

@@ -109,7 +109,7 @@ def test_audit_trail_retention_settings(client: Client) -> None:
     settings = client.get('/data-retention-settings')
     assert 'Dauer vom Erstellen eines Audit-Trail-Eintrags' in settings
     assert (
-        'Audit-Trail-Einträge können unwiderruflich'
+        'Datensparsamkeit ist ein wichtiger Grundsatz des Datenschutzes'
         in settings.pyquery('body').text()
     )
     assert settings.form['audit_trail_delete_timespan'].value == '0'

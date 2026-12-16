@@ -1,21 +1,32 @@
 from datetime import date
 from sqlalchemy import or_
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm import joinedload
 
 from onegov.core.collection import GenericCollection
 from onegov.pas.models import (
     Attendence,
+    PASCommission,
     PASParliamentarian,
     PASParliamentarianRole,
     SettlementRun,
 )
 
 
-from typing import TYPE_CHECKING, Self
+from typing import Any, Literal, TYPE_CHECKING, Self
 if TYPE_CHECKING:
     from sqlalchemy.orm import Query, Session
     from onegov.pas.request import PasRequest
-    from uuid import UUID  # ruff:ignore[unused-import]
+    from uuid import UUID
+
+
+type SortKey = Literal['date', 'duration', 'parliamentarian', 'type']
+type SortOrder = Literal['asc', 'desc']
+
+SORT_KEYS: tuple[SortKey, ...] = (
+    'date', 'duration', 'parliamentarian', 'type'
+)
+SORT_ORDERS: tuple[SortOrder, ...] = ('asc', 'desc')
 
 
 class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
@@ -30,6 +41,8 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
         commission_id: str | None = None,
         party_id: str | None = None,
         plenary_date: date | None = None,
+        sort_by: str | None = None,
+        sort_order: str | None = None,
     ):
         super().__init__(session)
         self.settlement_run_id = settlement_run_id
@@ -40,6 +53,14 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
         self.commission_id = commission_id
         self.party_id = party_id
         self.plenary_date = plenary_date
+        self.sort_by: SortKey | None = None
+        self.sort_order: SortOrder | None = None
+        if sort_by in SORT_KEYS:
+            self.sort_by = sort_by
+            self.sort_order = (
+                sort_order
+                if sort_order in SORT_ORDERS else 'asc'
+            )
 
     @property
     def model_class(self) -> type[Attendence]:
@@ -54,7 +75,7 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
             joinedload(Attendence.commission)
         )
 
-        if self.settlement_run_id:
+        if self.settlement_run_id and self.settlement_run_id != 'all':
             settlement_run = self.session.get(
                 SettlementRun,
                 self.settlement_run_id
@@ -103,7 +124,67 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
                 )
             )
 
-        return query.order_by(Attendence.date.desc())
+        return self.apply_sorting(query)
+
+    def apply_sorting(self, query: Query[Attendence]) -> Query[Attendence]:
+        if self.sort_by is None:
+            return query.order_by(Attendence.date.desc())
+
+        desc = self.sort_order == 'desc'
+
+        def direction(column: Any) -> Any:
+            return column.desc() if desc else column.asc()
+
+        if self.sort_by == 'date':
+            columns = [direction(Attendence.date)]
+        elif self.sort_by == 'duration':
+            columns = [direction(Attendence.duration)]
+        elif self.sort_by == 'parliamentarian':
+            parliamentarian = aliased(PASParliamentarian)
+            query = query.outerjoin(
+                parliamentarian,
+                Attendence.parliamentarian_id == parliamentarian.id
+            )
+            columns = [
+                direction(parliamentarian.last_name),
+                direction(parliamentarian.first_name),
+            ]
+        else:
+            commission = aliased(PASCommission)
+            query = query.outerjoin(
+                commission, Attendence.commission_id == commission.id
+            )
+            columns = [
+                direction(Attendence.type),
+                direction(commission.name).nulls_first(),
+            ]
+
+        return query.order_by(
+            *columns, Attendence.date.desc(), Attendence.id
+        )
+
+    def for_sort(self, sort_by: SortKey) -> Self:
+        """ Returns a copy sorted by the given key, toggling the order if
+        the collection is already sorted by it.
+
+        """
+        sort_order: SortOrder = 'asc'
+        if self.sort_by == sort_by and self.sort_order == 'asc':
+            sort_order = 'desc'
+
+        collection = self.for_filter(
+            settlement_run_id=self.settlement_run_id or 'all',
+            date_from=self.date_from,
+            date_to=self.date_to,
+            type=self.type,
+            parliamentarian_id=self.parliamentarian_id,
+            commission_id=self.commission_id,
+            party_id=self.party_id,
+            plenary_date=self.plenary_date,
+        )
+        collection.sort_by = sort_by
+        collection.sort_order = sort_order
+        return collection
 
     def for_filter(
         self,
@@ -126,6 +207,8 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
             commission_id=commission_id,
             party_id=party_id,
             plenary_date=plenary_date,
+            sort_by=self.sort_by,
+            sort_order=self.sort_order,
         )
 
     def by_party(
@@ -173,6 +256,15 @@ class AttendenceCollection(GenericCollection[Attendence, 'UUID']):
         return query.filter(
             (Attendence.parliamentarian_id == parliamentarian_id) |
             (Attendence.commission_id.in_(active_commission_ids))
+        )
+
+    def for_presided_commissions(
+        self,
+        commission_ids: list[UUID]
+    ) -> Query[Attendence]:
+        """Returns attendances booked on the given commissions only."""
+        return self.query().filter(
+            Attendence.commission_id.in_(commission_ids)
         )
 
     def query_for_current_user(

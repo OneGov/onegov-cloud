@@ -7,6 +7,7 @@ from onegov.election_day.models import Ballot
 from onegov.election_day.models import BallotResult
 from onegov.election_day.models import ComplexVote
 from onegov.election_day.models import Vote
+from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 from xsdata_ech.e_ch_0252_1_0 import VoterTypeType as VoterTypeTypeV1
 from xsdata_ech.e_ch_0252_2_0 import VoterTypeType as VoterTypeTypeV2
@@ -88,6 +89,16 @@ def import_votes_ech(
                 vote = existing
                 break
         if not vote:
+            # a vote with this identification may already exist under a
+            # different polling day (e.g. a corrected date); reuse it rather
+            # than inserting a duplicate primary key
+            vote = session.query(Vote).filter(
+                or_(
+                    Vote.external_id == identification,
+                    Vote.id == identification.lower()
+                )
+            ).first()
+        if not vote:
             vote = cls(
                 id=identification.lower(),
                 external_id=identification,
@@ -100,6 +111,8 @@ def import_votes_ech(
             return [
                 FileImportError(_('Changing types is not supported'))
             ], set(), set()
+        # a reused vote may have belonged to a different polling day
+        vote.date = polling_day
         votes[identification] = vote
 
     # delete obsolete votes

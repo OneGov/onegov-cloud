@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+import niquests
+
 from onegov.plausible.plausible_api import PlausibleAPI
 
 
@@ -9,6 +12,32 @@ from typing import Any
 def test_send_request_without_site_id() -> None:
     api = PlausibleAPI(site_id=None)
     assert api._send_request({}) == {'results': []}
+
+
+def test_send_request_connection_error(
+    monkeypatch: Any, caplog: Any
+) -> None:
+    # analytics server unreachable: handled gracefully, not raised
+    api = PlausibleAPI(site_id='site')
+
+    def raise_connection_error(*args: Any, **kwargs: Any) -> None:
+        raise niquests.ConnectionError('Connection refused')
+
+    monkeypatch.setattr(niquests, 'post', raise_connection_error)
+    with caplog.at_level(logging.WARNING, logger='onegov.plausible'):
+        # the connection error is caught, not propagated
+        try:
+            result = api._send_request({})
+        except niquests.ConnectionError:
+            raise AssertionError(
+                'ConnectionError should have been handled'
+            ) from None
+    assert result == {}
+
+    assert len(caplog.records) == 1
+    record = caplog.records[0]
+    assert record.levelno == logging.WARNING
+    assert 'Could not reach analytics server' in record.message
 
 
 def test_get_stats(monkeypatch: Any) -> None:

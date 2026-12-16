@@ -61,9 +61,7 @@ class ParliamentarianForm(NamedFileForm):
         allowed_mimetypes=MIME_TYPES_IMAGE,
         widget=CropperUploadWidget(),
         render_kw={
-            'data-initial-aspect-ratio': '1:1',
-            'data-fixed-aspect-ratio': 'true',
-            'data-circular': 'true',
+            'data-initial-aspect-ratio': 'free',
         }
     )
 

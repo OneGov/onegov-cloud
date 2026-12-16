@@ -30,7 +30,7 @@ def has_permission_not_logged_in(
     if getattr(model, 'access', None) == 'member':
         return False
 
-    if getattr(model, 'published', None) == False:
+    if getattr(model, 'published', None) is False:
         return False
 
     return permission in app.settings.roles.anonymous
@@ -56,6 +56,9 @@ def has_permission_logged_in(
     # basic members are mostly treated like anonymous users
     if identity.role == 'member':
         if getattr(model, 'access', None) == 'private':
+            return False
+
+        if getattr(model, 'published', None) is False:
             return False
 
     return permission in getattr(app.settings.roles, identity.role)

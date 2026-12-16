@@ -138,7 +138,7 @@
             border: 0;
             border-radius: 2rem !important;
             box-shadow: 0 0 14px 0 rgba(0, 0, 0, .24) !important;
-            margin-top: 1.2rem;
+            margin-top: 2rem;
             padding: .7rem;
 
             li:hover,
@@ -465,5 +465,16 @@
     p {
         color: $white;
         margin-bottom: 0;
+    }
+}
+
+.dropdown-pane {
+    max-width: calc(100vw - 2rem);
+    opacity: 0;
+    transition: opacity .25s ease-in-out;
+    visibility: visible;
+
+    &.is-open {
+        opacity: 1;
     }
 }

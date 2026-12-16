@@ -8,6 +8,7 @@ from onegov.form.display import VideoURLFieldRenderer
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from wtforms import Field
 else:
     Field = object
@@ -19,20 +20,22 @@ class MockField(Field):
         self,
         type: str,
         data: Any,
-        choices: list[SelectChoice] | None = None
+        choices: list[SelectChoice] | None = None,
+        coerce: Callable[[Any], Any] = str
     ) -> None:
 
         self.type = type
         self.data = data
         self.render_kw = None
+        self.coerce = coerce
 
         if choices is not None:
             self.choices = choices
         else:
-            if isinstance(data, str):
-                self.choices = [SelectChoice(data)]
-            elif isinstance(data, list):
-                self.choices = [SelectChoice(c) for c in data]
+            if not isinstance(data, list):
+                self.choices = [SelectChoice(coerce(data))]
+            else:
+                self.choices = [SelectChoice(coerce(c)) for c in data]
 
 
 def test_render_textfields() -> None:
@@ -89,6 +92,19 @@ def test_render_upload_multiple_field() -> None:
 
 def test_render_radio_field() -> None:
     assert render_field(MockField('RadioField', 'selected')) == '✓ selected'
+    assert render_field(MockField(
+        'RadioField',
+        1,
+        [SelectChoice('1', 'a'), SelectChoice('2', 'b')],
+        coerce=int
+    )) == '✓ a'
+    assert render_field(MockField(
+        'RadioField',
+        '2',
+        [SelectChoice('1', 'a'), SelectChoice('2', 'b')],
+        coerce=int
+    )) == '✓ b'
+
 
 
 def test_render_multi_checkbox_field() -> None:
@@ -99,6 +115,12 @@ def test_render_multi_checkbox_field() -> None:
     assert render_field(
         MockField('MultiCheckboxField', ['c'], [SelectChoice('a')])
     ) == '✓ ? (c)'
+    assert render_field(MockField(
+        'MultiCheckboxField',
+        [1, '2'],
+        [SelectChoice('1', 'a'), SelectChoice('2', 'b')],
+        coerce=int
+    )) == '✓ a<br>✓ b'
 
 
 def test_render_video_url_field() -> None:

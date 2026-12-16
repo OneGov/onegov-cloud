@@ -96,7 +96,7 @@ def view_political_businesses(
 
     try:
         __ = self.subset_count
-    except exc.InternalError:
+    except (exc.InternalError, exc.OperationalError):
         # NOTE: Probably a malicious search term that tried to burn CPU
         #       cycles. Postgres guards against this and will throw an
         #       exception. We just pretend everything is fine and we
@@ -182,6 +182,7 @@ def view_add_political_business(
 
     layout.breadcrumbs.append(Link(_('New'), '#'))
     layout.edit_mode = True
+    layout.include_editor()
 
     return {
         'layout': layout,
@@ -218,6 +219,7 @@ def edit_political_business(
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
     layout.editbar_links = []
     layout.edit_mode = True
+    layout.include_editor()
 
     return {
         'layout': layout,
@@ -268,7 +270,7 @@ def view_political_business(
         'layout': layout,
         'business': self,
         'meetings': meetings,
-        'chronology': sanitize_html(self.chronology or ''),
+        'brief_minutes': sanitize_html(self.brief_minutes or ''),
         'images': [
             {'url': request.link(file), 'alt': image['alt']}
             for image in self.meta.get('ogi_images', [])

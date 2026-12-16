@@ -135,6 +135,16 @@
                     </ul>
                   </div>
                 </div>
+                <div class="row" tal:condition="layout.show_data_retention_note|nothing">
+                  <div class="columns small-12">
+                    <div data-alert class="alert-box warning callout-admin-notice">
+                      <tal:b i18n:translate>Data minimisation isn't set up yet. To keep personal data minimal, please review your</tal:b>
+                      <a href="${layout.data_retention_settings_url}" i18n:translate>Data retention settings</a>
+                      <a href="#" class="close" aria-label="Dismiss alert"
+                         ic-post-to="${layout.csrf_protected_url(layout.dismiss_data_retention_note_url)}">&times;</a>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div class="row header">

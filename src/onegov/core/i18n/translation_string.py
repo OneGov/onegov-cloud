@@ -145,7 +145,7 @@ class TranslationMarkup(TranslationString):
         return self.interpolate()
 
 
-def TranslationStringFactory(factory_domain: str) -> TStrCallable:  # ruff:ignore[invalid-function-name]
+def TranslationStringFactory(factory_domain: str) -> TStrCallable:  # ruff:ignore[non-lowercase-function-name]
     """
     Creates a TranslationMarkup for Markup and a TranslationString
     otherwise.

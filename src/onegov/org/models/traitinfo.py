@@ -112,6 +112,11 @@ class TraitInfo:
         raise NotImplementedError
 
     @property
+    def copyable(self) -> bool:
+        """ True if this page may be copied to the clipboard. """
+        return True
+
+    @property
     def paste_target(self) -> TraitInfo:
         """ The page that should be used as parent for content pasting when
         paste is called on the current page (self).
@@ -190,6 +195,7 @@ class TraitInfo:
                 )
             )
 
+        if self.editable and self.copyable:
             assert request.path_info is not None
             yield Link(
                 _('Copy'),
@@ -198,27 +204,34 @@ class TraitInfo:
             )
 
         if request.browser_session.has('clipboard_url'):
-            css_classes = {'paste-link', 'show-new-content-placeholder'}
-            attributes = {}
             clipboard = Clipboard.from_session(request)
             source = clipboard.get_object()
+            target = self.paste_target
+            # we only show the paste link if the clipboard contains a page
+            # and there is a target that accepts any pages at all (root
+            # links and iframes have no parent to paste into)
+            if isinstance(source, TraitInfo) and target.allowed_subtraits:
+                css_classes = {'paste-link', 'show-new-content-placeholder'}
+                attributes = {}
 
-            # disable the paste link if the source and target traits are
-            # different and display a tooltip
-            if source and source.trait != self.trait:
-                if source.trait == 'news':
-                    title = _('A News cannot be pasted as Topic')
-                else:
-                    title = _('A Topic cannot be pasted as News')
-                css_classes.add('disabled-link')
-                attributes = {'title': title}
+                # disable the paste link if the target does not accept the
+                # source trait and display a tooltip. Since only topic
+                # pages and news are copyable, the only possible mismatch
+                # is between those two.
+                if source.trait not in target.allowed_subtraits:
+                    if source.trait == 'news':
+                        title = _('A News cannot be pasted as Topic')
+                    else:
+                        title = _('A Topic cannot be pasted as News')
+                    css_classes.add('disabled-link')
+                    attributes = {'title': title}
 
-            yield Link(
-                _('Paste'),
-                request.link(Editor('paste', self.paste_target)),
-                classes=css_classes,
-                attributes=attributes,
-            )
+                yield Link(
+                    _('Paste'),
+                    request.link(Editor('paste', target)),
+                    classes=css_classes,
+                    attributes=attributes,
+                )
 
         if self.deletable:
 

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 class FsiApp(TownApp):
 
+    show_data_retention_note_hint = False
     request_class: type[FsiRequest[Self]] = FsiRequest
 
     # FSI doesn't really deal with tickets much, so no reason to send the

@@ -3782,6 +3782,81 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
+def test_view_volunteer_activities_filters_crawl_guard(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # regression: volunteer filter links point at the guarded
+    # /activities/volunteer-filters sub-view, which bounces non-XHR crawls
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.add_need(
+        name="Begleiter",
+        number=BoundedIntegerRange(1, 2),
+        accept_signups=True
+    )
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/feriennet-settings')
+    page.form['volunteers'] = 'enabled'
+    page.form.submit()
+
+    page = client.get('/activities/volunteer')
+    anchors = page.pyquery('.tags a')
+    assert anchors  # filter links rendered
+
+    for anchor in anchors:
+        url = anchor.attrib['ic-get-from']
+        assert '/activities/volunteer-filters?' in url
+        assert anchor.attrib['href'] == url
+        assert anchor.attrib['rel'] == 'nofollow'
+
+        # non-XHR: bounced to the bare collection
+        response = client.get(url)
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/activities/volunteer')
+
+        # XHR: served
+        response = client.get(url, xhr=True)
+        assert response.status_code == 200
+
+
+def test_view_activities_filters_crawl_guard(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # regression: activity filter links point at the guarded
+    # /activities/filters sub-view, which bounces non-XHR crawls
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/activities')
+    anchors = page.pyquery('.tags a')
+    assert anchors  # filter links rendered
+
+    for anchor in anchors:
+        url = anchor.attrib['ic-get-from']
+        assert '/activities/filters?' in url
+        assert anchor.attrib['href'] == url
+        assert anchor.attrib['rel'] == 'nofollow'
+
+        # non-XHR: bounced to the bare collection
+        response = client.get(url)
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/activities')
+
+        # XHR: served
+        response = client.get(url, xhr=True)
+        assert response.status_code == 200
+
+
 def test_view_volunteer_activities_no_n_plus_one(
     client: Client,
     scenario: Scenario
@@ -4506,3 +4581,25 @@ def test_ticket_invoices_view_renders_in_feriennet(client: Client) -> None:
 
     page = client.get('/invoices')
     assert page.status_code == 200
+
+
+def test_no_data_retention_note(client: Client) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')
