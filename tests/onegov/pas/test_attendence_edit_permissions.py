@@ -208,3 +208,158 @@ def test_commission_president_edit_attendence(
         assert page.location.endswith('/attendences')
         detail = client.get(f'/attendence/{record_ids[0]}')
         assert not detail.pyquery('a.edit-link')
+
+
+def test_admin_edit_keeps_parliamentarian_outside_newest_run(
+    client: Client[TestPasApp],
+) -> None:
+    session = client.app.session()
+    session.add_all(
+        (
+            SettlementRun(
+                name='Q1',
+                start=date(2026, 1, 1),
+                end=date(2026, 3, 31),
+                active=True,
+                closed=False,
+            ),
+            SettlementRun(
+                name='Q2',
+                start=date(2026, 4, 1),
+                end=date(2026, 6, 30),
+                active=True,
+                closed=False,
+            ),
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    staying = people.add(first_name='Anna', last_name='Abt')
+    leaving = people.add(first_name='Max', last_name='Müller')
+    also_left = people.add(first_name='Eva', last_name='Egli')
+    for person, end in (
+        (staying, None),
+        (leaving, date(2026, 3, 31)),
+        (also_left, date(2026, 3, 31)),
+    ):
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                end=end,
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+    record = Attendence(
+        parliamentarian=leaving,
+        date=date(2026, 3, 10),
+        duration=Decimal('120'),
+        type='plenary',
+    )
+    session.add(record)
+    session.flush()
+    record_id = record.id
+    leaving_id = leaving.id
+    also_left_id = also_left.id
+    transaction.commit()
+
+    client.login_admin()
+    form = client.get(f'/attendence/{record_id}/edit').form
+    assert form['parliamentarian_id'].value == leaving_id.hex
+    options = {value for value, *_ in form['parliamentarian_id'].options}
+    assert also_left_id.hex in options
+    form['duration'] = '2.5'
+    response = form.submit()
+    assert response.status_code == 302, response.pyquery('.error').text()
+
+    stored = client.app.session().get(Attendence, record_id)
+    assert stored is not None
+    assert stored.parliamentarian_id == leaving_id
+    assert stored.duration == Decimal('150')
+
+
+def test_commission_president_edits_attendence_of_former_member(
+    client: Client[TestPasApp],
+) -> None:
+    session = client.app.session()
+    session.add_all(
+        (
+            SettlementRun(
+                name='Q1',
+                start=date(2026, 1, 1),
+                end=date(2026, 3, 31),
+                active=True,
+                closed=False,
+            ),
+            SettlementRun(
+                name='Q2',
+                start=date(2026, 4, 1),
+                end=date(2026, 6, 30),
+                active=True,
+                closed=False,
+            ),
+        )
+    )
+    people = PASParliamentarianCollection(client.app)
+    president = people.add(
+        first_name='Alice',
+        last_name='President',
+        email_primary='alice@example.org',
+        zg_username='zgalice',
+    )
+    former = people.add(
+        first_name='Bob',
+        last_name='Member',
+        email_primary='bob@example.org',
+        zg_username='zgbob',
+    )
+    commission = PASCommissionCollection(session).add(name='Finanzkommission')
+    for person, end, role in (
+        (president, None, 'president'),
+        (former, date(2026, 3, 31), 'member'),
+    ):
+        session.add(
+            PASParliamentarianRole(
+                parliamentarian_id=person.id,
+                role='member',
+                end=end,
+                meta={'org_type': 'Kantonsrat'},
+            )
+        )
+        session.add(
+            PASCommissionMembership(
+                parliamentarian_id=person.id,
+                commission_id=commission.id,
+                role=role,
+                end=end,
+            )
+        )
+    record = Attendence(
+        parliamentarian=former,
+        commission=commission,
+        date=date(2026, 3, 10),
+        duration=Decimal('120'),
+        type='commission',
+        abschluss=False,
+    )
+    session.add(record)
+    user = UserCollection(session).by_username('zgalice')
+    assert user is not None
+    user.role = 'commission_president'
+    user.password = 'test'
+    user.active = True
+    session.flush()
+    record_id = record.id
+    former_id = former.id
+    transaction.commit()
+
+    client.login('zgalice', 'test')
+    form = client.get(f'/attendence/{record_id}/edit').form
+    assert form['parliamentarian_id'].value == former_id.hex
+    form['duration'] = '3'
+    response = form.submit()
+    assert response.status_code == 302, response.pyquery('.error').text()
+
+    stored = client.app.session().get(Attendence, record_id)
+    assert stored is not None
+    assert stored.parliamentarian_id == former_id
+    assert stored.duration == Decimal('180')

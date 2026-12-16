@@ -134,6 +134,7 @@ def test_attendence_forms(session: Session, dummy_admin_request: Any) -> None:
     # on request
     form = AttendenceForm()
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
 
     assert len(form.parliamentarian_id.choices) == 1
@@ -141,6 +142,7 @@ def test_attendence_forms(session: Session, dummy_admin_request: Any) -> None:
 
     form = AttendenceAddForm()
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
 
     assert len(form.parliamentarian_id.choices) == 1
@@ -175,12 +177,14 @@ def test_attendence_forms(session: Session, dummy_admin_request: Any) -> None:
     settlement_run.active = False
     form = AttendenceForm(DummyPostData({'date': '2024-01-01'}))
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
     assert not form.validate()
     assert form.date.errors[0] == 'No within an active settlement run.'
 
     form = AttendenceAddForm(DummyPostData({'date': '2024-01-01'}))
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
     assert not form.validate()
     assert form.date.errors[0] == 'No within an active settlement run.'
@@ -206,6 +210,7 @@ def test_attendence_forms(session: Session, dummy_admin_request: Any) -> None:
         'commission_id': commission.id
     }))
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
     assert not form.validate()
     assert 'commission_id' not in form.errors
@@ -216,6 +221,7 @@ def test_attendence_forms(session: Session, dummy_admin_request: Any) -> None:
         'commission_id': commission.id
     }))
     form.request = dummy_admin_request
+    form.model = None
     form.on_request()
     assert not form.validate()
     assert form.commission_id.errors[0] == (
