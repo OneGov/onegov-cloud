@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-11-30 14:53+0100\n"
+"POT-Creation-Date: 2026-12-10 16:16+0100\n"
 "PO-Revision-Date: 2021-03-03 16:24+0100\n"
 "Language-Team: German\n"
 "Language: de_CH\n"
@@ -64,6 +64,10 @@ msgstr "Anwesenheitsdatum muss innerhalb eines Abrechnungslaufs liegen."
 msgid "No within an active settlement run."
 msgstr "Nicht in einem aktiven Abrechungslauf"
 
+#, python-format
+msgid "left on ${date}"
+msgstr "ausgetreten am ${date}"
+
 msgid "Date"
 msgstr "Datum"
 
@@ -109,11 +113,37 @@ msgstr ""
 msgid "Parliamentarian is not in this commission."
 msgstr "Parlamentarier:in ist nicht in dieser Kommission."
 
+msgid "Plenary session"
+msgstr "Plenarsitzung"
+
+msgid "File study (commission)"
+msgstr "Aktenstudium (Kommission)"
+
+msgid "Commission meeting (intercantonal commission)"
+msgstr "Kommissionssitzung (interkantonale Kommission)"
+
+msgid "This booking type is not possible for this commission."
+msgstr "Diese Buchungsart ist für diese Kommission nicht möglich."
+
+#, python-format
+msgid ""
+"There is already a regular booking of this type on ${date}. Please remove it "
+"first, the substitute replaces it."
+msgstr ""
+"Am ${date} existiert bereits eine reguläre Buchung dieser Art. Bitte diese "
+"zuerst entfernen, die Stellvertretung ersetzt sie."
+
+msgid "Parliamentarian was not a member of this commission on this date."
+msgstr "Parlamentarier:in war an diesem Datum nicht Mitglied dieser Kommission."
+
 msgid "Commission meeting"
 msgstr "Kommissionssitzung"
 
 msgid "Shortest meeting"
 msgstr "Kürzestsitzung"
+
+msgid "Close entire commission for settlement period"
+msgstr "Ganze Kommission für Abrechnungsperiode abschliessen"
 
 msgid "Bulk edit group"
 msgstr "Massenbuchungsgruppe"
@@ -318,9 +348,6 @@ msgstr "Prozent"
 msgid "President"
 msgstr "Präsident:in"
 
-msgid "Plenary session"
-msgstr "Plenarsitzung"
-
 msgid "half-day"
 msgstr "Halbtag"
 
@@ -351,6 +378,17 @@ msgstr "pro 1h"
 #, python-format
 msgid "Rate set for ${year} alredy exists"
 msgstr "Sätze für ${year} bereits erfasst"
+
+msgid "Recipients"
+msgstr "Empfänger:innen"
+
+msgid ""
+"All administrators receive an e-mail when an Abschluss is set for a "
+"commission. Deselect administrators who should not receive it."
+msgstr ""
+"Alle Administrator:innen erhalten eine E-Mail, wenn für eine Kommission ein "
+"Abschluss gesetzt wird. Wählen Sie Administrator:innen ab, die diese nicht "
+"erhalten sollen."
 
 msgid "Closed"
 msgstr "Geschlossen"
@@ -383,6 +421,9 @@ msgstr "Massenbuchung Kommissionssitzung"
 
 msgid "File study (bulk)"
 msgstr "Massenbuchung Aktenstudium"
+
+msgid "Presidential substitute allowance"
+msgstr "Zulage Präsidial Stv."
 
 msgid "Add"
 msgstr "Hinzufügen"
@@ -466,7 +507,7 @@ msgid "Parties"
 msgstr "Parteien"
 
 msgid "Presidential allowances"
-msgstr "Präsidialzulagen"
+msgstr "Amtliche Mission"
 
 msgid "Add allowance"
 msgstr "Zulage hinzufügen"
@@ -482,6 +523,9 @@ msgstr "Möchten Sie diesen Satz wirklich löschen?"
 
 msgid "Delete rate set"
 msgstr "Satz löschen"
+
+msgid "Abschluss notifications"
+msgstr "Abschluss-Benachrichtigungen"
 
 msgid "Settlement runs"
 msgstr "Abrechnungsläufe"
@@ -540,8 +584,14 @@ msgstr ""
 msgid "Duration"
 msgstr "Dauer"
 
+msgid "Presidential substitute"
+msgstr "Präsidiale Stellvertretung"
+
 msgid "No meeting defined yet."
 msgstr "Noch keine Sitzung erfasst."
+
+msgid "Export Excel (from filter)"
+msgstr "Excel Export (mit Filter)"
 
 msgid "Session date"
 msgstr "Sitzungsdatum"
@@ -840,8 +890,8 @@ msgid ""
 "exported without these numbers."
 msgstr ""
 "Folgende Parlamentarier haben Abrechnungen in diesem Lauf, aber keine "
-"Personalnummer oder Vertragsnummer. Ihre Zeilen im Export "
-"KR-Entschädigungen (CSV) werden ohne diese Nummern exportiert."
+"Personalnummer oder Vertragsnummer. Ihre Zeilen im Export KR-Entschädigungen "
+"(CSV) werden ohne diese Nummern exportiert."
 
 msgid "No settlement runs defined yet."
 msgstr "Noch keine Abrechnungsläufe erfasst"
@@ -859,6 +909,10 @@ msgstr "Neue Anwesenheit hinzugefügt"
 
 msgid "New"
 msgstr "Neu"
+
+#, python-format
+msgid "Not a member of the commission on ${date}: ${names}"
+msgstr "Am ${date} nicht Mitglied der Kommission: ${names}"
 
 msgid "Only admins can add bulk attendance records."
 msgstr "Nur Administratoren können Massenanwesenheiten erfassen."
@@ -916,6 +970,21 @@ msgstr "Neue Plenarsitzung"
 
 msgid "Added plenary session"
 msgstr "Plenarsitzung hinzugefügt"
+
+msgid ""
+"For persons substituting the presidency because the president is absent: "
+"chairing a plenary session, file study for a commission or chairing a "
+"meeting of an intercantonal commission. The booking is paid with the "
+"president rate. For commission bookings, the person has to be a member of "
+"the commission on the date of the meeting. Not to be confused with the "
+"yearly allowance (Amtliche Mission)."
+msgstr ""
+"Für Personen, die das Präsidium vertreten, weil die Präsidentin oder der "
+"Präsident abwesend ist: Leitung einer Plenarsitzung, Aktenstudium für eine "
+"Kommission oder Sitzungsleitung einer interkantonalen Kommission. Die "
+"Buchung wird mit dem Präsidialsatz entschädigt. Bei Kommissionsbuchungen "
+"muss die Person am Sitzungsdatum Mitglied der Kommission sein. Nicht zu "
+"verwechseln mit der Jahreszulage (Amtliche Mission)."
 
 msgid "Your changes were saved"
 msgstr "Änderungen gespeichert"
@@ -1053,6 +1122,9 @@ msgid "Cannot delete closed settlement run. Please reopen it first."
 msgstr ""
 "Geschlossener Abrechnungslauf kann nicht gelöscht werden. Bitte zuerst "
 "öffnen."
+
+#~ msgid "Export"
+#~ msgstr "Export"
 
 #~ msgid "on"
 #~ msgstr "vom"

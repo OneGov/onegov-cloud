@@ -73,8 +73,8 @@ class Message(Base):
     #: because here we don't want it to be deferred
     modified: Mapped[datetime | None] = mapped_column(onupdate=sedate.utcnow)
 
-    #: a single optional file associated with this message
-    file = associated(File, 'file', 'one-to-one')
+    #: multiple optional files associated with this message
+    files = associated(File, 'files', 'one-to-many')
 
     # we need to override __hash__ and __eq__ to establish the equivalence of
     # polymorphic subclasses that differ - we need to compare the base class

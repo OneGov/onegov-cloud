@@ -25,6 +25,7 @@ from typing import Any
 from typing import IO
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from collections.abc import Iterable
     from collections.abc import Sequence
     from csv import Dialect
@@ -554,6 +555,7 @@ def convert_ech_domain(
     domain: DomainOfInfluenceTypeV1 | DomainOfInfluenceTypeV2,
     principal: Canton | Municipality,
     entities: dict[int, dict[str, str]],
+    counting_circles: Collection[int] | None = None,
 ) -> tuple[bool, DomainOfInfluence, str]:
     """ Convert the given eCH domain to our internal domain and domain
     segment.
@@ -568,14 +570,16 @@ def convert_ech_domain(
     if doi_type == 'CT':
         return True, 'canton', ''
     if doi_type == 'BZ':
-        # BZ might refer to different domains. This might be for example
-        # DomainOfInfluenceMixin.region, DomainOfInfluenceMixin.district
-        # or even a different domain we don't know (yet) - such as a court
-        # district. Even if we know the district in case of "region" and
-        # "district", we don't know the indentifiation, as this is not (yet)
-        # standardized at this time.
-        # We therefore set the domain to "none" and rely on all the results
-        # (one for each municipality) being present, even if not counted yet.
+        # eCH doesn't standardize the district id, so resolve it from the
+        # member municipalities: use their district if they all share one,
+        # else fall back to 'none'.
+        districts = {
+            district
+            for circle in (counting_circles or ())
+            if (district := entities.get(circle, {}).get('district'))
+        }
+        if len(districts) == 1:
+            return True, 'district', districts.pop()
         return True, 'none', ''
     if doi_type == 'MU':
         if isinstance(principal, Municipality):

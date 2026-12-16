@@ -15,7 +15,9 @@
             </div>
             <div>
                 <dt i18n:translate>Type</dt>
-                <dd>${attendence.type_label}</dd>
+                <dd>${attendence.type_label}
+                    <tal:b tal:condition="attendence.presidential_substitute">(<tal:b i18n:translate>Presidential substitute</tal:b>)</tal:b>
+                </dd>
             </div>
             <div>
                 <dt i18n:translate>Parliamentarian</dt>

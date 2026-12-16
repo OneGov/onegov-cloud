@@ -6,12 +6,14 @@ from sqlalchemy import false
 
 from onegov.core.elements import BackLink, Confirm, Intercooler, Link
 from onegov.core.security import Private
+from onegov.core.security import Secret
 from onegov.core.templates import render_template
 from onegov.core.utils import module_path
 from onegov.core.utils import normalize_for_filename
 from onegov.pdf.fetcher import SafeCSS, SafeHTML
 from onegov.pas import _
 from onegov.pas import PasApp
+from onegov.pas.collections.attendence import SORT_KEYS
 from onegov.pas.collections import (
     AttendenceCollection,
     PASParliamentarianCollection,
@@ -29,10 +31,14 @@ from onegov.pas.forms import AttendenceForm
 from onegov.pas.forms.attendence import AttendenceAddFileStudyBulkForm
 from onegov.pas.forms.attendence import AttendenceCommissionBulkEditForm
 from onegov.pas.forms.attendence import AttendencePlenaryBulkEditForm
+from onegov.pas.forms.attendence import (
+    AttendencePresidentialSubstituteForm,
+)
 from onegov.pas.layouts import AttendenceCollectionLayout
 from onegov.pas.layouts import AttendenceLayout
 from onegov.pas.models import Attendence
 from onegov.pas.models import Change
+from onegov.pas.models import PASParliamentarian
 from onegov.pas.models import PresidentialAllowance
 from onegov.pas.models import SettlementRun
 from onegov.pas.models.attendence import TYPES
@@ -40,9 +46,12 @@ from onegov.pas.models.commission_membership import PASCommissionMembership
 from onegov.pas.utils import (
     get_attendance_parliamentarians,
 )
+from onegov.pas.views.abschlussliste import generate_attendences_xlsx
+from onegov.pas.views.settlement_run import XLSX_MIMETYPE
 from onegov.user import User
 from uuid import UUID
 from webob import Response
+from webob.exc import HTTPForbidden
 from webob.exc import HTTPNotFound
 from weasyprint.text.fonts import (  # type: ignore[import-untyped]
     FontConfiguration,
@@ -51,6 +60,7 @@ from weasyprint.text.fonts import (  # type: ignore[import-untyped]
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from onegov.core.types import RenderData
     from onegov.town6.request import TownRequest
     from onegov.pas.request import PasRequest
@@ -80,11 +90,25 @@ def view_attendences(
         reverse=True,
     )
 
-    attendences_sorted = sorted(
-        attendences,
-        key=lambda a: a.created or a.modified or datetime.min,
-        reverse=True,
-    )
+    if self.sort_by:
+        attendences_sorted = attendences
+    else:
+        attendences_sorted = sorted(
+            attendences,
+            key=lambda a: a.created or a.modified or datetime.min,
+            reverse=True,
+        )
+
+    sort_links = {
+        key: request.link(self.for_sort(key)) for key in SORT_KEYS
+    }
+    sort_icons = {
+        key: (
+            ('fa-sort-up' if self.sort_order == 'asc' else 'fa-sort-down')
+            if self.sort_by == key else 'fa-sort'
+        )
+        for key in SORT_KEYS
+    }
 
     attendence_ids = {str(a.id) for a in attendences_sorted}
     creators: dict[str, str] = {}
@@ -263,8 +287,25 @@ def view_attendences(
         else:
             edit_links[a.id] = request.link(a)
 
+    export_link = None
+    if request.is_admin or request.has_commission_president_role:
+        export_link = request.link(
+            self.for_filter(
+                settlement_run_id=self.settlement_run_id or 'all',
+                date_from=self.date_from,
+                date_to=self.date_to,
+                type=self.type,
+                parliamentarian_id=self.parliamentarian_id,
+                commission_id=self.commission_id,
+                party_id=self.party_id,
+                plenary_date=self.plenary_date,
+            ),
+            name='xlsx',
+        )
+
     return {
         'add_link': request.link(self, name='new'),
+        'export_link': export_link,
         'layout': layout,
         'attendences': attendences_sorted,
         'creators': creators,
@@ -279,6 +320,8 @@ def view_attendences(
             if group[0].id in edit_links
         },
         'can_edit_attendences': bool(edit_links),
+        'sort_links': sort_links,
+        'sort_icons': sort_icons,
         'allowances': allowances,
         'filters': {
             'settlement_run': run_filters,
@@ -286,6 +329,51 @@ def view_attendences(
             'plenary_session': plenary_filters,
         },
     }
+
+
+def attendences_for_export(
+    collection: AttendenceCollection,
+    request: PasRequest
+) -> list[Attendence] | None:
+    """Admins export everything, commission presidents only the
+    attendances booked on commissions they currently preside."""
+    if request.is_admin:
+        return collection.query().all()
+    if not request.has_commission_president_role:
+        return None
+    president = request.current_parliamentarian
+    if president is None:
+        return []
+    commission_ids = [
+        membership.commission_id
+        for membership in president.commission_memberships_on(
+            on_date=date.today(), role='president'
+        )
+    ]
+    if not commission_ids:
+        return []
+    return collection.for_presided_commissions(commission_ids).all()
+
+
+@PasApp.view(
+    model=AttendenceCollection,
+    name='xlsx',
+    permission=Private,
+    request_method='GET',
+)
+def view_attendences_xlsx(
+    self: AttendenceCollection,
+    request: PasRequest
+) -> Response:
+    attendences = attendences_for_export(self, request)
+    if attendences is None:
+        raise HTTPForbidden()
+    output = generate_attendences_xlsx(attendences, request)
+    return Response(
+        output.read(),
+        content_type=XLSX_MIMETYPE,
+        content_disposition='attachment; filename="Anwesenheiten.xlsx"',
+    )
 
 
 @PasApp.view(
@@ -307,7 +395,11 @@ def view_bulk_attendence_pdf(
             Attendence.bulk_edit_id == self.bulk_edit_id,
             Attendence.type == self.type,
         )
-        .order_by(Attendence.parliamentarian_id)
+        .join(Attendence.parliamentarian)
+        .order_by(
+            PASParliamentarian.last_name,
+            PASParliamentarian.first_name,
+        )
         .all()
     )
     date_label = self.date.strftime('%d.%m.%Y')
@@ -421,6 +513,56 @@ def add_attendence(
     }
 
 
+def parse_uuids(values: Iterable[object]) -> list[UUID]:
+    result = []
+    for value in values:
+        if isinstance(value, str):
+            try:
+                result.append(UUID(value))
+            except ValueError:
+                continue
+    return result
+
+
+def alert_non_members(
+    request: PasRequest,
+    commission_id: UUID,
+    parliamentarian_ids: Iterable[UUID],
+    on_date: date,
+) -> bool:
+    """Attendances can only be booked for people who were a member of the
+    commission on the day of the meeting, no matter who books them.
+
+    """
+    members = {
+        membership.parliamentarian_id
+        for membership in request.session.query(
+            PASCommissionMembership
+        ).filter_by(commission_id=commission_id)
+        if membership.is_active_on(on_date)
+    }
+    non_members = set(parliamentarian_ids) - members
+    if not non_members:
+        return False
+
+    names = sorted(
+        parliamentarian.title
+        for parliamentarian in PASParliamentarianCollection(request.app)
+        .query()
+        .filter(PASParliamentarian.id.in_(non_members))
+    )
+    request.alert(
+        _(
+            'Not a member of the commission on ${date}: ${names}',
+            mapping={
+                'date': on_date.strftime('%d.%m.%Y'),
+                'names': ', '.join(names),
+            },
+        )
+    )
+    return True
+
+
 def handle_commission_bulk_add(
     self: AttendenceCollection,
     request: PasRequest,
@@ -453,6 +595,23 @@ def handle_commission_bulk_add(
 
         data = form.get_useful_data()
         if raw_parl_ids := request.POST.getall('parliamentarian_id'):
+            if (
+                form.commission_id.data
+                and form.date.data
+                and alert_non_members(
+                    request,
+                    form.commission_id.data,
+                    parse_uuids(raw_parl_ids),
+                    form.date.data,
+                )
+            ):
+                return {
+                    'layout': AttendenceCollectionLayout(self, request),
+                    'title': title,
+                    'form': form,
+                    'form_width': 'large',
+                }
+
             if not request.is_admin and form.commission_id.data:
                 blocked_parls: list[str] = []
                 commission_id = form.commission_id.data
@@ -482,7 +641,7 @@ def handle_commission_bulk_add(
                         for membership in request.session.query(
                             PASCommissionMembership
                         ).filter_by(commission_id=commission_id)
-                        if membership.is_active_on(today)
+                        if membership.is_active_on(form.date.data or today)
                     }
 
                 for parl_id in raw_parl_ids:
@@ -760,6 +919,18 @@ def edit_commission_bulk_attendence(
                     'form': form,
                     'form_width': 'large'
                 }
+            if self.commission_id and alert_non_members(
+                request,
+                self.commission_id,
+                form.parliamentarian_id.data or [],
+                form.date.data,
+            ):
+                return {
+                    'layout': AttendenceCollectionLayout(self, request),
+                    'title': title,
+                    'form': form,
+                    'form_width': 'large'
+                }
 
         data = form.get_useful_data()
         # Newly added attendences inherit the type of the bulk group
@@ -897,7 +1068,7 @@ def add_plenary_attendence(self: AttendenceCollection,
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': _('New plenary session'),
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
 
         data = form.get_useful_data()
@@ -922,7 +1093,94 @@ def add_plenary_attendence(self: AttendenceCollection,
         'layout': layout,
         'title': _('New plenary session'),
         'form': form,
-        'form_width': 'large'
+        'form_width': 'full'
+    }
+
+
+PRESIDENTIAL_SUBSTITUTE_TEXT = _(
+    'For persons substituting the presidency because the president is '
+    'absent: chairing a plenary session, file study for a commission or '
+    'chairing a meeting of an intercantonal commission. The booking is '
+    'paid with the president rate. For commission bookings, the person has '
+    'to be a member of the commission on the date of the meeting. Not to be '
+    'confused with the yearly allowance (Amtliche Mission).'
+)
+
+
+@PasApp.form(
+    model=AttendenceCollection,
+    name='new-presidential-substitute',
+    template='form.pt',
+    permission=Secret,
+    form=AttendencePresidentialSubstituteForm
+)
+def add_presidential_substitute_attendence(
+    self: AttendenceCollection,
+    request: PasRequest,
+    form: AttendencePresidentialSubstituteForm
+) -> RenderData | Response:
+    request.include('custom')
+    title = _('Presidential substitute allowance')
+    layout = AttendenceCollectionLayout(self, request)
+
+    if form.submitted(request):
+        assert form.date.data is not None
+        if error := validate_attendance_date(request.session, form.date.data):
+            request.alert(error)
+        else:
+            attendence = self.add(**form.get_useful_data())
+            Change.add(request, 'add', attendence)
+            request.success(_('Added a new attendence'))
+            return request.redirect(request.link(attendence))
+
+    layout.breadcrumbs.append(Link(title, '#'))
+    layout.edit_mode = True
+
+    return {
+        'layout': layout,
+        'title': title,
+        'form': form,
+        'form_width': 'large',
+        'text': PRESIDENTIAL_SUBSTITUTE_TEXT,
+    }
+
+
+@PasApp.form(
+    model=Attendence,
+    name='edit-presidential-substitute',
+    template='form.pt',
+    permission=Secret,
+    form=AttendencePresidentialSubstituteForm
+)
+def edit_presidential_substitute_attendence(
+    self: Attendence,
+    request: PasRequest,
+    form: AttendencePresidentialSubstituteForm
+) -> RenderData | Response:
+    request.include('custom')
+    layout = AttendenceLayout(self, request)
+
+    if form.submitted(request):
+        assert form.date.data is not None
+        if error := validate_attendance_date(request.session, form.date.data):
+            request.alert(error)
+        else:
+            form.populate_obj(self)
+            Change.add(request, 'edit', self)
+            request.success(_('Your changes were saved'))
+            return request.redirect(request.link(self))
+    elif not request.POST:
+        form.process(obj=self)
+
+    layout.breadcrumbs.append(Link(_('Edit'), '#'))
+    layout.edit_mode = True
+
+    return {
+        'layout': layout,
+        'title': _('Presidential substitute allowance'),
+        'form': form,
+        'form_width': 'large',
+        'text': PRESIDENTIAL_SUBSTITUTE_TEXT,
     }
 
 
@@ -969,6 +1227,11 @@ def edit_attendence(
             else 'edit-commission-bulk-attendences'
         )
         return request.redirect(request.link(self, name))
+
+    if self.presidential_substitute:
+        return request.redirect(
+            request.link(self, 'edit-presidential-substitute')
+        )
 
     if form.submitted(request):
         if not request.is_admin:

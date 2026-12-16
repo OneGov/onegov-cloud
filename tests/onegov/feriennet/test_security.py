@@ -1,5 +1,10 @@
+import re
+import transaction
+
+from decimal import Decimal
+from morepath import Identity
 from onegov.activity import ActivityCollection
-from onegov.core.security import Public, Private
+from onegov.core.security import Personal, Public, Private
 from onegov.core.utils import Bunch
 from onegov.feriennet.policy import ActivityQueryPolicy
 from onegov.feriennet.security import has_public_permission_logged_in
@@ -7,12 +12,25 @@ from onegov.feriennet.security import has_public_permission_not_logged_in
 from onegov.feriennet.security import has_private_permission_activities
 from onegov.feriennet.security import has_private_permission_occasions
 from onegov.feriennet.security import is_owner
+from onegov.org.models import DirectorySubmissionAction, ExportCollection
+from onegov.org.models import TicketNote
+from onegov.pay import ManualPayment, Payment, PaymentCollection
+from onegov.pay.models.payment_providers.stripe import StripePayment
+from onegov.ticket import Ticket, TicketCollection
+from onegov.ticket import TicketInvoice, TicketInvoiceCollection
+from onegov.ticket.collection import ArchivedTicketCollection
+from urllib.parse import unquote
+from uuid import uuid4
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    import pytest
+    from onegov.core.security.permissions import Intent
     from sqlalchemy.orm import Session
-    from .conftest import Scenario
+    from tests.shared.client import ExtendedResponse
+    from uuid import UUID
+    from .conftest import Client, Scenario, TestApp
 
 
 def test_is_owner() -> None:
@@ -207,3 +225,184 @@ def test_editor_permissions() -> None:
     assert has_occasion_permission('owner', 'owner', 'editor', 'proposed')
     assert not has_occasion_permission('owner', 'owner', 'editor', 'accepted')
     assert not has_occasion_permission('owner', 'owner', 'editor', 'archived')
+
+
+def csrf_token(page: ExtendedResponse) -> str:
+    match = re.search(r'csrf-token=([^"&]+)', page.text)
+    assert match is not None
+    return unquote(match.group(1))
+
+
+def test_inherited_rules_respect_organiser_restrictions(
+    feriennet_app: TestApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    app = feriennet_app
+    session = app.session()
+
+    def permits(role: str, model: object, permission: type[Intent]) -> bool:
+        identity = Identity(
+            uid=role,
+            userid=f'{role}@example.org',
+            groupids=frozenset(),
+            role=role,
+            application_id=app.application_id,
+        )
+        return app._permits(identity, model, permission)
+
+    payments_export = ExportCollection(app).by_id('payments')
+    assert payments_export is not None
+
+    ticket = Ticket(
+        number='FER-1000-0000',
+        title='Activity',
+        group='Activity',
+        handler_code='FER',
+        handler_id=uuid4().hex,
+        state='open',
+    )
+    session.add(ticket)
+    session.flush()
+    note = TicketNote(
+        channel_id=ticket.number,
+        owner='admin@example.org',
+        meta={'id': ticket.id.hex, 'handler_code': 'FER'},
+    )
+    session.add(note)
+    session.flush()
+
+    models = (
+        ticket,
+        note,
+        ManualPayment(),
+        TicketInvoice(),
+        PaymentCollection(session),
+        TicketCollection(session),
+        ArchivedTicketCollection(session),
+        TicketInvoiceCollection(session),
+        DirectorySubmissionAction(
+            session,
+            directory_id=uuid4(),
+            action='adopt',
+            submission_id=uuid4(),
+        ),
+        payments_export,
+    )
+    for model in models:
+        assert permits('admin', model, Private)
+        assert not permits('editor', model, Private)
+        assert not permits('member', model, Private)
+
+    # ticket details are reserved for admins, the status page is public
+    for model in (ticket, note):
+        assert permits('admin', model, Personal)
+        assert not permits('editor', model, Personal)
+        assert not permits('member', model, Personal)
+    assert permits('editor', ticket, Public)
+
+    # ticket groups do not grant organisers access either
+    monkeypatch.setattr(
+        type(app), 'ticket_permissions', {'FER': {None: ['other-group']}}
+    )
+    assert permits('admin', ticket, Personal)
+    assert not permits('editor', ticket, Personal)
+    assert not permits('editor', ticket, Private)
+
+
+def test_organiser_ticket_access(client: Client, scenario: Scenario) -> None:
+    scenario.add_period()
+    scenario.add_activity(title='Foreign', username='admin@example.org')
+    scenario.add_occasion()
+    scenario.add_activity(title='Own', username='editor@example.org')
+    scenario.add_occasion()
+    scenario.commit()
+
+    admin = client.spawn()
+    admin.login_admin()
+    editor = client.spawn()
+    editor.login_editor()
+
+    page = admin.get('/activity/foreign').click('Publikation beantragen')
+    foreign_status = page.headers['X-IC-Redirect']
+    page = editor.get('/activity/own').click('Publikation beantragen')
+    own_status = page.headers['X-IC-Redirect']
+
+    # organisers follow their own tickets through the status page
+    assert 'Own' in editor.get(own_status)
+
+    editor.get('/tickets/ALL/open', status=403)
+    editor.get('/tickets-archive/ALL', status=403)
+    for status_url in (foreign_status, own_status):
+        url = status_url.removesuffix('/status')
+        editor.get(url, status=403)
+        editor.get(f'{url}/pdf', status=403)
+        editor.get(f'{url}/note', status=403)
+        editor.get(f'{url}/accept', status=403)
+
+    session = client.app.session()
+    assert {t.state for t in session.query(Ticket)} == {'open'}
+    transaction.abort()
+
+    page = admin.get('/tickets/ALL/open')
+    assert 'Foreign' in page
+    assert 'Own' in page
+    assert 'Foreign' in admin.get(foreign_status.removesuffix('/status'))
+
+
+def test_organiser_payment_access(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    session = client.app.session()
+    open_payment = ManualPayment(
+        amount=Decimal('10'), currency='CHF', state='open'
+    )
+    paid_payment = ManualPayment(
+        amount=Decimal('20'), currency='CHF', state='paid'
+    )
+    stripe_payment = StripePayment(
+        amount=Decimal('30'), currency='CHF', state='paid', remote_id='ch_1'
+    )
+    session.add_all((open_payment, paid_payment, stripe_payment))
+    session.flush()
+    open_url = f'/payment/{open_payment.id}'
+    paid_url = f'/payment/{paid_payment.id}'
+    stripe_url = f'/payment/{stripe_payment.id}'
+    transaction.commit()
+
+    refunded: list[UUID] = []
+
+    def refund(self: StripePayment) -> None:
+        refunded.append(self.id)
+
+    monkeypatch.setattr(StripePayment, 'refund', refund)
+
+    editor = client.spawn()
+    editor.login_editor()
+    token = {'csrf-token': csrf_token(editor.get('/images'))}
+
+    editor.get('/payments', status=403)
+    editor.get('/payments/export', status=403)
+    editor.get('/exports', status=403)
+    editor.get('/export/payments', status=403)
+    editor.post(f'{open_url}/mark-as-paid', token, status=403)
+    editor.post(f'{paid_url}/mark-as-unpaid', token, status=403)
+    editor.post(f'{stripe_url}/refund', token, status=403)
+    assert not refunded
+
+    session = client.app.session()
+    assert session.query(Payment).filter_by(state='paid').count() == 2
+    transaction.abort()
+
+    admin = client.spawn()
+    admin.login_admin()
+    token = {'csrf-token': csrf_token(admin.get('/images'))}
+
+    assert '10.00' in admin.get('/payments')
+    admin.get('/export/payments')
+    admin.post(f'{open_url}/mark-as-paid', token)
+    admin.post(f'{stripe_url}/refund', token)
+    assert len(refunded) == 1
+
+    session = client.app.session()
+    assert session.query(Payment).filter_by(state='paid').count() == 3

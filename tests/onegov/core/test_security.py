@@ -45,9 +45,45 @@ def spawn_basic_permissions_app(redis_url: str) -> Framework:
     def secret_view(self: Root, request: CoreRequest) -> str:
         return 'secret'
 
+    @App.path(path='/members')
+    class MembersOnly:
+        access = 'member'
+
+    @App.path(path='/published')
+    class Published:
+        published = True
+
+    @App.path(path='/unpublished')
+    class Unpublished:
+        published = False
+
+    @App.path(path='/unpublished-members')
+    class UnpublishedMembersOnly:
+        access = 'member'
+        published = False
+
     @App.view(model=HiddenFromPublic, permission=Public)
     def hidden_from_public_view(self: Root, request: CoreRequest) -> str:
         return 'hidden'
+
+    @App.view(model=MembersOnly, permission=Public)
+    def members_only_view(self: MembersOnly, request: CoreRequest) -> str:
+        return 'members'
+
+    @App.view(model=Published, permission=Public)
+    def published_view(self: Published, request: CoreRequest) -> str:
+        return 'published'
+
+    @App.view(model=Unpublished, permission=Public)
+    def unpublished_view(self: Unpublished, request: CoreRequest) -> str:
+        return 'unpublished'
+
+    @App.view(model=UnpublishedMembersOnly, permission=Public)
+    def unpublished_members_only_view(
+        self: UnpublishedMembersOnly,
+        request: CoreRequest
+    ) -> str:
+        return 'unpublished-members'
 
     @App.view(
         model=Root,
@@ -159,6 +195,72 @@ def test_secret_access(redis_url: str) -> None:
     assert client.get('/secret', expect_errors=True).status_code == 403
     assert client.get('/logout', expect_errors=True).status_code == 403
     assert client.get('/hidden', expect_errors=True).status_code == 403
+
+
+def test_anonymous_published_access(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members', expect_errors=True).status_code == 403
+    assert client.get('/unpublished', expect_errors=True).status_code == 403
+    assert client.get(
+        '/unpublished-members', expect_errors=True).status_code == 403
+
+
+def test_member_published_access(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+    client.post(
+        '/login',
+        {'userid': 'admin', 'uid': '1', 'groupid': 'admins', 'role': 'member'}
+    )
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members').text == 'members'
+    assert client.get('/unpublished', expect_errors=True).status_code == 403
+    assert client.get(
+        '/unpublished-members', expect_errors=True).status_code == 403
+
+
+def test_editor_published_access(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+    client.post(
+        '/login',
+        {'userid': 'admin', 'uid': '1', 'groupid': 'admins', 'role': 'editor'}
+    )
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members').text == 'members'
+    assert client.get('/unpublished').text == 'unpublished'
+    assert client.get('/unpublished-members').text == 'unpublished-members'
+
+    client.get('/logout')
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members', expect_errors=True).status_code == 403
+    assert client.get('/unpublished', expect_errors=True).status_code == 403
+    assert client.get(
+        '/unpublished-members', expect_errors=True).status_code == 403
+
+
+def test_admin_published_access(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+    client.post(
+        '/login',
+        {'userid': 'editor', 'uid': '1', 'groupid': 'editors', 'role': 'admin'}
+    )
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members').text == 'members'
+    assert client.get('/unpublished').text == 'unpublished'
+    assert client.get('/unpublished-members').text == 'unpublished-members'
+
+    client.get('/logout')
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members', expect_errors=True).status_code == 403
+    assert client.get('/unpublished', expect_errors=True).status_code == 403
+    assert client.get(
+        '/unpublished-members', expect_errors=True).status_code == 403
 
 
 def test_secure_cookie(redis_url: str) -> None:

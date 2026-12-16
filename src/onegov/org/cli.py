@@ -1,11 +1,9 @@
 """ Provides commands used to initialize org websites. """
 import base64
 import click
-import difflib
 import html
 import isodate
 import json
-import os
 import pytz
 import re
 import shutil
@@ -28,7 +26,7 @@ from onegov.core.cli import command_group, pass_group_context, abort
 from onegov.core.crypto import random_token
 from onegov.core.custom import json as custom_json
 from onegov.core.orm.utils import QueryChain
-from onegov.core.utils import Bunch, normalize_for_url
+from onegov.core.utils import Bunch
 from onegov.directory import (
     Directory,
     DirectoryEntry,
@@ -36,7 +34,6 @@ from onegov.directory import (
     DirectoryArchive,
 )
 from onegov.directory.models.directory import DirectoryFile
-from onegov.directory.types import DirectoryConfiguration
 from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
@@ -55,8 +52,9 @@ from onegov.newsletter.collection import RecipientCollection
 from onegov.org import log, _
 from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
+from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
-from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
+from onegov.org.ris_import import OGIArchive, connect_relationships
 from onegov.org.models.file import ImageFileCollection
 from onegov.org.models.page import Page
 from onegov.org.models import ExtendedDirectory
@@ -75,8 +73,8 @@ from onegov.org.models import (
 )
 from onegov.page.collection import PageCollection
 from onegov.page.restore import PageRestore
-from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.reservation import Reservation, ResourceCollection
+from onegov.ticket import Ticket, TicketCollection
 from onegov.org.horw_laws import import_records as import_horw_law_records
 from onegov.town6.upgrade import migrate_homepage_structure_for_town6
 from onegov.town6.upgrade import migrate_theme_options
@@ -85,9 +83,11 @@ from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from operator import add as add_op
 from pathlib import Path
-from sqlalchemy import func, and_, or_
+from sedate import utcnow
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.exc import StatementError
+from sqlalchemy.orm import undefer
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -103,7 +103,6 @@ if TYPE_CHECKING:
     from onegov.core.upgrade import UpgradeContext
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
-    from onegov.ticket import Ticket
     from sqlalchemy.orm import Query, Session
 
     from translationstring import TranslationString
@@ -3072,11 +3071,16 @@ def list_resources(
 
     onegov-org --select '/foo/bar' list-resources
     """
+    first_header = True
 
     def list_all_resources(request: OrgRequest, app: OrgApp) -> None:
+        nonlocal first_header
         resources = ResourceCollection(app.libres_context)
 
-        click.echo('\n----------------------------------------')
+        if first_header:
+            first_header = False
+        else:
+            click.echo('\n----------------------------------------')
         click.secho(f'Resources of {request.app.org.name}', fg='blue')
         type = None
         for res in resources.ordered_by_type():
@@ -3228,71 +3232,144 @@ def migrate_agency(
     return migrate_to_new_agency
 
 
-@cli.command(name='migrate-homepage-structure-to-bootstrap')
-@click.option('--dry-run', is_flag=True, default=False,
-              help='Show the changes without saving them.')
-def migrate_homepage_structure_to_bootstrap(
-    dry_run: bool
+@cli.command(name='recreate-future-kaba-authorizations')
+def recreate_future_kaba_authorizations(
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    r""" Migrates the homepage structure from Foundation to Bootstrap.
-
-    - Replaces Foundation classes with Bootstrap classes
-    - Resolves row > column > row nestings, attributes like bgcolor
-      are moved to the remaining row
-    - Moves a <title> in front of events, news, homepage-tiles and
-      directories into their title attribute
-    - Reformats the structure with an indentation of 4 spaces
-
-    Example:
-    .. code-block:: bash
-
-        onegov-org --select /onegov_town6/meggen \
-            migrate-homepage-structure-to-bootstrap --dry-run
-
     """
+    Recreates future dormakaba authorizations for each resource
 
-    def migrate(request: OrgRequest, app: OrgApp) -> None:
-        org = request.session.query(Organisation).first()
-        if org is None:
-            click.secho(f'{app.schema}: No organisation found', fg='yellow')
-            return
+    onegov-org --select '/foo/bar' recreate-future-kaba-authorizations
+    """
+    from onegov.org.views.reservation import format_reservation_date
 
-        structure = org.meta.get('homepage_structure')
-        if not structure:
-            click.secho(f'{app.schema}: No homepage structure', fg='yellow')
-            return
+    first_header = True
 
-        try:
-            migrated, warnings = _migrate_homepage_structure(structure)
-        except (etree.XMLSyntaxError, ValueError) as error:
-            click.secho(
-                f'{app.schema}: Could not migrate homepage structure: '
-                f'{error}',
-                fg='red'
+    def recreate_kaba_authorizations(
+        request: OrgRequest,
+        app: OrgApp
+    ) -> None:
+        nonlocal first_header
+        printed_header = False
+        resources = ResourceCollection(app.libres_context)
+        for resource in resources.ordered_by_type():
+            resource.bind_to_libres_context(app.libres_context)
+            clients = KabaClient.from_resource(resource, request.app)
+            if not clients:
+                continue
+
+            components: dict[str, list[str]] = {}
+            for site_id, component in resource.kaba_components:  # type: ignore[attr-defined]
+                components.setdefault(site_id, []).append(component)
+
+            if not components:
+                continue
+
+            # get all future reservations and tickets
+            query: Query[tuple[Reservation, Ticket]]
+            query = resource.reservations_with_tickets_query(  # type:ignore[attr-defined]
+                start=utcnow(),
+                exclude_pending=True,
+                only_managed=True
+            ).with_entities(Reservation, Ticket).options(
+                undefer(Reservation.data),
+                undefer(Ticket.handler_data)
             )
-            return
+            created = 0
+            failed_revocations = 0
+            failed_creations = 0
+            key_codes_for_ticket: dict[UUID, str] = {}
+            for reservation, ticket in query:
+                data = reservation.data
+                if data is None:
+                    data = reservation.data = {}
 
-        for warning in warnings:
-            click.secho(f'{app.schema}: {warning}', fg='yellow')
+                if 'key_code' in ticket.handler_data:
+                    code = ticket.handler_data['key_code']
+                    key_codes_for_ticket[ticket.id] = code
+                elif ticket.id in key_codes_for_ticket:
+                    code = key_codes_for_ticket[ticket.id]
+                else:
+                    tag_meta = data.get('ticket_tag_meta', {})
+                    code = tag_meta.get('Kaba Code', KabaClient.random_code())
+                    ticket.handler_data['key_code'] = code
+                    key_codes_for_ticket[ticket.id] = code
 
-        if migrated == structure:
-            click.secho(f'{app.schema}: No changes necessary', fg='green')
-            return
+                lead_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lead_time',
+                        request.app.org.default_key_code_lead_time
+                    )
+                )
+                lag_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lag_time',
+                        request.app.org.default_key_code_lag_time
+                    )
+                )
+                start = reservation.display_start() - lead_delta
+                end = reservation.display_end() + lag_delta
+                formatted = format_reservation_date(reservation, request)
+                name = f'{ticket.number} ({resource.title}, {formatted})'
+                kaba = data.get('kaba') or {}
+                old_auth_ids = kaba.get('auth_ids', {})
+                auth_ids = {}
+                for site_id, group in components.items():
+                    try:
+                        # if there is an old visit, revoke it
+                        old_auth_id = old_auth_ids.get(site_id)
+                        if old_auth_id and start > utcnow():
+                            try:
+                                clients[site_id].revoke_pin_access(old_auth_id)
+                            except (KeyError, KabaApiError):
+                                failed_revocations += 1
 
-        diff = difflib.unified_diff(
-            structure.splitlines(),
-            migrated.splitlines(),
-            fromfile='before',
-            tofile='after',
-            lineterm=''
-        )
-        click.echo('\n'.join(diff))
+                        if start > utcnow():
+                            auth_ids[site_id] = clients[
+                                site_id
+                            ].create_pin_access(
+                                code=code,
+                                name=name,
+                                message='Managed through OneGov Cloud',
+                                start=start,
+                                end=end,
+                                components=group,
+                            )
+                    except (KeyError, KabaApiError):
+                        failed_creations += 1
+                    else:
+                        created += 1
+                        data['kaba'] = {
+                            'code': code,
+                            'auth_ids': auth_ids,
+                        }
 
-        if dry_run:
-            click.secho(f'{app.schema}: Dry run, nothing saved', fg='yellow')
-            return
+            if not printed_header and (created or failed_creations):
+                printed_header = True
+                if first_header:
+                    first_header = False
+                else:
+                    click.echo('\n----------------------------------------')
+                click.secho(
+                    f'Recreating visits of {request.app.org.name}',
+                    fg='blue'
+                )
+            if created:
+                click.secho(
+                    f'Successfully recreated {created} authorizations '
+                    f'for {resource.title}.',
+                    fg='green'
+                )
+            if failed_creations:
+                click.secho(
+                    f'Failed to recreate {failed_creations} authorizations '
+                    f'for {resource.title}.',
+                    fg='yellow' if created > failed_creations else 'red'
+                )
+            if failed_revocations:
+                click.secho(
+                    f'Failed to revoke {failed_revocations} old '
+                    f'authorizations for {resource.title}.',
+                    fg='yellow'
+                )
 
-        org.meta['homepage_structure'] = migrated
-        click.secho(f'{app.schema}: Homepage structure migrated', fg='green')
-
-    return migrate
+    return recreate_kaba_authorizations

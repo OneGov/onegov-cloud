@@ -32,7 +32,6 @@ class VacationActivity(Activity, CoordinatesExtension, SearchableContent):
         'text': {'type': 'localized', 'weight': 'C'},
         'organizer_name': {'type': 'text', 'weight': 'B'},
         'organization_text': {'type': 'text', 'weight': 'B'},
-        'organizer_details_text': {'type': 'text', 'weight': 'D'}
     }
 
     @property
@@ -69,24 +68,6 @@ class VacationActivity(Activity, CoordinatesExtension, SearchableContent):
         return ' '.join(
             value
             for key in organization_keys
-            if (value := self.user.data.get(key))
-        )
-
-    @property
-    def organizer_details_text(self) -> str:
-
-        details_keys = (
-            'emergency',
-            'bank_account',
-            'bank_beneficiary',
-        )
-
-        if not self.user.data:
-            return ''
-
-        return ' '.join(
-            value
-            for key in details_keys
             if (value := self.user.data.get(key))
         )
 

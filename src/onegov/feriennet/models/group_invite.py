@@ -76,17 +76,22 @@ class GroupInvite:
     def occasion(self) -> Occasion:
         """ Looks up the occasion linked to this group invite.
 
-        Technically it would be possible that a group code points to multiple
-        occasions, but that would be an error. If that happens, an exception
-        will be thrown.
+        A group code should only ever point to a single occasion. Should it
+        point to multiple occasions anyway (corrupted data), the occasion with
+        the most bookings in the group wins, then the one booked first.
 
         """
 
-        return self.session.query(Occasion).filter(Occasion.id.in_(
+        occasion_id = (
             self.bookings()
             .with_entities(Booking.occasion_id)
+            .group_by(Booking.occasion_id)
+            .order_by(func.count(Booking.id).desc(), func.min(Booking.created))
+            .limit(1)
             .scalar_subquery()
-        )).one()
+        )
+        query = self.session.query(Occasion)
+        return query.filter(Occasion.id == occasion_id).one()
 
     @cached_property
     def attendees(self) -> tuple[tuple[Attendee, Booking], ...]:

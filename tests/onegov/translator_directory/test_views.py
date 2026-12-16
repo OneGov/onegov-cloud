@@ -2156,6 +2156,29 @@ def test_view_mail_template(client: Client) -> None:
     assert expected_variables_in_docx == found_variables_in_docx
 
 
+def test_mail_templates_admin_only(client: Client) -> None:
+    data = copy.deepcopy(translator_data)
+    data['email'] = 'translator@example.org'
+    trs_id = TranslatorCollection(client.app).add(**data).id
+    transaction.commit()
+    url = f'/translator/{trs_id}/mail-templates'
+
+    client.login('translator@example.org', 'hunter2')
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_member()
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_editor()
+    client.get(url, status=403)
+    client.logout()
+
+    client.login_admin()
+    client.get(url, status=200)
+
+
 def test_mail_templates_with_hometown_and_ticket_nr(client: Client) -> None:
     session = client.app.session()
     translator_data_copy = copy.deepcopy(translator_data)
@@ -3951,3 +3974,25 @@ def test_expertise_professional_guilds_no_corruption(
             f'post-mutation edit #{i+1}: '
             f'{translator.expertise_professional_guilds_other}'
         )
+
+
+def test_no_data_retention_note(client: Client) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')

@@ -21,8 +21,11 @@ type Role = Literal[
     'none',
     'member',
     'vote_counter',
-    'vice_president',
+    'vice_vote_counter',
+    'secretary',
+    'vice_secretary',
     'president',
+    'vice_president',
 ]
 
 type PartyRole = Literal[
@@ -46,8 +49,11 @@ PARLIAMENTARIAN_ROLES: dict[Role, str] = {
     'none': _('none'),
     'member': _('Member'),
     'vote_counter': _('Vote counter'),
-    'vice_president': _('Vice president'),
+    'vice_vote_counter': _('Deputy vote counter'),
+    'secretary': _('Secretary'),
+    'vice_secretary': _('Deputy secretary'),
     'president': _('President'),
+    'vice_president': _('Vice president'),
 }
 
 PARTY_ROLES: dict[PartyRole, str] = {

@@ -207,6 +207,7 @@ def view_api_endpoint(
                         ]
                     }
                     for target, item in self.batch.items()
+                    if request.is_visible(item)
                 ],
                 'total_items_count': self.collection.subset_count,
                 'total_pages_count': self.collection.pages_count,

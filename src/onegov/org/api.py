@@ -69,12 +69,13 @@ def apply_visibility_filters[T: DeclarativeBase](
     query: Query[T],
     model_class: type[T],
 ) -> Query[T]:
-    role = getattr(request.identity, 'role', 'anonymous')
-    available_accesses = {
-        'admin': (),  # can see everything
-        'editor': (),  # can see everything
-        'member': ('member', 'mtan', 'public')
-    }.get(role, ('mtan', 'public'))
+    available_accesses: tuple[str, ...]
+    if request.is_manager:
+        available_accesses = ()  # can see everything
+    elif request.is_member:
+        available_accesses = ('member', 'mtan', 'public')
+    else:
+        available_accesses = ('mtan', 'public')
     if hasattr(model_class, 'meta') and available_accesses:
         query = query.filter(or_(
             *(
@@ -85,7 +86,7 @@ def apply_visibility_filters[T: DeclarativeBase](
         ))
 
     if (
-        role not in ('admin', 'editor')
+        not request.is_manager
         and hasattr(model_class, 'publication_started')
         and hasattr(model_class, 'publication_ended')
     ):
@@ -257,6 +258,7 @@ class PaginatedSumCollection[T: DeclarativeBase, IdT: PKType](Pagination[T]):
 
 class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
     app: OrgApp
+    request: OrgRequest
     endpoint = 'events'
     pk_type = UUID
 
@@ -317,12 +319,13 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
     #       step is sufficient for determining the filters.
     @cached_property
     def _base_collection(self) -> OccurrenceCollection:
-        role = getattr(self.request.identity, 'role', 'anonymous')
-        available_accesses = {
-            'admin': (),  # can see everything
-            'editor': (),  # can see everything
-            'member': ('member', 'mtan', 'public')
-        }.get(role, ('mtan', 'public'))
+        available_accesses: tuple[str, ...]
+        if self.request.is_manager:
+            available_accesses = ()  # can see everything
+        elif self.request.is_member:
+            available_accesses = ('member', 'mtan', 'public')
+        else:
+            available_accesses = ('mtan', 'public')
         result = OccurrenceCollection(
             self.session,
             page=self.page or 0,

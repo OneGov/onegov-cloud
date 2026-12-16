@@ -26,6 +26,17 @@ if TYPE_CHECKING:
 
 log = logging.getLogger('onegov.pas.orchestrator')
 
+# KUB custom fields, top-level keys of api/v2/people/<uuid>. Until
+# 2026-07-14 they were nested in 'customValues' with snake_case names.
+CUSTOM_FIELD_MAPPING = {
+    'personalnummer': 'personnel_number',
+    'vertragsnummer': 'contract_number',
+    'wahlkreis': 'district',
+    'beruf': 'occupation',
+    'adressAnrede': 'salutation_for_address',
+    'briefAnrede': 'salutation_for_letter',
+}
+
 
 class APIAccessibilityError(Exception):
     """Raised when the KUB API is not accessible."""
@@ -35,7 +46,7 @@ class APIAccessibilityError(Exception):
 class UpdateResult:
     parliamentarian_id: str
     title: str
-    custom_values: dict[str, str]
+    custom_values: dict[str, str | None]
     addresses: list[dict[str, Any]]
     phone_numbers: list[dict[str, Any]]
     sex: int | None
@@ -63,7 +74,11 @@ def _fetch_custom_data_worker(
             response.raise_for_status()
 
             person_data = response.json()
-            custom_values = person_data.get('customValues', {})
+            custom_values = {
+                key: person_data[key]
+                for key in CUSTOM_FIELD_MAPPING
+                if key in person_data
+            }
             addresses = person_data.get('addresses', [])
             phone_numbers = person_data.get('phoneNumbers', [])
             sex = person_data.get('sex')
@@ -398,15 +413,6 @@ class KubImporter:
         """
         from onegov.parliament.models import Parliamentarian
 
-        field_mappings = {
-            'personalnummer': 'personnel_number',
-            'vertragsnummer': 'contract_number',
-            'wahlkreis': 'district',
-            'beruf': 'occupation',
-            'adress_anrede': 'salutation_for_address',
-            'brief_anrede': 'salutation_for_letter'
-        }
-
         all_parliamentarians = request.session.query(Parliamentarian).all()
         parliamentarians_with_id = [
             p for p in all_parliamentarians if p.external_kub_id is not None
@@ -495,7 +501,9 @@ class KubImporter:
 
                     if parliamentarian:
                         updated_fields = []
-                        for custom_key, attr_name in field_mappings.items():
+                        for custom_key, attr_name in (
+                            CUSTOM_FIELD_MAPPING.items()
+                        ):
                             if custom_key in result.custom_values:
                                 setattr(
                                     parliamentarian, attr_name,

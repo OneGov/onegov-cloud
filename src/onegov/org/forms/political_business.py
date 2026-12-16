@@ -4,6 +4,7 @@ from markupsafe import Markup
 from onegov.core.templates import render_macro
 from onegov.form import Form
 from onegov.form.fields import ChosenSelectMultipleField
+from onegov.form.fields import HtmlField
 from onegov.form.fields import TranslatedSelectField
 from onegov.form.utils import coerce_uuid
 from onegov.org import _
@@ -21,7 +22,6 @@ from wtforms.fields import FormField
 from wtforms.fields import FieldList
 from wtforms.fields import SelectChoice
 from wtforms.fields import StringField
-from wtforms.fields import TextAreaField
 from wtforms.fields import SelectField
 from wtforms.utils import unset_value
 from wtforms.validators import InputRequired
@@ -175,8 +175,8 @@ class PoliticalBusinessForm(Form):
         default=date.today,
     )
 
-    chronology = TextAreaField(
-        label=_('Chronology'),
+    brief_minutes = HtmlField(
+        label=_('Brief minutes'),
         validators=[Optional()],
         description='Schriftlich beantwortet am ...',
     )
@@ -254,6 +254,7 @@ class PoliticalBusinessForm(Form):
                 field.form.parliamentarian_id.meta = self.meta
                 field.form.parliamentarian_id.choices = choices
                 render_kw = field.form.parliamentarian_id.render_kw
+                assert isinstance(render_kw, dict)
                 render_kw['data-placeholder'] = self.request.translate(
                     render_kw['data-placeholder'])
                 render_kw['data-no_results_text'] = self.request.translate(

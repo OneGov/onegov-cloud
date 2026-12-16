@@ -53,7 +53,7 @@ class Poster(NamedTuple):
     label: str
 
 
-class encoded_property:  # ruff:ignore[invalid-class-name]
+class encoded_property:  # ruff:ignore[non-camel-case-class-name]
     """ A shorthand property to return the label of an encoded value. Requires
     the instance the have a `codes`-lookup function. Creates the SqlAlchemy
     Column (with a prefixed underline).
@@ -84,7 +84,7 @@ class encoded_property:  # ruff:ignore[invalid-class-name]
         return instance.codes(self.name).get(value)
 
 
-class localized_property[StrT: str | None = str | None]:  # ruff:ignore[invalid-class-name]
+class localized_property[StrT: str | None = str | None]:  # ruff:ignore[non-camel-case-class-name]
     """ A shorthand property to return a localized attribute. Requires at least
     a `xxx_de` attribute and falls back to this.
 

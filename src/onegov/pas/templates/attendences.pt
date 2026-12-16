@@ -6,13 +6,27 @@
         <div class="grid-x grid-padding-x">
             <div class="medium-8 cell main-content">
                 <p tal:condition="python:len(attendences) == 0" i18n:translate="">No meeting defined yet.</p>
+                <div class="export-button-container" tal:condition="export_link">
+                    <a class="button secondary export-button" href="${export_link}">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                        <span i18n:translate>Export Excel (from filter)</span>
+                    </a>
+                </div>
                 <table tal:condition="python:len(attendences) > 0" class="attendences hover">
                     <thead>
                         <tr>
-                            <th i18n:translate>Session date</th>
-                            <th i18n:translate>Duration</th>
-                            <th i18n:translate>Parliamentarian</th>
-                            <th i18n:translate>Type</th>
+                            <th>
+                                <a class="sort-link sort-date" href="${sort_links['date']}"><tal:b i18n:translate>Session date</tal:b> <i class="fa ${sort_icons['date']}" aria-hidden="true"></i></a>
+                            </th>
+                            <th>
+                                <a class="sort-link sort-duration" href="${sort_links['duration']}"><tal:b i18n:translate>Duration</tal:b> <i class="fa ${sort_icons['duration']}" aria-hidden="true"></i></a>
+                            </th>
+                            <th>
+                                <a class="sort-link sort-parliamentarian" href="${sort_links['parliamentarian']}"><tal:b i18n:translate>Parliamentarian</tal:b> <i class="fa ${sort_icons['parliamentarian']}" aria-hidden="true"></i></a>
+                            </th>
+                            <th>
+                                <a class="sort-link sort-type" href="${sort_links['type']}"><tal:b i18n:translate>Type</tal:b> <i class="fa ${sort_icons['type']}" aria-hidden="true"></i></a>
+                            </th>
                             <th i18n:translate>Recorded by</th>
                             <th tal:condition="can_edit_attendences"></th>
                         </tr>
@@ -30,6 +44,7 @@
                             </td>
                             <td>${attendence.parliamentarian.title}</td>
                             <td>${attendence.type_label}
+                                <tal:b tal:condition="attendence.presidential_substitute">(<tal:b i18n:translate>Presidential substitute</tal:b>)</tal:b>
                                 <tal:block tal:condition="attendence.commission"><br>
                                     <i>${attendence.commission.title}</i></tal:block>
                                 <tal:b tal:condition="attendence.bulk_edit_id">

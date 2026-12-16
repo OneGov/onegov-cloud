@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 class IntranetApp(TownApp):
 
+    show_data_retention_note_hint = False
+
     def configure_organisation(
         self,
         *,

@@ -663,7 +663,7 @@ def add_time_report(
     template='mail_templates.pt',
     name='mail-templates',
     form=MailTemplatesForm,
-    permission=Personal
+    permission=Secret
 )
 def view_mail_templates(
     self: Translator,

@@ -144,6 +144,11 @@ class WithPDFThumbnailFilter(WithThumbnailFilter):
 
     downscale_factor = 4
 
+    #: seconds after which ghostscript is killed, some PDFs (e.g. complex
+    #: construction plans) make it run for a very long time while filling
+    #: up the disk with temporary files
+    timeout = 30
+
     def generate_preview(self, fp: SupportsRead[bytes]) -> BytesIO:
         with TemporaryDirectory() as directory:
             path = Path(directory)
@@ -186,7 +191,12 @@ class WithPDFThumbnailFilter(WithThumbnailFilter):
 
                 # from pdf
                 str(pdf_input)
-            ))
+            ),
+                timeout=self.timeout,
+                # keep the temporary files of ghostscript in our directory,
+                # so they are cleaned up even if ghostscript is killed
+                env={**os.environ, 'TMPDIR': directory},
+            )
 
             process.check_returncode()
 

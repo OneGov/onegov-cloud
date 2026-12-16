@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     class HasHTML(Protocol):
         def __html__(self, /) -> str: ...
 
-    class _dict_property_factory(Protocol):  # ruff:ignore[invalid-class-name]
+    class _dict_property_factory(Protocol):  # ruff:ignore[non-camel-case-class-name]
 
         @overload
         def __call__(
@@ -112,7 +112,7 @@ def is_valid_default(default: object | None) -> bool:
     return False
 
 
-class dict_property[T](hybrid_property[T]):  # ruff:ignore[invalid-class-name]
+class dict_property[T](hybrid_property[T]):  # ruff:ignore[non-camel-case-class-name]
     """ Enables access of dictionaries through properties.
 
     Usage::
@@ -369,7 +369,7 @@ class dict_property[T](hybrid_property[T]):  # ruff:ignore[invalid-class-name]
         super().__set__(instance, value)
 
 
-class dict_markup_property[MarkupT: (Markup, Markup | None)](  # ruff:ignore[invalid-class-name]
+class dict_markup_property[MarkupT: (Markup, Markup | None)](  # ruff:ignore[non-camel-case-class-name]
     dict_property[MarkupT]
 ):
 

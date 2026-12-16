@@ -31,25 +31,25 @@ if TYPE_CHECKING:
 
 class KabaConfiguration(NamedTuple):
     site_id: str
-    api_key: str
-    api_secret: str
+    client_id: str
+    client_secret: str
 
 
 class RawKabaConfiguration(NamedTuple):
     site_id: str
-    api_key: str
-    api_secret: str
+    client_id: str
+    client_secret: str
 
     def decrypt(self, app: Framework) -> KabaConfiguration | None:
         try:
-            api_secret = app.decrypt(bytes.fromhex(self.api_secret))
+            client_secret = app.decrypt(bytes.fromhex(self.client_secret))
         except InvalidToken:
             return None
 
         return KabaConfiguration(
             site_id=self.site_id,
-            api_key=self.api_key,
-            api_secret=api_secret
+            client_id=self.client_id,
+            client_secret=client_secret
         )
 
 
@@ -276,13 +276,9 @@ class Organisation(Base, TimestampMixin):
     daily_newsletter_link: dict_property[str | None] = meta_property()
     daily_newsletter_link_text: dict_property[str | None] = meta_property()
 
-    # Chat Settings
-    chat_staff: dict_property[list[str] | None] = meta_property()
+    # Chat Settings (AI chatbot)
     enable_chat: dict_property[str] = meta_property(default='disabled')
     chat_link: dict_property[str | None] = meta_property()
-    specific_opening_hours: dict_property[bool] = meta_property(default=False)
-    opening_hours_chat: dict_property[list[list[str]] | None] = meta_property()
-    chat_topics: dict_property[list[str] | None] = meta_property()
 
     # People Settings
     organisation_hierarchy: dict_property[

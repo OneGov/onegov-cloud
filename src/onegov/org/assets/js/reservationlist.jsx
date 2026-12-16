@@ -52,6 +52,7 @@ $.fn.reservationList = function(options) {
             }
             var event = {
                 partlyAvailable: el.data('partly-available'),
+                adjustableRange: el.data('adjustable-range'),
                 quota: el.data('quota'),
                 quotaLeft: el.data('quota-left'),
                 start: moment(el.data('start')),
@@ -577,9 +578,10 @@ var ReservationForm = React.createClass({
     },
     componentDidMount: function() {
         var node = $(ReactDOM.findDOMNode(this));
+        var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
         // by default we focus the first input
         var selector = 'input:first';
-        if (!this.props.wholeDayDefault && this.props.partlyAvailable && this.props.wholeDay) {
+        if (!this.props.wholeDayDefault && adjustableRange && this.props.wholeDay) {
             // in this case we focus the first time input instead
             selector = 'input[type="time"]:first';
         }
@@ -705,21 +707,22 @@ var ReservationForm = React.createClass({
         return quota > 0 && quota <= this.props.quotaLeft;
     },
     isValidState: function() {
-        if (this.props.partlyAvailable) {
-            if (this.props.wholeDay && this.state.wholeDay) {
-                return true;
-            } else {
-                return this.isValidStart(this.state.start) && this.isValidEnd(this.state.end);
-            }
-        } else {
-            return this.isValidQuota(this.state.quota);
+        var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
+        var result = true;
+        if (adjustableRange && !(this.props.wholeDay && this.state.wholeDay)) {
+            result = this.isValidStart(this.state.start) && this.isValidEnd(this.state.end);
         }
+        if (!this.props.partlyAvailable) {
+            result = result && this.isValidQuota(this.state.quota);
+        }
+        return result;
     },
     // eslint-disable-next-line complexity
     render: function() {
         var buttonEnabled = this.isValidState();
-        var showWholeDay = this.props.partlyAvailable && this.props.wholeDay;
-        var showTimeRange = this.props.partlyAvailable && (!this.props.wholeDay || !this.state.wholeDay);
+        var adjustableRange = this.props.partlyAvailable || this.props.adjustableRange;
+        var showWholeDay = adjustableRange && this.props.wholeDay;
+        var showTimeRange = adjustableRange && !(this.props.wholeDay && this.state.wholeDay);
         var hasPreviousTimeToOffer = !_.isEmpty(this.props.previousReservationState) &&
             (
                 this.props.previousReservationState.start !== this.state.start ||
@@ -815,6 +818,7 @@ ReservationForm.render = function(element, event, previousReservationState, onSu
     ReactDOM.render(
         <ReservationForm
             partlyAvailable={event.partlyAvailable}
+            adjustableRange={event.adjustableRange}
             quota={event.quota}
             quotaLeft={event.quotaLeft}
             start={event.start}

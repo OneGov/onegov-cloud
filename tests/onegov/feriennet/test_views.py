@@ -340,6 +340,50 @@ def test_activity_search(client_with_fts: Client, scenario: Scenario) -> None:
     assert 'search-result-activities' not in client.get('/search?q=Learn')
 
 
+def test_activity_search_excludes_private_organiser_details(
+    client_with_fts: Client, scenario: Scenario
+) -> None:
+
+    client = client_with_fts
+
+    scenario.add_period()
+    organiser = scenario.add_user(
+        username='organiser@example.org', role='editor'
+    )
+    assert organiser.data is not None
+    organiser.data['emergency'] = 'Notfallkontaktmarker'
+    organiser.data['bank_account'] = 'Kontonummermarker'
+    organiser.data['bank_beneficiary'] = 'Beguenstigtenmarker'
+
+    scenario.add_activity(
+        title='Fischen am Bergsee',
+        state='accepted',
+        username=organiser.username,
+        user=organiser,
+    )
+    scenario.add_occasion()
+    scenario.commit()
+
+    admin = client.spawn()
+    admin.login_admin()
+
+    assert 'search-result-activities' in client.get('/search?q=Bergsee')
+
+    for marker in (
+        'Notfallkontaktmarker',
+        'Kontonummermarker',
+        'Beguenstigtenmarker',
+    ):
+        page = client.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert client.get(f'/search/suggest?q={marker}').json == []
+
+        # admins still find the organiser through the private user index
+        page = admin.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert 'search-result-users' in page
+
+
 @pytest.mark.skip('Activities work differently now, skip for now')
 def test_activity_filter_tags(client: Client, scenario: Scenario) -> None:
     scenario.add_period(
@@ -3738,6 +3782,81 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
+def test_view_volunteer_activities_filters_crawl_guard(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # regression: volunteer filter links point at the guarded
+    # /activities/volunteer-filters sub-view, which bounces non-XHR crawls
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.add_need(
+        name="Begleiter",
+        number=BoundedIntegerRange(1, 2),
+        accept_signups=True
+    )
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/feriennet-settings')
+    page.form['volunteers'] = 'enabled'
+    page.form.submit()
+
+    page = client.get('/activities/volunteer')
+    anchors = page.pyquery('.tags a')
+    assert anchors  # filter links rendered
+
+    for anchor in anchors:
+        url = anchor.attrib['ic-get-from']
+        assert '/activities/volunteer-filters?' in url
+        assert anchor.attrib['href'] == url
+        assert anchor.attrib['rel'] == 'nofollow'
+
+        # non-XHR: bounced to the bare collection
+        response = client.get(url)
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/activities/volunteer')
+
+        # XHR: served
+        response = client.get(url, xhr=True)
+        assert response.status_code == 200
+
+
+def test_view_activities_filters_crawl_guard(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # regression: activity filter links point at the guarded
+    # /activities/filters sub-view, which bounces non-XHR crawls
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/activities')
+    anchors = page.pyquery('.tags a')
+    assert anchors  # filter links rendered
+
+    for anchor in anchors:
+        url = anchor.attrib['ic-get-from']
+        assert '/activities/filters?' in url
+        assert anchor.attrib['href'] == url
+        assert anchor.attrib['rel'] == 'nofollow'
+
+        # non-XHR: bounced to the bare collection
+        response = client.get(url)
+        assert response.status_code == 302
+        assert response.headers['Location'].endswith('/activities')
+
+        # XHR: served
+        response = client.get(url, xhr=True)
+        assert response.status_code == 200
+
+
 def test_view_volunteer_activities_no_n_plus_one(
     client: Client,
     scenario: Scenario
@@ -4058,6 +4177,35 @@ def test_admin_user_no_delete_button(
 
     # Check that delete button is not present for admin users
     assert page.pyquery('a.delete-link').length == 0
+
+
+def test_delete_user_revokes_sessions(client: Client) -> None:
+    editor = client.spawn()
+    editor.login_editor()
+    images = editor.get('/images')
+
+    admin = client.spawn()
+    admin.login_admin()
+    editor_id = (
+        client.app.session()
+        .query(User.id)
+        .filter_by(username='editor@example.org')
+        .scalar()
+    )
+    transaction.abort()
+
+    page = admin.get(f'/benutzer/{editor_id}')
+    admin.delete(page.pyquery('a.delete-link').attr('ic-delete-from'))
+    assert (
+        client.app.session().query(User).filter_by(id=editor_id).first()
+        is None
+    )
+    transaction.abort()
+
+    images.form['file'] = [Upload('Test.jpg', utils.create_image().read())]
+    assert images.form.submit(expect_errors=True).status_code == 403
+    assert FileCollection(client.app.session()).query().count() == 0
+    assert editor.get('/images', expect_errors=True).status_code == 403
 
 
 def test_add_manual_booking(client: Client, scenario: Scenario) -> None:
@@ -4433,3 +4581,25 @@ def test_ticket_invoices_view_renders_in_feriennet(client: Client) -> None:
 
     page = client.get('/invoices')
     assert page.status_code == 200
+
+
+def test_no_data_retention_note(client: Client) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')

@@ -1,3 +1,4 @@
+from onegov.chat import MessageCollection
 from onegov.core.security import Public, Personal, Private
 from onegov.core.security.roles import (
     get_roles_setting as get_roles_setting_base)
@@ -10,7 +11,7 @@ from onegov.ticket import TicketInvoice, TicketInvoiceCollection
 from onegov.ticket.collection import ArchivedTicketCollection
 
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.core import Identity
     from onegov.core.security.roles import Intent
@@ -127,6 +128,21 @@ def has_permission_ticket_collection(
     # Supporter has elevated permissions for tickets
     if identity.role == 'supporter':
         return permission in {Public, Private, Personal}
+
+    return permission in getattr(app.settings.roles, identity.role)
+
+
+@OrgApp.permission_rule(model=MessageCollection, permission=object)
+def has_permission_message_collection(
+    app: OrgApp,
+    identity: Identity,
+    model: MessageCollection[Any],
+    permission: object
+) -> bool:
+
+    # the timeline spans all tickets, so it can't respect ticket permissions
+    if app.ticket_permissions and identity.role != 'admin':
+        return False
 
     return permission in getattr(app.settings.roles, identity.role)
 
