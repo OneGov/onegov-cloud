@@ -2,6 +2,10 @@ $accepted-color: #0571b0;
 $rejected-color: #ca0020;
 $vote-share-bar-height: .5rem;
 $header-title-gap: .375rem;
+$header-navigation-padding-y: .375rem;
+$header-navigation-touch-height: 2.75rem;
+$section-gap: clamp(1.5rem, 3vw, 2rem);
+$result-row-gap: clamp(.75rem, 1.5vw, 1rem);
 
 :root {
     --bs-body-font-family: 'Inter', var(--bs-font-sans-serif);
@@ -180,9 +184,24 @@ html {
     margin-bottom: 2rem;
     padding-top: 2.5rem;
 
-    &:has(.breadcrumb.back-links),
-    &:has(.homepage-title) {
+    &:has(.breadcrumb.back-links, .homepage-title, + .content .sitemap) {
         padding-top: clamp(1rem, 2vw, 1.75rem);
+    }
+
+    &:has(.vote-navigation, .election-heading, + .content .sitemap) {
+        margin-bottom: $result-row-gap;
+
+        hr {
+            margin-top: $result-row-gap;
+        }
+    }
+
+    &:has(.vote-navigation ~ .ballot-result-bar) {
+        margin-bottom: $section-gap;
+    }
+
+    &:has(+ .content .sitemap) h1 small {
+        margin-block: 0 $header-title-gap;
     }
 
     &:has(.homepage-title) {
@@ -207,6 +226,7 @@ html {
         color: $gray-700;
         font-size: $font-size-sm;
         font-weight: $font-weight-medium;
+        line-height: $line-height-base;
         margin: 0 0 $header-title-gap;
     }
 
@@ -288,6 +308,14 @@ h2 small {
 }
 
 .archive {
+    .result-tabs {
+        margin-top: $section-gap;
+    }
+
+    .archive-search-form {
+        margin-bottom: $section-gap;
+    }
+
     ul {
         list-style-type: none;
         margin: 0;
@@ -315,7 +343,6 @@ h2 small {
         display: grid;
         gap: .25rem;
         justify-items: start;
-        padding-top: clamp(1.25rem, 2vw, 2rem);
 
         h2,
         ul,
@@ -342,10 +369,19 @@ h2 small {
 .sitemap {
     h2 {
         font-size: $h3-font-size;
+        margin-bottom: 1rem;
     }
 
     h3 {
         font-size: $h4-font-size;
+    }
+
+    nav > ul > li + li {
+        margin-top: $section-gap;
+    }
+
+    nav > ul > li > ul > li + li {
+        margin-top: $result-row-gap;
     }
 }
 
@@ -599,6 +635,10 @@ table {
 
         background-color: $white;
 
+        &:last-child {
+            margin-bottom: 0;
+        }
+
         > tbody > tr {
             border-color: var(--bs-table-border-color);
         }
@@ -619,13 +659,13 @@ table {
 
     ~ .row.related {
         margin-top: 0;
-        padding-block: 1rem;
+        padding-block: .5rem $section-gap;
     }
 }
 
 .content:has(.homepage-results) {
     background-color: $gray-100;
-    padding-bottom: 2rem;
+    padding-bottom: $section-gap;
 }
 
 .content:has(.homepage-results, div.results-band) + .site-footer {
@@ -634,62 +674,52 @@ table {
 
 .homepage-results {
     display: flow-root;
+    padding-top: $section-gap;
 
-    &:has(> h2, .archive-day) {
-        padding-top: clamp(1.25rem, 2.5vw, 2.25rem);
+    > h2 {
+        margin-bottom: 0;
     }
 
     .archive-day + .archive-day {
         border-top: 1px solid $gray-300;
-        margin-top: 2rem;
-        padding-top: 2rem;
+        margin-top: $result-row-gap;
+        padding-top: $result-row-gap;
     }
 
-    > h2,
-    .vote-cards,
-    .overview {
-        margin-bottom: clamp(1.25rem, 2.5vw, 2.25rem);
+    .archive-day > h2,
+    .archive-day > div > h3 {
+        margin-bottom: 1rem;
     }
 
-    .vote-cards {
-        margin-top: .875rem;
-        padding: 0;
+    .municipalities {
+        row-gap: $result-row-gap;
     }
 
-    .vote-card {
-        padding: clamp(.875rem, 1.5vw, 1.25rem);
+    // Municipal results may be linked separately, leaving an empty group.
+    .archive-day > div:has(.result-group > *) ~ .municipal-results,
+    .archive-day > div:has(.result-group > *) ~ div:has(.result-group > *),
+    .result-group:has(> *) ~ .result-group:has(> *) {
+        margin-top: $section-gap;
+    }
+
+    .result-group > :first-child {
+        margin-top: 0;
+    }
+
+    .result-group > h2,
+    .result-group > h3 {
+        margin-bottom: 0;
     }
 
     .overview {
         background-color: $white;
+        margin-block: 1rem 0;
     }
 
-    &.current-results {
-        $section-gap: clamp(2rem, 4vw, 3rem);
-
-        padding-top: $section-gap;
-
-        > h2,
-        .result-group:has(> *) {
-            margin-bottom: $section-gap;
-        }
-
-        .archive-day > h2 {
-            margin-bottom: 1rem;
-        }
-
-        .homepage-vote-summary {
-            margin-block: .5rem .75rem;
-        }
-
-        .vote-cards,
-        .overview {
-            margin-block: .75rem 0;
-        }
-
-        ~ :is(.homepage-navigation, .subscription-links) + .canton-info {
-            margin-top: $section-gap;
-        }
+    + .homepage-navigation,
+    + .archive,
+    ~ .canton-info {
+        margin-top: $section-gap;
     }
 
     @include media-breakpoint-up(md) {
@@ -705,8 +735,8 @@ table {
     display: flex;
     flex-wrap: wrap;
     font-size: $font-size-sm;
-    gap: .375rem 1rem;
-    margin: .5rem 0 1rem;
+    gap: .5rem 1rem;
+    margin: .75rem 0 0;
 }
 
 .intermediate-results-badge {
@@ -722,15 +752,11 @@ table {
 
 .vote-cards {
     display: grid;
-    gap: .5rem;
-    margin: .75rem 0 1.5rem;
-    padding: .5rem 0;
+    gap: $result-row-gap 1rem;
+    margin-top: 1rem;
 
     @include media-breakpoint-up(lg) {
-        padding: .75rem 0;
-
         &:has(> .vote-card:nth-child(2)) {
-            gap: .75rem 1rem;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
@@ -741,6 +767,12 @@ table {
 .canton-info {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
+}
+
+.current-results .result-group > h2,
+.homepage-navigation h2 {
+    font-size: clamp(1.25rem, 1rem + .5vw, 1.375rem);
+    font-weight: $font-weight-bold;
 }
 
 .homepage-navigation {
@@ -756,8 +788,6 @@ table {
     h2 {
         align-items: baseline;
         display: flex;
-        font-size: $h5-font-size;
-        font-weight: $font-weight-semibold;
         gap: .625rem;
         margin-bottom: 1rem;
 
@@ -858,7 +888,7 @@ table {
     display: flex;
     flex-direction: column;
     isolation: isolate;
-    padding: .75rem 1rem;
+    padding: clamp(.875rem, 1.5vw, 1.25rem);
     position: relative;
 
     .vote-card-title {
@@ -917,7 +947,7 @@ table {
     .vote-card-ballot {
         display: flex;
         flex-direction: column;
-        gap: .5rem;
+        gap: .75rem;
         overflow-wrap: anywhere;
     }
 
@@ -1239,18 +1269,18 @@ table {
 /*
     Charts
 */
-.map-container {
-    margin-bottom: 3rem;
-    margin-top: 2rem;
-}
+// Keep the margin on the row so it collapses with the preceding tabs.
+.row:has(> .map-container, > div > figure, > div > figcaption) {
+    margin-block: $section-gap;
 
-figure {
-    margin: 2rem 0 2rem;
+    figure {
+        margin: 0;
+    }
 }
 
 figcaption {
     font-size: .9rem;
-    margin-top: 2rem;
+    margin-top: 1rem;
 }
 
 /*
@@ -1298,9 +1328,22 @@ figcaption {
 /*
     Voting Factoids
 */
+.result-status {
+    margin-bottom: 1rem;
+
+    .before-content & {
+        margin-block: .75rem $result-row-gap;
+    }
+}
+
 .factoids {
     font-size: 1rem;
-    margin-bottom: .5rem;
+    margin-bottom: 1rem;
+    row-gap: $result-row-gap;
+
+    + .results-band {
+        margin-top: $section-gap;
+    }
 
     > li {
         display: flex;
@@ -1491,8 +1534,9 @@ ul.opendata-download {
     }
 }
 
-.result-tabs {
-    margin-bottom: $spacer * 1.5;
+.result-tabs,
+.vote-result-navigation > .tab-navigation {
+    margin-bottom: $section-gap;
 }
 
 .vote-result-navigation,
@@ -1519,7 +1563,6 @@ ul.opendata-download {
 .vote-navigation {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    margin-bottom: $headings-margin-bottom;
     row-gap: $header-title-gap;
 
     h1,
@@ -1532,6 +1575,14 @@ ul.opendata-download {
         font-weight: $font-weight-normal;
         line-height: $line-height-base;
     }
+}
+
+.vote-navigation {
+    margin-bottom: .75rem;
+}
+
+.election-heading:last-child {
+    margin-bottom: $result-row-gap;
 }
 
 .election-titles,
@@ -1555,7 +1606,7 @@ ul.opendata-download {
 .vote-switcher {
     > .btn {
         @include button-outline-variant($primary, $primary, tint-color($primary, 81%), transparent, $primary);
-        @include button-size(.375rem, .625rem, $font-size-sm, $border-radius-sm);
+        @include button-size($header-navigation-padding-y, .625rem, $font-size-sm, $border-radius-sm);
 
         --bs-btn-bg: #{tint-color($primary, 88%)};
         --bs-btn-border-width: 0;
@@ -1570,7 +1621,7 @@ ul.opendata-download {
         }
 
         @include media-breakpoint-down(sm) {
-            min-height: 2.75rem;
+            min-height: $header-navigation-touch-height;
         }
     }
 
@@ -1626,7 +1677,16 @@ ul.opendata-download {
     &.back-links {
         background-color: $gray-100;
         margin-bottom: 1em;
-        padding: 0;
+    }
+}
+
+// Align the homepage label and the first breadcrumb line with the switcher.
+.homepage-section-label:first-child,
+.breadcrumb.back-links {
+    padding: $header-navigation-padding-y 0;
+
+    @include media-breakpoint-down(sm) {
+        padding-block: ($header-navigation-touch-height - $font-size-sm * $line-height-base) * .5;
     }
 }
 
@@ -1816,7 +1876,11 @@ span.error {
     Related Links
 */
 .row.related {
-    margin-top: 3rem;
+    margin-top: $section-gap;
+
+    p:last-child {
+        margin-bottom: 0;
+    }
 }
 
 .related-link {
@@ -1828,9 +1892,7 @@ span.error {
     Subscription links
 */
 .subscription-links {
-    h2 {
-        margin-top: 2rem;
-    }
+    margin-top: $section-gap;
 
     p {
         margin-bottom: .5em;
@@ -1838,7 +1900,11 @@ span.error {
 
     ul {
         list-style-type: none;
-        margin: 0 0 1.5rem;
+        margin: 0;
+
+        + ul {
+            margin-top: $result-row-gap;
+        }
     }
 }
 

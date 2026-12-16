@@ -111,47 +111,26 @@
                             <tal:block tal:condition="type == 'vote'" i18n:translate="">Votes</tal:block>
                         </h2>
 
-                        <h3 tal:condition="type == 'election' and domain == 'federation'">
-                            <tal:block i18n:translate="">Federal Elections</tal:block>
-                            <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
-
-                        <h3 tal:condition="type == 'election' and domain == 'region'">
-                            <tal:block i18n:translate="">Regional Elections</tal:block>
-                             <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
-
-                        <h3 tal:condition="type == 'election' and domain == 'canton'">
-                            <tal:block i18n:translate="">Cantonal Elections</tal:block>
-                             <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
-
-                        <h3 tal:condition="type == 'vote' and domain == 'federation'">
-                            <tal:block i18n:translate="">Federal Votes</tal:block>
-                            <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
-
-                        <h3 tal:condition="type == 'vote' and domain == 'region'">
-                            <tal:block i18n:translate="">Regional Votes</tal:block>
-                             <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
-
-                        <h3 tal:condition="type == 'vote' and domain == 'canton'">
-                            <tal:block i18n:translate="">Cantonal Votes</tal:block>
-                             <span class="visually-hidden">
-                                <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
-                            </span>
-                        </h3>
+                        <tal:block tal:condition="domain in ('federation', 'region', 'canton') and type in ('election', 'vote')">
+                            <h2 tal:condition="homepage_date">
+                                <metal:archive-group-title define-macro="archive-group-title" i18n:domain="onegov.election_day">
+                                    <tal:block tal:switch="(type, domain)">
+                                        <tal:block tal:case="('election', 'federation')" i18n:translate="">Federal Elections</tal:block>
+                                        <tal:block tal:case="('election', 'region')" i18n:translate="">Regional Elections</tal:block>
+                                        <tal:block tal:case="('election', 'canton')" i18n:translate="">Cantonal Elections</tal:block>
+                                        <tal:block tal:case="('vote', 'federation')" i18n:translate="">Federal Votes</tal:block>
+                                        <tal:block tal:case="('vote', 'region')" i18n:translate="">Regional Votes</tal:block>
+                                        <tal:block tal:case="('vote', 'canton')" i18n:translate="">Cantonal Votes</tal:block>
+                                    </tal:block>
+                                    <span class="visually-hidden">
+                                        <tal:block i18n:translate="">on</tal:block> ${layout.format_date(date, 'date_long')}
+                                    </span>
+                                </metal:archive-group-title>
+                            </h2>
+                            <h3 tal:condition="not homepage_date">
+                                <tal:block metal:use-macro="macros['archive-group-title']" />
+                            </h3>
+                        </tal:block>
 
                         <tal:block tal:condition="type == 'election' and (municipal_archive or domain != 'municipality')"
                                    tal:repeat="(cards, elections) layout.archive_election_groups(archive_items[date][domain][type])">
@@ -228,24 +207,22 @@
                         </tal:block>
                     </div>
                 </div>
-                <div tal:condition="not layout.is_root and show_communal_nav and archive_items[date].get('municipality')" class="municipal-results mt-3">
-                    <h3 class="mb-1" i18n:translate="">Municipal results</h3>
+                <div tal:condition="not layout.is_root and show_communal_nav and archive_items[date].get('municipality')" class="municipal-results">
+                    <h3 class="mb-2" i18n:translate="">Municipal results</h3>
                     <a class="d-inline-block py-1" href="${request.link(layout.municipal_archive.for_date(date))}" i18n:translate="">Results by municipality</a>
                 </div>
             </div>
             </tal:block>
 
             <tal:block tal:condition="all_municipal_view">
-                <div class="pt-3">
-                    <p tal:condition="not: municipality_links" i18n:translate="">
-                        There are no communal elections or votes available yet.
-                    </p>
-                    <ul tal:condition="municipality_links" class="list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-3 gy-2">
-                        <li tal:repeat="municipality municipality_links">
-                            <a href="${municipality_links[municipality]}">${municipality}</a>
-                        </li>
-                    </ul>
-                </div>
+                <p tal:condition="not: municipality_links" class="mb-0" i18n:translate="">
+                    There are no communal elections or votes available yet.
+                </p>
+                <ul tal:condition="municipality_links" class="municipalities list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-3 mb-0">
+                    <li tal:repeat="municipality municipality_links">
+                        <a href="${municipality_links[municipality]}">${municipality}</a>
+                    </li>
+                </ul>
             </tal:block>
         </div>
 

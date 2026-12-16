@@ -120,6 +120,10 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     upload_majorz_election(client, canton='zg')
 
     root = client.get('/')
+    assert len(root.pyquery('h1.homepage-title')) == 1
+    assert len(root.pyquery('.current-results .result-group > h2')) == 2
+    assert len(root.pyquery('.current-results h3.vote-card-title')) == 2
+    assert root.pyquery('.homepage-navigation h2#archive')
     assert "Majorz Election" in root
     assert "2 von 11" in root
 
@@ -134,6 +138,8 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     assert "2 von 11" in archive
 
     archive = client.get('/archive/vote')
+    assert archive.pyquery('.result-group > h3')
+    assert archive.pyquery('h4.vote-card-title')
     assert "Vote" in archive
     assert "abgelehnt" in archive
     assert "37.21" in archive  # yeas percent
@@ -280,6 +286,7 @@ def test_view_archive_all_municipal(election_day_app_sg: TestApp) -> None:
 
     # link to communal results exists
     main = client.get('/')
+    assert main.pyquery('.homepage-navigation h2#municipal-results-title')
     assert 'Alle kommunalen Wahlen und Abstimmungen' in main
 
 

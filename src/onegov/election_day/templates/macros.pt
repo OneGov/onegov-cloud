@@ -1089,15 +1089,22 @@
     </span>
 </metal:archive-intermediate-badge>
 
+<metal:archive-card-link define-macro="archive-card-link" i18n:domain="onegov.election_day">
+    <a class="vote-card-link" href="${item.adjusted_url(request)}" tal:define="prefix item.title_prefix(request)">
+        <span>
+            <tal:block tal:condition="prefix">${prefix}: </tal:block>
+            <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
+        </span>
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+    </a>
+</metal:archive-card-link>
+
 <metal:archive-card-title define-macro="archive-card-title" i18n:domain="onegov.election_day">
-    <h4 class="vote-card-title">
-        <a class="vote-card-link" href="${item.adjusted_url(request)}" tal:define="prefix item.title_prefix(request)">
-            <span>
-                <tal:block tal:condition="prefix">${prefix}: </tal:block>
-                <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
-            </span>
-            <i data-lucide="chevron-right" aria-hidden="true"></i>
-        </a>
+    <h3 tal:condition="homepage_date" class="vote-card-title">
+        <tal:block metal:use-macro="macros['archive-card-link']" />
+    </h3>
+    <h4 tal:condition="not homepage_date" class="vote-card-title">
+        <tal:block metal:use-macro="macros['archive-card-link']" />
     </h4>
 </metal:archive-card-title>
 
@@ -1578,7 +1585,7 @@
 </metal:vote_header>
 
 <metal:result_status define-macro="result_status" i18n:domain="onegov.election_day">
-    <div class="d-flex flex-column flex-sm-row flex-wrap align-items-start align-items-sm-center gap-2 column-gap-sm-3 ${'mb-3' if layout.completed else 'mt-3 mb-4'}">
+    <div class="result-status d-flex flex-column flex-sm-row flex-wrap align-items-start align-items-sm-center gap-2 column-gap-sm-3">
         <h2 class="mb-0" i18n:translate tal:condition="layout.completed">Results</h2>
         <h2 tal:condition="not:layout.completed"
             class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold mb-0">
@@ -1649,7 +1656,7 @@
 
 <metal:election_factoids define-macro="election_factoids" i18n:domain="onegov.election_day">
     <tal:block tal:condition="not election.tacit">
-        <ul class="row row-cols-2 row-cols-md-3 row-gap-2 list-unstyled factoids">
+        <ul class="row row-cols-2 row-cols-md-3 list-unstyled factoids">
             <li class="col-lg">
                 <span i18n:translate="">Turnout</span>
                 <strong>${'{0:.2f}'.format(election.turnout)} %</strong>
@@ -1680,7 +1687,7 @@
 </metal:election_factoids>
 
 <metal:election_compound_factoids define-macro="election_compound_factoids" i18n:domain="onegov.election_day">
-    <ul class="row row-cols-2 row-cols-md-4 row-gap-2 list-unstyled factoids">
+    <ul class="row row-cols-2 row-cols-md-4 list-unstyled factoids">
         <li class="col">
             <span i18n:translate="">Counted</span>
             <strong><span metal:use-macro="layout.macros['progress']" tal:define="progress election_compound.progress" /></strong>
@@ -1694,7 +1701,7 @@
 </metal:election_compound_factoids>
 
 <metal:vote_factoids define-macro="vote_factoids" i18n:domain="onegov.election_day">
-    <ul class="row row-cols-2 row-cols-md-4 row-gap-2 row-gap-md-0 list-unstyled factoids vote-factoids">
+    <ul class="row row-cols-2 row-cols-md-4 list-unstyled factoids vote-factoids">
         <li class="col">
             <span i18n:translate="turnout_vote">Voter turnout</span>
             <strong class="d-flex align-items-center gap-1" tal:define="turnout '{:.2f}'.format(ballot.turnout)">
