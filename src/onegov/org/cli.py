@@ -4,7 +4,6 @@ import click
 import html
 import isodate
 import json
-import os
 import pytz
 import re
 import shutil
@@ -26,7 +25,7 @@ from onegov.core.cli import command_group, pass_group_context, abort
 from onegov.core.crypto import random_token
 from onegov.core.custom import json as custom_json
 from onegov.core.orm.utils import QueryChain
-from onegov.core.utils import Bunch, normalize_for_url
+from onegov.core.utils import Bunch
 from onegov.directory import (
     Directory,
     DirectoryEntry,
@@ -34,7 +33,6 @@ from onegov.directory import (
     DirectoryArchive,
 )
 from onegov.directory.models.directory import DirectoryFile
-from onegov.directory.types import DirectoryConfiguration
 from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
@@ -55,7 +53,7 @@ from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
 from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
-from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
+from onegov.org.ris_import import OGIArchive, connect_relationships
 from onegov.org.models.file import ImageFileCollection
 from onegov.org.models.page import Page
 from onegov.org.models import ExtendedDirectory
@@ -2877,185 +2875,6 @@ def migrate_agency(
         """)
 
     return migrate_to_new_agency
-
-
-@cli.command('import-from-ogi-scraper')
-@click.argument('file', type=click.Path(exists=True))
-@click.option('--dry-run', is_flag=True, default=False)
-def import_directory_from_ogi_scraper(
-    file: str,
-    dry_run: bool,
-) -> Callable[[OrgRequest, OrgApp], None]:
-    r""" Imports a directory from a self-describing ogi-scraper JSON export.
-
-    The file carries both the directory spec and its entries::
-
-        {
-          "directory": {
-            "title": "Vereine",
-            "structure": "Name *= ___\\n...",       # onegov formcode
-            "configuration": { ... },                # DirectoryConfiguration
-            "fields": { "<field_id>": "<record_key>", ... }
-          },
-          "entries": [ { ...record... }, ... ]
-        }
-
-    The scraper is the source that knows the target shape, so this command
-    needs no per-directory knowledge. The directory is created if missing and
-    entries are matched by name and updated in place, so the import is
-    idempotent.
-
-    Example:
-
-        onegov-town6 --select /onegov_town6/malters \\
-            import-from-ogi-scraper vereinsliste.json
-
-    """
-
-    def _import(request: OrgRequest, app: OrgApp) -> None:
-        with open(file, encoding='utf-8') as f:
-            payload = json.load(f)
-
-        if not isinstance(payload, dict) or 'directory' not in payload:
-            click.secho(
-                'Expected a self-describing export with a "directory" spec '
-                'and "entries" (this file is not importable as a directory).',
-                fg='red')
-            return
-
-        spec = payload['directory']
-        entries = payload.get('entries', [])
-        title = spec['title']
-        mapping = spec.get('fields', {})
-
-        session = app.session()
-        directories: DirectoryCollection[Any] = DirectoryCollection(
-            session, type='extended')
-
-        configuration = DirectoryConfiguration(**spec.get('configuration', {}))
-        directory = directories.by_name(normalize_for_url(title))
-        if directory is None:
-            directory = directories.add(
-                title=title,
-                structure=spec['structure'],
-                configuration=configuration,
-            )
-            click.secho(f'Created directory {title!r}', fg='green')
-        else:
-            # keep structure and configuration in sync with the spec
-            directory.structure = spec['structure']
-            directory.configuration = configuration
-            click.secho(f'Using existing directory {title!r}', fg='yellow')
-
-        field_ids = [f.id for f in directory.basic_fields]
-        file_field_ids = [f.id for f in directory.file_fields]
-        existing = {entry.name: entry for entry in directory.entries}
-        # image paths in the export are relative to the json file's directory
-        base_dir = os.path.dirname(os.path.abspath(file))
-
-        def file_value(rec: dict[str, Any], fid: str) -> Any:
-            """A Bunch(file, filename) for an image field, or {} if none."""
-            rel = rec.get(mapping.get(fid, ''), '')
-            if not rel:
-                return {}
-            path = os.path.join(base_dir, rel)
-            if not os.path.exists(path):
-                click.secho(f'  missing image {rel}', fg='red')
-                return {}
-            return Bunch(data=object(), file=open(path, 'rb'),
-                         filename=os.path.basename(path))
-
-        created = 0
-        updated = 0
-        skipped = 0
-        for rec in entries:
-            values: dict[str, Any] = {fid: '' for fid in field_ids}
-            for fid, key in mapping.items():
-                if fid in values:
-                    values[fid] = rec.get(key) or ''
-            for fid in file_field_ids:
-                values[fid] = file_value(rec, fid)
-
-            entry_title = directory.configuration.extract_title(values)
-            if not entry_title:
-                skipped += 1
-                continue
-
-            entry = existing.get(normalize_for_url(entry_title))
-            if entry is None:
-                directory.add(values)
-                created += 1
-            else:
-                directory.update(entry, values)
-                updated += 1
-
-        if dry_run:
-            transaction.abort()
-            click.secho(
-                f'Dry run: would create {created} and update {updated} '
-                f'entry/entries ({skipped} skipped)', fg='yellow')
-        else:
-            click.secho(
-                f'Imported {created} new and updated {updated} entry/entries '
-                f'({skipped} skipped)', fg='green')
-
-    return _import
-
-
-@cli.command(name='import-ris')
-@click.argument(
-    'path',
-    type=click.Path(
-        exists=True,
-        file_okay=False,
-        resolve_path=True,
-        path_type=Path,
-    ),
-)
-@click.option('--dry-run', is_flag=True, help='Validate without writes.')
-def import_ris(
-    path: Path,
-    dry_run: bool,
-) -> Callable[[OrgRequest, OrgApp], None]:
-    """Import a complete OGI RIS download, including local documents.
-
-    Runs the same imports as the individual RIS commands, in dependency
-    order, committing each stage and batches of 100 businesses. Repeat
-    the command to resume.
-    Run org upgrades first. This command performs no HTTP requests.
-    """
-    try:
-        archive = OGIArchive(path)
-    except (ValueError, KeyError, OSError) as error:
-        raise click.ClickException(str(error)) from error
-
-    def import_archive(request: OrgRequest, app: OrgApp) -> None:
-        if dry_run:
-            counts = {
-                name: len(pages) for name, pages in archive.pages.items()
-            }
-            click.echo(f'OGI validated (no changes): {counts}')
-            return
-        totals: dict[str, int] = {}
-        for section in SECTIONS:
-            batches: list[set[str] | None] = [None]
-            if section == 'political-business':
-                ids = sorted(archive.pages[section])
-                batches = [
-                    set(ids[offset : offset + 100])
-                    for offset in range(0, len(ids), 100)
-                ]
-            for batch in batches:
-                counts = archive.importer(app.session()).run(section, batch)
-                transaction.commit()
-                for key, count in counts.items():
-                    if key != 'unavailable_documents':
-                        totals[key] = totals.get(key, 0) + count
-                click.echo(f'OGI {section} imported: {counts}')
-        totals['unavailable_documents'] = len(archive.unavailable)
-        click.echo(f'OGI RIS imported: {totals}')
-
-    return import_archive
 
 
 @cli.command(name='recreate-future-kaba-authorizations')

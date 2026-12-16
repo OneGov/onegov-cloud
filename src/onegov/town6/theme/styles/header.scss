@@ -236,7 +236,7 @@ $settings-icon: '\f1de';
         position: relative;
     }
 
-    .alert.with-count::before {
+    .count-alert.with-count::before {
         background-color: $alert-color;
         color: $white;
     }

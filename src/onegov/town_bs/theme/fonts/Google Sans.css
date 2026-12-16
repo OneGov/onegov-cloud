@@ -1,0 +1,17 @@
+/* Generated from the font files in onegov/town_bs/static/fonts */
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../static/fonts/Google_Sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../static/fonts/Google_Sans/GoogleSans-Italic-VariableFont_GRAD,opsz,wght.ttf") format("truetype");
+}

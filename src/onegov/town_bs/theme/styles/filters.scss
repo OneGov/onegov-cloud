@@ -1,0 +1,108 @@
+// Filter offcanvas with checkbox groups (filter_form/filter_group macros)
+
+.filter-offcanvas-close {
+    display: inline-flex;
+    align-items: center;
+    gap: $s-md;
+    font-weight: bold;
+    color: $body-color;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+    }
+}
+
+// Search field with the submit icon on the right
+.search-field.search-field-end {
+    .search-field-btn {
+        left: auto;
+        right: $s-lg;
+    }
+
+    .form-control {
+        padding: $s-md calc(3 * $s-lg) $s-md $s-md;
+    }
+}
+
+.filter-groups {
+    margin-bottom: $s-2xl;
+}
+
+.filter-group {
+    border-top: 1px solid $border-color;
+
+    &:last-child {
+        border-bottom: 1px solid $border-color;
+    }
+}
+
+.filter-group-header {
+    display: flex;
+    align-items: center;
+    gap: $s-md;
+    padding: $s-lg 0;
+}
+
+.filter-group-toggle {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    gap: $s-md;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $body-color;
+    text-align: left;
+
+    .filter-group-chevron {
+        flex-shrink: 0;
+        color: $primary;
+        transition: transform $standard-transition;
+    }
+
+    &.collapsed .filter-group-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.filter-group-title {
+    font-weight: bold;
+}
+
+.filter-group-badge {
+    background-color: $white;
+    color: $secondary;
+}
+
+// Aligns the options with the group title (chevron width + gap)
+.filter-options {
+    margin: 0;
+    padding: 0 0 $s-lg calc(1.5rem + #{$s-md});
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $s-md;
+    padding: $s-sm 0;
+
+    label {
+        font-weight: bold;
+        cursor: pointer;
+    }
+}
+
+.filter-check {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    cursor: pointer;
+}
+
+.filter-dates {
+    padding: 0 0 $s-lg calc(1.5rem + #{$s-md});
+}
