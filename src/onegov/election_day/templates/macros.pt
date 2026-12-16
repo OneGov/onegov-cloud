@@ -1083,7 +1083,7 @@
 </metal:embedded_widget>
 
 <metal:archive-intermediate-badge define-macro="archive-intermediate-badge" i18n:domain="onegov.election_day">
-    <span class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold">
+    <span class="badge intermediate-results-badge text-bg-warning fw-semibold">
         <i data-lucide="clock" aria-hidden="true"></i>
         <span i18n:translate="">Intermediate results</span>
     </span>
@@ -1522,8 +1522,19 @@
     <h1>
         <tal:block metal:define-slot="municipality" />
         <span metal:use-macro="layout.macros['short-title-translation' if use_short_title else 'title-translation']" tal:define="item vote"/>
-        <tal:b tal:condition="layout.answer">
-            <br>
+    </h1>
+</metal:vote_heading>
+
+<metal:vote_header define-macro="vote_header" i18n:domain="onegov.election_day">
+    <tal:block metal:define-slot="heading">
+        <div metal:use-macro="layout.macros['vote_heading']" tal:define="use_short_title False">
+            <small metal:fill-slot="municipality" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</small>
+        </div>
+    </tal:block>
+    <div tal:condition="layout.completed and layout.answer" class="result-status">
+        <span class="badge vote-result-badge fw-semibold">
+            <i tal:condition="layout.answer == 'accepted'" data-lucide="check" aria-hidden="true"></i>
+            <i tal:condition="layout.answer == 'rejected'" data-lucide="x" aria-hidden="true"></i>
             <tal:b tal:condition="layout.type == 'simple'" metal:use-macro="layout.macros['answer']" tal:define="answer layout.answer; direct layout.direct"/>
             <tal:b tal:condition="layout.type == 'complex'">
                 <tal:block tal:define="proposal vote.proposal.accepted;
@@ -1564,16 +1575,8 @@
                     </tal:block>
                 </tal:block>
             </tal:b>
-        </tal:b>
-    </h1>
-</metal:vote_heading>
-
-<metal:vote_header define-macro="vote_header" i18n:domain="onegov.election_day">
-    <tal:block metal:define-slot="heading">
-        <div metal:use-macro="layout.macros['vote_heading']" tal:define="use_short_title False">
-            <small metal:fill-slot="municipality" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</small>
-        </div>
-    </tal:block>
+        </span>
+    </div>
     <tal:block condition="layout.visible and not layout.completed">
         <div metal:use-macro="layout.macros['result_status']" />
     </tal:block>
@@ -1588,7 +1591,7 @@
     <div class="result-status d-flex flex-column flex-sm-row flex-wrap align-items-start align-items-sm-center gap-2 column-gap-sm-3">
         <h2 class="mb-0" i18n:translate tal:condition="layout.completed">Results</h2>
         <h2 tal:condition="not:layout.completed"
-            class="badge intermediate-results-badge text-bg-warning d-inline-flex align-items-center gap-2 px-3 py-1 lh-sm fw-semibold mb-0">
+            class="badge intermediate-results-badge text-bg-warning fw-semibold mb-0">
             <i data-lucide="clock" aria-hidden="true"></i>
             <span i18n:translate="">Intermediate results</span>
         </h2>

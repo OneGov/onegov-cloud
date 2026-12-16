@@ -739,8 +739,39 @@ table {
     margin: .75rem 0 0;
 }
 
-.intermediate-results-badge {
+.intermediate-results-badge,
+.vote-result-badge {
+    align-items: center;
+    display: inline-flex;
     font-size: $font-size-sm;
+    gap: $s-sm;
+    line-height: $line-height-sm;
+    padding: $s-xs $s-md;
+}
+
+.vote-result-badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+
+    .answer {
+        color: inherit;
+        font-weight: inherit;
+    }
+
+    @media screen {
+        background-color: $gray-700;
+        color: $white;
+
+        &:has(.accepted) {
+            background-color: $accepted-color;
+        }
+
+        &:has(.rejected) {
+            background-color: $rejected-color;
+        }
+    }
 }
 
 .vote-cards,
