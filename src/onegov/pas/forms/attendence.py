@@ -903,16 +903,11 @@ class AttendenceCommissionBulkEditForm(AttendenceEditBulkForm):
                 PASCommissionMembership.commission_id == obj.commission_id
             ).all()
 
-        eligible = {
-            p.id for p in get_attendance_parliamentarians(self.request)
-        }
+        member_ids = {m.parliamentarian_id for m in memberships}
         self.parliamentarian_id.choices = [
-            SelectChoice(value, label)
-            for value, label in {
-                m.parliamentarian_id.hex: m.parliamentarian.title
-                for m in memberships
-                if m.parliamentarian_id in eligible
-            }.items()
+            SelectChoice(p.id.hex, p.title)
+            for p in get_attendance_parliamentarians(self.request)
+            if p.id in member_ids
         ]
 
         self.duration.data = minutes_to_hours(obj.duration)
