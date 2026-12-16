@@ -1350,6 +1350,49 @@ msgstr "Jeu décisif en faveur de le contre-projet"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Jeu décisif en faveur de le contre-projet"
 
+msgid "Download CSV"
+msgstr "Télécharger le CSV"
+
+msgid "Download JSON"
+msgstr "Télécharger le JSON"
+
+msgid "Download PDF"
+msgstr "Télécharger le PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Pour Excel et les autres tableurs"
+
+msgid "For automated processing"
+msgstr "Pour le traitement automatisé"
+
+msgid "All results in one document"
+msgstr "Tous les résultats dans un seul document"
+
+msgid "Open use with attribution"
+msgstr "Utilisation libre avec mention de la source"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"Vous pouvez aussi utiliser ces données à des fins commerciales. "
+"Indiquez l’éditeur, le titre et le lien vers le jeu de données."
+
+msgid "Show and copy citations"
+msgstr "Afficher et copier les références"
+
+msgid "Copy CSV citation"
+msgstr "Copier la référence du fichier CSV"
+
+msgid "Copy JSON citation"
+msgstr "Copier la référence du fichier JSON"
+
+msgid "Citation copied."
+msgstr "Référence copiée."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "La référence est sélectionnée. Vous pouvez maintenant la copier."
+
 msgid "Download a PDF with all the results:"
 msgstr "Télécharger tous les résultats dans un PDF :"
 

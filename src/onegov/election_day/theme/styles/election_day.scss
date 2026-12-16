@@ -1415,11 +1415,170 @@ figcaption {
 
 
 /*
-    Voting Factoids
+    Downloads
 */
-ul.opendata-download {
-    list-style-type: none;
-    margin: 0;
+.open-data {
+    overflow-wrap: anywhere;
+    text-underline-offset: .15em;
+
+    h4 {
+        font-size: clamp(1.125rem, 1rem + .5vw, 1.25rem);
+        font-weight: $font-weight-bold;
+        text-decoration: none;
+    }
+
+    h5 {
+        font-style: normal;
+        font-weight: $font-weight-semibold;
+    }
+
+    :focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 3px;
+    }
+}
+
+.download-cards {
+    display: grid;
+    gap: $result-row-gap;
+    grid-auto-rows: 1fr;
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        &:has(> :nth-child(3)) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+}
+
+.download-card,
+.citation {
+    background-color: $white;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius-sm;
+    padding: .875rem;
+
+    @include media-breakpoint-up(sm) {
+        padding: 1.125rem 1.25rem;
+    }
+}
+
+.download-card {
+    align-items: center;
+    color: $primary;
+    display: flex;
+    gap: $result-row-gap;
+    line-height: 1.4;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $primary;
+
+        strong {
+            text-decoration: underline;
+        }
+    }
+
+    small {
+        color: $gray-700;
+        display: block;
+        margin-top: .1875rem;
+    }
+
+    > .lucide {
+        font-size: 1.25rem;
+        margin-left: auto;
+    }
+}
+
+.download-icon {
+    background-color: tint-color($primary, 88%);
+    border-radius: $border-radius-sm;
+    display: grid;
+    flex-shrink: 0;
+    font-size: 1.5rem;
+    height: 2.75rem;
+    place-items: center;
+    width: 2.75rem;
+
+    @include media-breakpoint-down(sm) {
+        font-size: 1.25rem;
+        height: 2.25rem;
+        width: 2.25rem;
+    }
+}
+
+.download-terms {
+    align-items: flex-start;
+    border-block: 1px solid $gray-300;
+    display: flex;
+    gap: $result-row-gap;
+    justify-content: space-between;
+    margin-top: clamp(1.125rem, 3vw, 1.5rem);
+    padding-block: 1.25rem;
+
+    p {
+        font-size: .9375rem;
+    }
+
+    img {
+        height: auto;
+        width: clamp(3.375rem, 8vw, 4.25rem);
+    }
+}
+
+.citations {
+    summary,
+    button {
+        align-items: center;
+        color: $primary;
+        font-weight: $font-weight-semibold;
+        gap: .375rem;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    summary {
+        display: flex;
+        font-size: .9375rem;
+        list-style: none;
+        padding-block: 1rem;
+        width: fit-content;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] summary .lucide {
+        transform: rotate(180deg);
+    }
+
+    button:not([hidden]) {
+        background: none;
+        border: 0;
+        display: inline-flex;
+        padding: .5rem 0;
+        text-align: start;
+    }
+}
+
+.citation {
+    font-size: $font-size-sm;
+    margin-bottom: $result-row-gap;
+
+    cite {
+        font-style: normal;
+    }
+
+    [role='status'] {
+        color: $gray-700;
+        display: block;
+    }
 }
 
 /*
@@ -1990,15 +2149,6 @@ span.error {
 
     .toc-link {
         display: block;
-    }
-}
-
-.citations {
-    font-size: .85rem;
-    overflow-wrap: anywhere;
-
-    li {
-        margin-top: 1em;
     }
 }
 

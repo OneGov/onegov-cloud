@@ -1354,6 +1354,49 @@ msgstr "Dumonda decisiva a favur da la cuntraproposta"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Dumonda decisiva a favur da la cuntraproposta"
 
+msgid "Download CSV"
+msgstr "Telechargiar il CSV"
+
+msgid "Download JSON"
+msgstr "Telechargiar il JSON"
+
+msgid "Download PDF"
+msgstr "Telechargiar il PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Per Excel ed auters programs da calculaziun cun tabellas"
+
+msgid "For automated processing"
+msgstr "Per l’elavuraziun automatica"
+
+msgid "All results in one document"
+msgstr "Tut ils resultats en in document"
+
+msgid "Open use with attribution"
+msgstr "Utilisaziun libra cun indicaziun da la funtauna"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"Vus dastgais duvrar las datas er per intents commerzials. "
+"Inditgai l’editur, il titel ed il link a l’unitad da datas."
+
+msgid "Show and copy citations"
+msgstr "Mussar e copiar las indicaziuns da las funtaunas"
+
+msgid "Copy CSV citation"
+msgstr "Copiar l’indicaziun da la funtauna (CSV)"
+
+msgid "Copy JSON citation"
+msgstr "Copiar l’indicaziun da la funtauna (JSON)"
+
+msgid "Citation copied."
+msgstr "Indicaziun da la funtauna copiada."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "L’indicaziun da la funtauna è selecziunada. Ussa pudais Vus la copiar."
+
 msgid "Download a PDF with all the results:"
 msgstr "In PDF cun tut ils resultats pudais Vus chargiar giu qua:"
 

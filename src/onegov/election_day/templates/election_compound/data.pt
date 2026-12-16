@@ -13,7 +13,6 @@
 
             <div class="results-band py-3 py-md-4" tal:define="model election_compound">
                 <h3 class="visually-hidden" i18n:translate="">${layout.title()}</h3>
-                <div metal:use-macro="layout.macros['pdf_download']"/>
                 <div metal:use-macro="layout.macros['open_data_download']"/>
             </div>
 
