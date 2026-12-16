@@ -1363,6 +1363,9 @@ msgid "The raw data of the candidates are available in the following formats:"
 msgstr ""
 "Les données brutes des candidats sont disponibles dans les formats suivants :"
 
+msgid "These files are currently empty."
+msgstr "Ces fichiers sont actuellement vides."
+
 msgid "The raw data are available in the following formats:"
 msgstr "Les données brutes sont disponibles dans les formats suivants :"
 

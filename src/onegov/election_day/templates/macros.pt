@@ -1488,6 +1488,9 @@
             </div>
         </div>
     </div>
+    <div class="ballot-result-bar" tal:condition="not layout.has_results">
+        <div class="percentage bg-dark-subtle" aria-hidden="true"></div>
+    </div>
 </metal:vote_detail_header>
 
 <metal:election_header define-macro="election_header" i18n:domain="onegov.election_day">
@@ -1583,7 +1586,7 @@
             </tal:b>
         </span>
     </div>
-    <tal:block condition="layout.visible and not layout.completed">
+    <tal:block condition="layout.has_results and layout.visible and not layout.completed">
         <div metal:use-macro="layout.macros['result_status']" />
     </tal:block>
     <div class="clearfix"></div>
@@ -1708,40 +1711,57 @@
 </metal:election_compound_factoids>
 
 <metal:vote_factoids define-macro="vote_factoids" i18n:domain="onegov.election_day">
-    <ul class="row row-cols-2 row-cols-md-4 list-unstyled factoids vote-factoids">
+    <ul tal:define="municipal vote.domain == 'municipality'; progress ballot.progress; has_values progress[0] > 0"
+        class="row row-cols-2 ${'row-cols-md-3 row-cols-lg-5' if municipal else 'row-cols-md-4'} list-unstyled factoids vote-factoids">
         <li class="col">
             <span i18n:translate="turnout_vote">Voter turnout</span>
-            <strong class="d-flex align-items-center gap-1" tal:define="turnout '{:.2f}'.format(ballot.turnout)">
+            <strong tal:condition="not has_values">–</strong>
+            <strong tal:condition="has_values" class="d-flex align-items-center gap-1" tal:define="turnout '{:.2f}'.format(ballot.turnout)">
                 ${turnout} %
                 <span class="percentage-ring" style="--percentage: ${turnout}%" aria-hidden="true"></span>
             </strong>
         </li>
         <li class="col">
             <span i18n:translate="eligible_voters_vote">eligible Voters</span>
-            <strong>${layout.format_number(ballot.eligible_voters)}</strong>
+            <strong>${layout.format_number(ballot.eligible_voters) if has_values else '–'}</strong>
         </li>
         <li class="col">
             <span i18n:translate="">Cast Ballots</span>
-            <strong>${layout.format_number(ballot.cast_ballots)}</strong>
+            <strong>${layout.format_number(ballot.cast_ballots) if has_values else '–'}</strong>
         </li>
-        <li class="col text-md-end" tal:condition="vote.domain!='municipality'">
+        <li class="col text-md-end" tal:condition="not municipal">
             <span i18n:translate="">Counted</span>
-            <strong tal:define="progress ballot.progress">
+            <strong tal:condition="not has_values">–</strong>
+            <strong tal:condition="has_values">
                 <tal:block metal:use-macro="layout.macros['counted-progress']">
                     <tal:block metal:fill-slot="count-label" metal:use-macro="layout.macros['progress']" />
                 </tal:block>
             </strong>
         </li>
-        <li class="col" tal:condition="vote.domain=='municipality'">
+        <li class="col" tal:condition="municipal">
             <span i18n:translate="">Empty votes</span>
-            <strong>${layout.format_number(ballot.empty)}</strong>
+            <strong>${layout.format_number(ballot.empty) if has_values else '–'}</strong>
         </li>
-        <li class="col" tal:condition="vote.domain=='municipality'">
+        <li class="col" tal:condition="municipal">
             <span i18n:translate="">Invalid votes</span>
-            <strong>${layout.format_number(ballot.invalid)}</strong>
+            <strong>${layout.format_number(ballot.invalid) if has_values else '–'}</strong>
         </li>
     </ul>
 </metal:vote_factoids>
+
+<metal:vote_downloads define-macro="vote_downloads" i18n:domain="onegov.election_day">
+    <tal:block tal:condition="not layout.has_results">
+        <div metal:use-macro="layout.macros['vote_factoids']" />
+        <tal:block tal:define="navigation_class 'vote-result-navigation'" metal:use-macro="layout.macros['result_tabs']" />
+    </tal:block>
+    <div class="results-band py-3 py-md-4" tal:define="model vote">
+        <h2 tal:condition="layout.tab != 'data' or not layout.has_results"
+            tal:attributes="class 'visually-hidden' if not layout.has_results else None" i18n:translate="">Downloads</h2>
+        <h3 tal:condition="layout.tab == 'data' and layout.has_results" class="visually-hidden" i18n:translate="">Downloads</h3>
+        <div metal:use-macro="layout.macros['pdf_download']"/>
+        <div metal:use-macro="layout.macros['open_data_download']"/>
+    </div>
+</metal:vote_downloads>
 
 <metal:pdf_download define-macro="pdf_download" i18n:domain="onegov.election_day">
     <tal:block tal:condition="layout.pdf_path">
@@ -1759,7 +1779,10 @@
         <h4 i18n:translate="">Open Data</h4>
         <h5 tal:condition="has_candidate_results" i18n:translate="">Candidate results</h5>
         <p tal:condition="has_candidate_results" i18n:translate="">The raw data of the candidates are available in the following formats:</p>
-        <p tal:condition="not: has_candidate_results" i18n:translate="">The raw data are available in the following formats:</p>
+        <tal:block tal:condition="not has_candidate_results">
+            <p tal:condition="layout.has_raw_data" i18n:translate="">The raw data are available in the following formats:</p>
+            <p tal:condition="not layout.has_raw_data" i18n:translate="">These files are currently empty.</p>
+        </tal:block>
         <ul class="list-unstyled" role="list">
             <li><a href="${request.link(model, 'data-json')}">JSON</a></li>
             <li><a href="${request.link(model, 'data-csv')}">CSV</a></li>
@@ -1781,11 +1804,11 @@
             <li i18n:translate="">You may use this dataset for commercial purposes.</li>
             <li>
                 <tal:block i18n:translate="">You must provide the source (author, title and link to the dataset).</tal:block>
-                <ol class="citations">
-                    <li>${layout.principal.name} (${layout.format_date(layout.last_result_change, 'datetime_long')}). <cite>${model.title} (JSON)</cite>. ${request.link(model, 'data-json')}.</li>
-                    <li>${layout.principal.name} (${layout.format_date(layout.last_result_change, 'datetime_long')}). <cite>${model.title} (CSV)</cite>. ${request.link(model, 'data-csv')}.</li>
-                    <li tal:condition="has_party_results">${layout.principal.name} (${layout.format_date(layout.last_result_change, 'datetime_long')}). <cite>${model.title} (JSON)</cite>. ${request.link(model, 'data-parties-json')}.</li>
-                    <li tal:condition="has_party_results">${layout.principal.name} (${layout.format_date(layout.last_result_change, 'datetime_long')}). <cite>${model.title} (CSV)</cite>. ${request.link(model, 'data-parties-csv')}.</li>
+                <ol class="citations" tal:define="updated layout.format_date(layout.last_result_change or layout.last_modified, 'datetime_long')">
+                    <li>${layout.principal.name} (${updated}). <cite>${model.title} (JSON)</cite>. ${request.link(model, 'data-json')}.</li>
+                    <li>${layout.principal.name} (${updated}). <cite>${model.title} (CSV)</cite>. ${request.link(model, 'data-csv')}.</li>
+                    <li tal:condition="has_party_results">${layout.principal.name} (${updated}). <cite>${model.title} (JSON)</cite>. ${request.link(model, 'data-parties-json')}.</li>
+                    <li tal:condition="has_party_results">${layout.principal.name} (${updated}). <cite>${model.title} (CSV)</cite>. ${request.link(model, 'data-parties-csv')}.</li>
                 </ol>
             </li>
         </ul>

@@ -209,8 +209,12 @@ def test_vote_layout_menu(session: Session) -> None:
     session.flush()
 
     request: Any = DummyRequest()
-    assert VoteLayout(vote, request).menu == []
-    assert VoteLayout(vote, request, 'data').menu == []
+    assert VoteLayout(vote, request).menu == [
+        ('Downloads', 'Vote/data', True, [])
+    ]
+    assert VoteLayout(vote, request, 'data').menu == [
+        ('Downloads', 'Vote/data', True, [])
+    ]
 
     vote.proposal.results.append(
         BallotResult(entity_id=1, name='1', counted=True)
@@ -243,8 +247,12 @@ def test_vote_layout_menu_complex(session: Session) -> None:
     session.flush()
 
     request: Any = DummyRequest()
-    assert VoteLayout(vote, request).menu == []
-    assert VoteLayout(vote, request, 'data').menu == []
+    assert VoteLayout(vote, request, 'proposal-entities').menu == [
+        ('Downloads', 'ComplexVote/data', True, [])
+    ]
+    assert VoteLayout(vote, request, 'data').menu == [
+        ('Downloads', 'ComplexVote/data', True, [])
+    ]
 
     vote.proposal.results.append(
         BallotResult(entity_id=1, name='1', counted=True)

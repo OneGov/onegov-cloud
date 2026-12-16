@@ -97,7 +97,7 @@ class VoteLayout(DetailLayout):
 
     def tab_visible(self, tab: str | None) -> bool:
         if not self.has_results:
-            return False
+            return tab == 'data'
 
         if tab == 'entities':
             return self.type == 'simple'
@@ -175,6 +175,11 @@ class VoteLayout(DetailLayout):
     @cached_property
     def visible(self) -> bool:
         return self.tab_visible(self.tab)
+
+    @cached_property
+    def has_raw_data(self) -> bool:
+        """The exports also include entities that have not been counted."""
+        return any(ballot.results for ballot in self.model.ballots)
 
     @cached_property
     def vote_switcher(self) -> list[tuple[Vote, str]]:
@@ -296,6 +301,8 @@ class VoteLayout(DetailLayout):
 
     @cached_property
     def menu(self) -> NestedMenu:
+        # Until counting starts, every detail URL shows the downloads tab.
+        active_tab = self.tab if self.has_results else 'data'
         if self.type == 'complex':
             result: NestedMenu = []
 
@@ -323,20 +330,19 @@ class VoteLayout(DetailLayout):
                         self.tab.startswith(prefix),
                         submenu
                     ))
-            if self.tab_visible('data'):
-                result.append((
-                    self.title('data'),
-                    self.request.link(self.model, 'data'),
-                    self.tab == 'data',
-                    []
-                ))
+            result.append((
+                self.title('data'),
+                self.request.link(self.model, 'data'),
+                active_tab == 'data',
+                []
+            ))
             return result
 
         return [
             (
                 self.title(tab),
                 self.request.link(self.model, tab),
-                self.tab == tab,
+                active_tab == tab,
                 []
             ) for tab in self.all_tabs if self.tab_visible(tab)
         ]

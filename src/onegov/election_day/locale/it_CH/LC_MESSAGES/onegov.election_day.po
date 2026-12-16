@@ -1351,6 +1351,9 @@ msgstr "Risultati dei candidati"
 msgid "The raw data of the candidates are available in the following formats:"
 msgstr "I dati grezzi dei candidati sono disponibili nei formati seguenti:"
 
+msgid "These files are currently empty."
+msgstr "Questi file sono attualmente vuoti."
+
 msgid "The raw data are available in the following formats:"
 msgstr "I dati grezzi sono disponibili nei formati seguenti:"
 

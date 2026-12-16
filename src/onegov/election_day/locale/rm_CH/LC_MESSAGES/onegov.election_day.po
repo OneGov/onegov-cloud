@@ -1368,6 +1368,9 @@ msgstr ""
 "Las datas nunelavuradas da las candidatas e dals candidats èn disponiblas en "
 "ils suandants formats:"
 
+msgid "These files are currently empty."
+msgstr "Questas datotecas èn actualmain vidas."
+
 msgid "The raw data are available in the following formats:"
 msgstr "Las datas nunelavuradas èn disponiblas en ils suandants formats:"
 
