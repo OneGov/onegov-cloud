@@ -1531,6 +1531,12 @@
             <small metal:fill-slot="municipality" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</small>
         </div>
     </tal:block>
+    <div tal:condition="not layout.has_results" class="result-status">
+        <span class="badge vote-result-badge fw-semibold">
+            <i data-lucide="hourglass" aria-hidden="true"></i>
+            <span i18n:translate="">No results yet</span>
+        </span>
+    </div>
     <div tal:condition="layout.completed and layout.answer" class="result-status">
         <span class="badge vote-result-badge fw-semibold">
             <i tal:condition="layout.answer == 'accepted'" data-lucide="check" aria-hidden="true"></i>
@@ -1582,9 +1588,7 @@
     </tal:block>
     <div class="clearfix"></div>
     <metal metal:use-macro="layout.macros['ballot-result-bar']" />
-    <tal:block tal:condition="not: layout.has_results and ballot">
-        <hr>
-    </tal:block>
+    <hr tal:condition="layout.has_results and not ballot">
 </metal:vote_header>
 
 <metal:result_status define-macro="result_status" i18n:domain="onegov.election_day">
