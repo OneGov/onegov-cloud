@@ -1452,25 +1452,32 @@
 <metal:vote_detail_header define-macro="vote_detail_header" i18n:domain="onegov.election_day">
     <div metal:use-macro="layout.macros['vote_header']">
         <div metal:fill-slot="heading" class="vote-navigation">
-            <div metal:use-macro="layout.macros['election_day_link']" tal:define="item vote" />
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 column-gap-3">
+                <div metal:use-macro="layout.macros['election_day_link']" tal:define="item vote" />
+                <div class="dropdown vote-switcher" tal:condition="layout.vote_switcher">
+                    <button type="button" class="btn" id="vote-switcher-toggle"
+                            data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false">
+                        <tal:block i18n:translate="">Switch proposal</tal:block>
+                        <i data-lucide="chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-sm-end" aria-labelledby="vote-switcher-toggle">
+                        <li tal:repeat="(option, link) layout.vote_switcher">
+                            <a href="${link}" class="dropdown-item text-wrap"
+                               tal:define="current option.id == vote.id"
+                               tal:attributes="aria-current 'page' if current else None">
+                                <span><tal:block metal:use-macro="layout.macros['short-title-translation']" tal:define="item option" /></span>
+                                <i tal:condition="current" data-lucide="check" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
             <div class="vote-titles" tal:define="use_short_title layout.use_short_title(vote)">
                 <div metal:use-macro="layout.macros['vote_heading']" />
                 <p class="vote-full-title" tal:condition="use_short_title and vote.title and vote.title.strip() != vote.short_title.strip()">
                     <tal:block metal:use-macro="layout.macros['title-translation']" tal:define="item vote" />
                 </p>
                 <p class="small text-body-secondary mt-1 mb-0" tal:condition="vote.domain_segment|None">${layout.principal.municipality_display_name_by_slug.get(vote.domain_segment, vote.domain_segment)}</p>
-            </div>
-            <div class="dropdown vote-switcher" tal:condition="layout.vote_switcher">
-                <button type="button" class="btn dropdown-toggle" id="vote-switcher-toggle"
-                        data-bs-toggle="dropdown" aria-expanded="false" i18n:translate="">Switch proposal</button>
-                <ul class="dropdown-menu dropdown-menu-md-end" aria-labelledby="vote-switcher-toggle">
-                    <li tal:repeat="(option, link) layout.vote_switcher">
-                        <a href="${link}" class="dropdown-item text-wrap"
-                           tal:attributes="aria-current 'page' if option.id == vote.id else None">
-                            <tal:block metal:use-macro="layout.macros['short-title-translation']" tal:define="item option" />
-                        </a>
-                    </li>
-                </ul>
             </div>
         </div>
     </div>
