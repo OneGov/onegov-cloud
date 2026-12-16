@@ -1127,6 +1127,7 @@
                 </span>
             </div>
         </div>
+        <div tal:condition="not vote.has_results" class="vote-share-track bg-dark-subtle" aria-hidden="true"></div>
         <tal:block tal:condition="vote.has_results and (not vote.is_complex_vote or vote.vote_finalized)">
             <tal:block tal:define="shares vote.vote_shares(request); compare_proposals vote.tie_breaker_vocabulary"
                        metal:use-macro="layout.macros['archive-vote-shares']" />
