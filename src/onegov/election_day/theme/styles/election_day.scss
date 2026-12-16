@@ -1554,10 +1554,10 @@ ul.opendata-download {
 
 .vote-switcher {
     > .btn {
-        @include button-outline-variant($primary, $primary, tint-color($primary, 85%), transparent, $primary);
+        @include button-outline-variant($primary, $primary, tint-color($primary, 81%), transparent, $primary);
         @include button-size(.375rem, .625rem, $font-size-sm, $border-radius-sm);
 
-        --bs-btn-bg: #{tint-color($primary, 92%)};
+        --bs-btn-bg: #{tint-color($primary, 88%)};
         --bs-btn-border-width: 0;
         --bs-btn-font-weight: #{$font-weight-semibold};
 
