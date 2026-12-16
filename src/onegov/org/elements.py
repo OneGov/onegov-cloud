@@ -335,7 +335,6 @@ class IFrameLink(BaseLink):
         attrs['data-bs-toggle'] = 'modal'
         attrs['data-bs-target'] = f"#{attrs['data-reveal-id']}"
 
-
         super().__init__(text, '#', attrs, traits, **props)
         self.title = title
 

@@ -32,6 +32,12 @@ if TYPE_CHECKING:
     from wtforms.fields.choices import SelectFieldBase
 
 
+def _attrs(**kwargs: Any) -> str:
+    """ Renders html attributes with a leading space, or nothing at all. """
+    params = html_params(**kwargs)
+    return f' {params}' if params else ''
+
+
 class OrderedListWidget(ListWidget):
     """ Extends the default list widget with automated ordering using the
     translated text of each element.
@@ -68,12 +74,15 @@ class MultiCheckboxWidget(ListWidget):
     def __init__(self, html_tag: Literal['ul', 'ol'] = 'ul'):
         super().__init__(html_tag=html_tag, prefix_label=False)
 
+    def subfields(self, field: Field) -> Iterable[Field]:
+        return cast('Iterable[Field]', field)
+
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
         if hasattr(field.meta, 'request'):
             field.meta.request.include('multicheckbox')
 
         options = []
-        for subfield in cast('Iterable[Field]', field):
+        for subfield in self.subfields(field):
             input_html = subfield()
             label_html = subfield.label()
             options.append(
@@ -84,7 +93,7 @@ class MultiCheckboxWidget(ListWidget):
             )
 
         return Markup(  # nosec: B704
-            f'<div {html_params(**kwargs)}>' + ''.join(options) + '</div>'
+            f'<div{_attrs(**kwargs)}>' + ''.join(options) + '</div>'
         )
 
 
@@ -107,17 +116,18 @@ class RadioWidget(ListWidget):
             )
 
         return Markup(  # nosec: B704
-            f'<div {html_params(**kwargs)}>' + ''.join(options) + '</div>'
+            f'<div{_attrs(**kwargs)}>' + ''.join(options) + '</div>'
         )
 
 
 class OrderedMultiCheckboxWidget(MultiCheckboxWidget, OrderedListWidget):
     """ The sorted list widget with the label behind the checkbox. """
 
-    def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        if hasattr(field.meta, 'request'):
-            field.meta.request.include('multicheckbox')
-        return super().__call__(field, **kwargs)
+    def subfields(self, field: Field) -> Iterable[Field]:
+        return sorted(
+            cast('Iterable[Field]', field),
+            key=lambda f: field.gettext(f.label.text)
+        )
 
 
 class CoordinateWidget(TextInput):

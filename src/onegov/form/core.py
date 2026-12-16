@@ -192,9 +192,9 @@ class Form(BaseForm):
             else:
                 base = 'form-control'
 
-            render_kw['class_'] = ' '.join(
-                filter(None, [existing, extra, base])
-            )
+            classes = ' '.join(filter(None, [existing, extra, base]))
+            if classes:
+                render_kw['class_'] = classes
 
             # HACK: Make sure choices callbacks get invoked before
             #       field.render_kw gets accessed, so these callbacks
