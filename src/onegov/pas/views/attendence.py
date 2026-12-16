@@ -590,7 +590,7 @@ def handle_commission_bulk_add(
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': title,
                     'form': form,
-                    'form_width': 'large',
+                    'form_width': 'full',
                 }
 
         data = form.get_useful_data()
@@ -609,7 +609,7 @@ def handle_commission_bulk_add(
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': title,
                     'form': form,
-                    'form_width': 'large',
+                    'form_width': 'full',
                 }
 
             if not request.is_admin and form.commission_id.data:
@@ -685,7 +685,7 @@ def handle_commission_bulk_add(
                         'layout': AttendenceCollectionLayout(self, request),
                         'title': title,
                         'form': form,
-                        'form_width': 'large',
+                        'form_width': 'full',
                     }
 
             data.pop('parliamentarian_id', None)
@@ -718,7 +718,7 @@ def handle_commission_bulk_add(
         'layout': layout,
         'title': title,
         'form': form,
-        'form_width': 'large',
+        'form_width': 'full',
     }
 
 
@@ -917,7 +917,7 @@ def edit_commission_bulk_attendence(
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': title,
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
             if self.commission_id and alert_non_members(
                 request,
@@ -929,7 +929,7 @@ def edit_commission_bulk_attendence(
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': title,
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
 
         data = form.get_useful_data()
@@ -1037,7 +1037,7 @@ def edit_commission_bulk_attendence(
         'layout': layout,
         'title': title,
         'form': form,
-        'form_width': 'large'
+        'form_width': 'full'
     }
 
 
