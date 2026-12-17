@@ -277,11 +277,10 @@ def test_inactive_accounts_are_deleted(
 
     emails = sent_emails(client)
     assert {email['To'] for email in emails} == {
-        'stale@example.org', 'billed@example.org', 'rebooking@example.org',
-        'returning@example.org', 'blocked@example.org',
-        'idle@example.org', 'former@example.org'
+        'stale@example.org', 'returning@example.org',
+        'blocked@example.org', 'idle@example.org'
     }
-    assert len(emails) == 7
+    assert len(emails) == 4
     blocked = next(e for e in emails if e['To'] == 'blocked@example.org')
     assert 'Ihr Konto ist deaktiviert' in blocked['HtmlBody']
     assert '/auth/login' not in blocked['HtmlBody']
@@ -309,23 +308,18 @@ def test_inactive_accounts_are_deleted(
     assert find('blocked') is None
     assert find('idle') is None
     assert find('offering') is not None
-    assert 'retained_for_invoices' in user('former').data
+    assert find('former') is not None
     assert {a.title for a in session.query(Activity)} == {
-        'Old activity', 'Offered'
+        'Old activity', 'Offered', 'Draft'
     }
     assert 'emergency' in user('invoiced').data
+    assert 'emergency' in user('billed').data
     assert not sent_emails(client)
-
-    billed = user('billed')
-    assert billed.active
-    assert 'retained_for_invoices' in billed.data
-    assert 'address' in billed.data
-    assert 'phone' not in billed.data
-    assert 'emergency' not in billed.data
     assert session.query(BookingPeriodInvoice).count() == 3
 
     assert {a.name for a in session.query(Attendee)} == {
-        'returning child', 'fresh child', 'legacy child', 'invoiced child'
+        'returning child', 'fresh child', 'legacy child', 'invoiced child',
+        'billed child', 'rebooking child'
     }
     assert session.query(Booking).count() == 0
 
@@ -337,6 +331,12 @@ def test_inactive_accounts_are_deleted(
 
     with freeze_time(utcnow() + timedelta(days=NOTICE_DAYS * 2 + 3)):
         run_data_retention(client)
+
+    assert 'deletion_notice' in user('billed').data
+    assert 'deletion_notice' in user('former').data
+    assert 'deletion_notice' not in user('rebooking').data
+
+    with freeze_time(utcnow() + timedelta(days=NOTICE_DAYS * 3 + 4)):
         run_data_retention(client)
 
     assert session.query(BookingPeriod).count() == 1
