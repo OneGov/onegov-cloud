@@ -64,6 +64,9 @@
                             <tal:b condition="period.archived" i18n:translate>Archived</tal:b>
                             <tal:b condition="not:period.archived" i18n:translate>Inactive</tal:b>
                         </span>
+                        <div tal:define="deletion deletion_date(period)" tal:condition="deletion" class="period-deletion">
+                            <span i18n:translate>Will be deleted on <tal:b i18n:name="date">${layout.format_date(deletion, 'date')}</tal:b></span>
+                        </div>
                     </td>
                     <td>
                         <ul class="small dense">

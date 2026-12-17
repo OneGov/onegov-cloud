@@ -1049,3 +1049,20 @@ def reset_stale_cancelled_volunteer_states(context: UpgradeContext) -> None:
             "UPDATE volunteers SET state = 'open' "
             "WHERE state::text = 'cancelled'"
         ))
+
+
+@upgrade_task('Add indexes to speed up the deletion of accounts')
+def add_indexes_to_speed_up_account_deletion(context: UpgradeContext) -> None:
+    for table, column in (
+        ('bookings', 'username'),
+        ('bookings', 'attendee_id'),
+        ('invoice_items', 'attendee_id'),
+        ('invoices', 'user_id'),
+    ):
+        if context.has_table(table) and context.has_column(table, column):
+            context.operations.create_index(
+                f'ix_{table}_{column}',
+                table,
+                [column],
+                if_not_exists=True
+            )

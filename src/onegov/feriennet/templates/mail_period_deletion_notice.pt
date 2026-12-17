@@ -1,0 +1,23 @@
+<div metal:use-macro="layout.base" i18n:domain="onegov.feriennet">
+    <tal:b metal:fill-slot="title">
+        ${title}
+    </tal:b>
+    <tal:b metal:fill-slot="body">
+        <p i18n:translate>Hello!</p>
+        <p i18n:translate>The following periods are deleted automatically, including their occasions, bookings and invoices. Afterwards the data cannot be restored and is no longer available for evaluations.</p>
+        <ul>
+            <li tal:repeat="period periods">
+                <b>${period.title}</b><br>
+                <span i18n:translate>Deletion on <tal:b i18n:name="date">${layout.format_date(period.date, 'date')}</tal:b></span>
+                <tal:b tal:condition="period.unpaid">
+                    <br><span i18n:translate><tal:b i18n:name="count">${period.unpaid}</tal:b> unpaid invoices are deleted as well.</span>
+                </tal:b>
+                <br><a href="${period.export_url}" i18n:translate>Download data</a>
+            </li>
+        </ul>
+        <p i18n:translate>Invoices must be kept for 10 years. Please download the data before the deletion and archive it.</p>
+        <p>
+            <a href="${periods_url}" i18n:translate>Manage Periods</a>
+        </p>
+    </tal:b>
+</div>

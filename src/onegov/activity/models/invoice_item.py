@@ -23,7 +23,8 @@ class ActivityInvoiceItem(InvoiceItem):
 
     #: the attendee, if the item is connected to an attendee
     attendee_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey('attendees.id')
+        ForeignKey('attendees.id'),
+        index=True
     )
 
     #: organizer (if the item is an activity)
