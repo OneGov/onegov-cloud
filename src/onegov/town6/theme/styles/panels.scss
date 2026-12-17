@@ -18,28 +18,22 @@
             input[type="checkbox"], input[type="radio"] {
                 display: none;
 
-                &:checked ~ label {
-                    @include primary-color-background;
-                    background: $primary-color;
-                    border: 1px solid $primary-color;
+                & + label {
+                    @include rounded-corners;
+                    @include label;
+                    background: $smoke;
+                    transition: all linear 200ms;
+                    border: 1px solid $smoke;
+                    color: $body-font-color;
+                    padding: .7rem;
+                    display: inline-block;
+                    font-size: .8rem;
+                    line-height: .8rem;
+                    white-space: normal;
+                    margin: 0;
                 }
-            }
 
-            label {
-                @include rounded-corners;
-                @include label;
-                background: $smoke;
-                transition: all linear 200ms;
-                border: 1px solid $smoke;
-                color: $body-font-color;
-                padding: .7rem;
-                display: inline-block;
-                font-size: .8rem;
-                line-height: .8rem;
-                white-space: normal;
-                margin: 0;
-
-                &:hover, & > input:checked {
+                &:checked + label, & + label:hover {
                     @include primary-color-background;
                     background: $primary-color;
                     border: 1px solid $primary-color;
