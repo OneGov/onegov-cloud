@@ -1,8 +1,8 @@
 from onegov.election_day import _
-from onegov.election_day.formats.imports.common import EXPATS
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.formats.imports.common import get_gelfnrs
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import line_is_relevant
 from onegov.election_day.formats.imports.common import line_matches_gelfnr
 from onegov.election_day.formats.imports.common import load_csv
@@ -22,7 +22,6 @@ from typing import Any
 from typing import IO
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Collection
     from onegov.core.csv import DefaultRow
     from onegov.election_day.models import Canton
     from onegov.election_day.models import Municipality
@@ -85,10 +84,10 @@ WABSTIC_PROPORZ_HEADERS_WP_KANDIDATENGDE = (
 )
 
 
-def get_entity_id(line: DefaultRow, expats: Collection[int]) -> int:
+def get_entity_id(line: DefaultRow) -> int:
     col = 'bfsnrgemeinde'
     entity_id = validate_integer(line, col)
-    return 0 if entity_id in expats else entity_id
+    return 0 if is_expats(entity_id) else entity_id
 
 
 def get_list_id_from_knr(line: DefaultRow) -> str:
@@ -263,7 +262,7 @@ def import_election_wabstic_proporz(
 
         # Parse the id of the entity
         try:
-            entity_id = get_entity_id(line, EXPATS)
+            entity_id = get_entity_id(line)
         except ValueError as e:
             line_errors.append(e.args[0])
         else:
@@ -319,7 +318,7 @@ def import_election_wabstic_proporz(
 
         # Parse the id of the entity
         try:
-            entity_id = get_entity_id(line, EXPATS)
+            entity_id = get_entity_id(line)
         except ValueError as e:
             line_errors.append(e.args[0])
         else:
@@ -464,7 +463,7 @@ def import_election_wabstic_proporz(
             continue
 
         try:
-            entity_id = get_entity_id(line, EXPATS)
+            entity_id = get_entity_id(line)
             list_id = get_list_id(line)
             votes = validate_integer(line, 'stimmentotal')
         except ValueError as e:
@@ -604,7 +603,7 @@ def import_election_wabstic_proporz(
             continue
 
         try:
-            entity_id = get_entity_id(line, EXPATS)
+            entity_id = get_entity_id(line)
             candidate_id = line.knr
             votes = validate_integer(line, 'stimmen')
         except ValueError as e:

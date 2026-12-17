@@ -1991,5 +1991,11 @@ msgstr "Aucune election selon le système proportionnel"
 msgid "The data source is not configured properly"
 msgstr "La source de données n'est pas configurée correctement"
 
+msgid "The results were uploaded, but some entries need your attention."
+msgstr "Les résultats ont été téléchargés, mais certaines entrées nécessitent votre attention."
+
+msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
+msgstr "L'ID d'entité ${id} ressemble à un cercle de dépouillement des Suisses de l'étranger mais est inconnu - veuillez nous le signaler afin que nous puissions l'ajouter"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"
