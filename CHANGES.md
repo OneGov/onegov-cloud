@@ -1,8 +1,65 @@
 # Changes
 
+## 2026.69
+
+`2026-12-17` | [1dd5fd1a1f...01df615eac](https://github.com/OneGov/onegov-cloud/compare/1dd5fd1a1f^...01df615eac)
+
+### Core
+
+##### Fixes members sometimes having access to unpublished models
+
+`Bugfix` | [OGC-3592](https://linear.app/onegovcloud/issue/OGC-3592) | [ff0fc3d783](https://github.com/onegov/onegov-cloud/commit/ff0fc3d783f3727986ddfdde0854118821463d9a)
+
+### Event
+
+##### Adds events to audit trail and a restore-event command.
+
+`Feature` | [OGC-3434](https://linear.app/onegovcloud/issue/OGC-3434) | [6642c2c3b9](https://github.com/onegov/onegov-cloud/commit/6642c2c3b91ac6ca458f306061a9d157f843f9f1)
+
+### Feriennet
+
+##### Replace filter links with a filter form.
+
+`Performance` | [OGC-3758](https://linear.app/onegovcloud/issue/OGC-3758) | [01df615eac](https://github.com/onegov/onegov-cloud/commit/01df615eac8c3f9aa7bcefd78796d8240aa04ab6)
+
+### Org
+
+##### Fixes date picker showing English month and weekday names.
+
+The bundled jQuery datetimepicker ignores the per-instance `lang`
+option and only uses the global locale set through `setLocale`, which
+was never called in org or town6.
+
+`Bugfix` | [OGC-3753](https://linear.app/onegovcloud/issue/OGC-3753) | [11c5e4d2b9](https://github.com/onegov/onegov-cloud/commit/11c5e4d2b9e8938a1eb5288a0952f219231d05ce)
+
+##### Replaces most public filter links with a filter form
+
+`Performance` | [OGC-3754](https://linear.app/onegovcloud/issue/OGC-3754) | [22930946e6](https://github.com/onegov/onegov-cloud/commit/22930946e663f46c86f93a2c000b70f1182db79b)
+
+### Pas
+
+##### Fixes attendance edits reassigning the booking to another person.
+
+The edit form listed the people of the newest active settlement run, not
+of the run the attendance belongs to. If the booked person was missing
+there, the first entry was preselected: admins silently saved the
+booking onto that person, commission presidents got rejected. The form
+now uses the run of the attendance date, and the booked person always
+stays selectable.
+
+`Bugfix` | [NONE](#NONE) | [46fc953932](https://github.com/onegov/onegov-cloud/commit/46fc953932a395880a625311ed26b6e01f1f2445)
+
+##### Extends the fix from OGC-3601 to all forms.
+
+`Bugfix` | [OGC-3749](https://linear.app/onegovcloud/issue/OGC-3749) | [fb5b784316](https://github.com/onegov/onegov-cloud/commit/fb5b784316192925827894cb23d18797a643ec25)
+
+##### Widens plenary bulk edit and sorts commission bulk edit by last name.
+
+`Bugfix` | [OGC-3749](https://linear.app/onegovcloud/issue/OGC-3749) | [bb50f78a32](https://github.com/onegov/onegov-cloud/commit/bb50f78a3299d0b7ff6b66d46e3de1d3c4205241)
+
 ## 2026.68
 
-`2026-12-11` | [c77c5fb2c0...d7fe772dc9](https://github.com/OneGov/onegov-cloud/compare/c77c5fb2c0^...d7fe772dc9)
+`2026-12-11` | [c77c5fb2c0...026550b14a](https://github.com/OneGov/onegov-cloud/compare/c77c5fb2c0^...026550b14a)
 
 ### Core
 
@@ -5718,42 +5775,4 @@ affected: political business, commissions, parliamentarian groups
 ##### Fix/Translate political business participation types
 
 `Bugfix` | [OGC-2534](https://linear.app/onegovcloud/issue/OGC-2534) | [70e42da5d8](https://github.com/onegov/onegov-cloud/commit/70e42da5d8c159f24a8baf509c333cf942387b1a)
-
-## 2025.40
-
-`2025-08-12` | [8693e9e3ad...1bd35958dc](https://github.com/OneGov/onegov-cloud/compare/8693e9e3ad^...1bd35958dc)
-
-### Org
-
-##### Displays invoice items in confirmation step before payment
-
-`Feature` | [OGC-2287](https://linear.app/onegovcloud/issue/OGC-2287) | [e874288cc9](https://github.com/onegov/onegov-cloud/commit/e874288cc9f50331f1670039cd534d7d08bbea1d)
-
-##### Upgrade db upgrade step
-
-`Bugfix` | [OGC-2535](https://linear.app/onegovcloud/issue/OGC-2535) | [dd5d553803](https://github.com/onegov/onegov-cloud/commit/dd5d55380307bccf85fcdf9afb933cf169d5045a)
-
-### Ris
-
-##### Show parliamentarians last name first (as they are sorted by last name)
-
-`Feature` | [OGC-2506](https://linear.app/onegovcloud/issue/OGC-2506) | [90a0333e0e](https://github.com/onegov/onegov-cloud/commit/90a0333e0eee30b6552c31514c6b69521d155225)
-
-##### Show business type for agenda items of a meeting
-
-`Feature` | [OGC-2518](https://linear.app/onegovcloud/issue/OGC-2518) | [f71417732d](https://github.com/onegov/onegov-cloud/commit/f71417732d7da73a8cfadff18b5ad6fc3619b77a)
-
-##### Only show active members of parliamentary group
-
-`Feature` | [OGC-2523](https://linear.app/onegovcloud/issue/OGC-2523) | [98edfb501c](https://github.com/onegov/onegov-cloud/commit/98edfb501c039fc06e9a1bf5abed10ecbd87ad76)
-
-##### Load editor for html fields in meeting edit view
-
-`Bugfix` | [OGC-2515](https://linear.app/onegovcloud/issue/OGC-2515) | [b5f6c6ced8](https://github.com/onegov/onegov-cloud/commit/b5f6c6ced8d42348c8fcc898eb0c26f9dab82700)
-
-### Wil
-
-##### Event import for multiple zip codes
-
-`Feature` | [OGC-2530](https://linear.app/onegovcloud/issue/OGC-2530) | [4e7b700a57](https://github.com/onegov/onegov-cloud/commit/4e7b700a57d56fe325f021cb4ecec0028b55a547)
 
