@@ -67,6 +67,7 @@ LEVELS = (
         'onegov.pas',
         'onegov.swissvotes',
         'onegov.town6',
+        'onegov.town_bs',
         'onegov.translator_directory',
         'onegov.winterthur',
     ),
