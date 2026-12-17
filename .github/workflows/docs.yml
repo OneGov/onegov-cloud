@@ -6,16 +6,11 @@ on:
     branches: [master]
 
 jobs:
-  pages:
+  build:
     runs-on: ubuntu-24.04
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     permissions:
-      pages: write
-      id-token: write
+      contents: read
 
     steps:
     - name: Install packages
@@ -74,10 +69,33 @@ jobs:
           make \
           --fix-missing
 
-    - id: deployment
+    - id: build
       uses: sphinx-notes/pages@3b962c125b2db7b1f5194d949873fa46d6101d0f # 3.7
       with:
         python_version: '3.14'
         pypi_installer: uv
         pyproject_extras:
         pyproject_group: docs
+        publish: false
+
+    - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      with:
+        path: ${{ steps.build.outputs.artifact }}
+
+  # deploy-pages in the same job as the upload intermittently fails to
+  # find the artifact: https://github.com/actions/deploy-pages/issues/458
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    permissions:
+      pages: write
+      id-token: write
+
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
