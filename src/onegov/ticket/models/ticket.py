@@ -303,7 +303,7 @@ class Ticket(Base, TimestampMixin, ORMSearchable):
         else:
             raise NotImplementedError
 
-    def accept_ticket(self, user: User) -> None:
+    def accept_ticket(self, user: User | None) -> None:
 
         if self.state == 'pending' and self.user == user:
             return

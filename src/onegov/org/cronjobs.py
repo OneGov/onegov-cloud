@@ -24,6 +24,7 @@ from onegov.newsletter.models import Recipient
 from onegov.newsletter import (Newsletter, NewsletterCollection,
                                RecipientCollection)
 from onegov.org import _, OrgApp
+from onegov.org.agents import run_agents
 from onegov.org.layout import DefaultMailLayout
 from onegov.org.models import (
     ResourceRecipient,
@@ -811,6 +812,11 @@ def send_daily_reservation_reminders(request: OrgRequest) -> None:
             receivers=(email, ),
             content=content
         )
+
+
+@OrgApp.cronjob(hour='*', minute='*/5', timezone='UTC')
+def run_ticket_agents(request: OrgRequest) -> None:
+    run_agents(request)
 
 
 @OrgApp.cronjob(hour=4, minute=30, timezone='Europe/Zurich')

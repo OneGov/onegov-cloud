@@ -89,6 +89,9 @@ def view_messages_feed(
 
     messages = tuple(cast(m) for m in self.query())
     usernames = {m.owner for m in messages if m.owner}
+    agent_names = {
+        m.owner for m in messages if m.owner and m.meta.get('agent')
+    }
 
     hide_personal_email = (request.app.org.hide_personal_email
                   and not request.is_manager)
@@ -110,7 +113,9 @@ def view_messages_feed(
         }
         owners.update({
             username: Owner(
-                submitter_name if hide_submitter_email else username,
+                submitter_name
+                if hide_submitter_email and username not in agent_names
+                else username,
                 None
             )
             for username in usernames

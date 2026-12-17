@@ -1,3 +1,4 @@
+from onegov.org.forms.agent import AgentForm
 from onegov.org.forms.allocation import AllocationRuleForm
 from onegov.org.forms.allocation import BatchCopyAllocationRulesForm
 from onegov.org.forms.allocation import DaypassAllocationEditForm
@@ -71,6 +72,7 @@ from onegov.org.forms.userprofile import UserProfileForm
 __all__ = (
     'AccessSettingsForm',
     'AddReservationForm',
+    'AgentForm',
     'AllocationRuleForm',
     'AnalyticsSettingsForm',
     'AppearanceSettingsForm',

@@ -5,6 +5,7 @@ from markupsafe import Markup
 
 from onegov.api.models import ApiKey
 from onegov.core.utils import Bunch
+from onegov.org.models import Agent
 from onegov.org.models import News
 from onegov.org.models import Organisation
 from onegov.org.models import Topic
@@ -57,6 +58,27 @@ def test_api_keys_create_and_delete(client: Client) -> None:
     client.delete(link)
     # should be gone
     assert client.app.session().query(ApiKey).first() is None
+
+
+def test_agents_create_edit_and_delete(client: Client) -> None:
+    client.login_admin()
+
+    page = client.get('/agents')
+    page.form['name'] = 'Spam filter'
+    page.form['prompt'] = 'Archive spam.'
+    page.form['handler_codes'] = ['FRM']
+    page.form['actions'] = ['close', 'archive']
+    page = page.form.submit().follow()
+    assert 'Spam filter' in page
+
+    agent = client.app.session().query(Agent).one()
+    page = client.get(f'/agent/{agent.id.hex}/edit')
+    page.form['name'] = 'Spam agent'
+    page = page.form.submit().follow()
+    assert 'Spam agent' in page
+
+    client.delete(page.pyquery('a.confirm').attr('ic-delete-from'))
+    assert client.app.session().query(Agent).count() == 0
 
 
 def test_all_settings_are_reachable(client: Client) -> None:

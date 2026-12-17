@@ -1,3 +1,5 @@
+from onegov.org.models.agent import Agent
+from onegov.org.models.agent import AgentRun
 from onegov.org.models.atoz import AtoZ
 from onegov.org.models.clipboard import Clipboard
 from onegov.org.models.dashboard import Boardlet
@@ -77,6 +79,8 @@ from onegov.org.models.tan import TANAccessCollection
 from onegov.org.models.traitinfo import TraitInfo
 
 __all__ = (
+    'Agent',
+    'AgentRun',
     'AtoZ',
     'AtoZPages',
     'Boardlet',

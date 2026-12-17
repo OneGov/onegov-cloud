@@ -44,6 +44,7 @@ from onegov.org.app import OrgApp
 from onegov.org.auth import MTANAuth
 from onegov.org.converters import keywords_converter
 from onegov.org.forms.payments import get_ticket_group_choices
+from onegov.org.models import Agent
 from onegov.org.models import AtoZPages, PushNotificationCollection
 from onegov.org.models import RISCommissionMembershipCollection
 from onegov.org.models import RISCommissionMembership
@@ -1182,6 +1183,11 @@ def get_text_modules(app: OrgApp) -> TextModuleCollection:
 )
 def get_text_module(app: OrgApp, id: UUID) -> TextModule | None:
     return TextModuleCollection(app.session()).by_id(id)
+
+
+@OrgApp.path(model=Agent, path='/agent/{id}', converters={'id': UUID})
+def get_agent(app: OrgApp, id: UUID) -> Agent | None:
+    return app.session().get(Agent, id)
 
 
 @OrgApp.path(
