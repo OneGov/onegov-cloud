@@ -442,9 +442,14 @@ class ArchivedResultCollection:
 
         assert isinstance(item, (Election, ElectionCompound, Vote))
 
-        url = request.link(item)
-        url = replace_url(url, request.app.principal.official_host)
-        for result in self.query().filter_by(url=url):
+        # also drop the archived results of a compound's cascade-deleted
+        # member elections (no foreign key links them)
+        host = request.app.principal.official_host
+        urls = {
+            replace_url(request.link(member), host)
+            for member in (item, *getattr(item, 'elections', ()))
+        }
+        for result in self.query().filter(ArchivedResult.url.in_(urls)):
             self.session.delete(result)
 
         self.session.delete(item)

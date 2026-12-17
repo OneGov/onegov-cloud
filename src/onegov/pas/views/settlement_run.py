@@ -780,16 +780,24 @@ def _get_data_export_all(
     if not rate_set:
         return []
 
-    # Use collection to get all attendences in period
-    attendences = AttendenceCollection(
-        session,
-        date_from=self.start,
-        date_to=self.end
+    # bookings of the same meeting stay together within a day
+    attendences = sorted(
+        AttendenceCollection(
+            session,
+            date_from=self.start,
+            date_to=self.end
+        ).query(),
+        key=lambda a: (
+            a.date,
+            a.commission.name if a.commission else '',
+            a.type,
+            a.parliamentarian.title,
+        ),
     )
 
     settlement_data: list[SettlementDataRow] = []
 
-    for attendence in attendences.query():
+    for attendence in attendences:
         is_president = is_president_for_attendance(
             attendence.parliamentarian,
             attendence,
@@ -830,8 +838,6 @@ def _get_data_export_all(
             )
         )
 
-    # Sort by date
-    settlement_data.sort(key=itemgetter(0))
     return settlement_data
 
 

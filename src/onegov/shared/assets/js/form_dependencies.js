@@ -61,6 +61,11 @@ var get_dependencies = function(input) {
         hide_label = input.data('hide-label');
     }
 
+    var disable = false;
+    if (!_.isUndefined(input.data('disable-unfulfilled'))) {
+        disable = input.data('disable-unfulfilled');
+    }
+
     var dependencies = input.data('depends-on').split(';');
     return _.map(dependencies, function(dependency) {
         var name = dependency.split('/')[0];
@@ -71,7 +76,7 @@ var get_dependencies = function(input) {
             value = value.substring(1);
         }
 
-        return {'name': name, 'value': value, 'invert': invert, 'hide_label': hide_label};
+        return {'name': name, 'value': value, 'invert': invert, 'disable': disable, 'hide_label': hide_label};
     });
 };
 
@@ -89,9 +94,11 @@ var get_dependency_target = function(form, dependency) {
 /*
     Evaluates the dependency and acts on the result.
 */
+// eslint-disable-next-line complexity
 var evaluate_dependencies = function(form, input, dependencies, _handle_fieldset) {
     var visible = true;
     var hide_label = true;
+    var disable = true;
     var handle_fieldset = _handle_fieldset || false;
     var fieldset = null;
     if (handle_fieldset) {
@@ -105,9 +112,13 @@ var evaluate_dependencies = function(form, input, dependencies, _handle_fieldset
     _.each(dependencies, function(dependency) {
         visible &= (dependency.invert ^ _.contains(get_choices(form, dependency.name), dependency.value));
         hide_label &= dependency.hide_label;
+        disable &= dependency.disable;
     });
 
     if (visible) {
+        if (disable) {
+            input.prop('disabled', false);
+        }
         if (handle_fieldset) {
             fieldset.toggle(true);
         }
@@ -124,6 +135,9 @@ var evaluate_dependencies = function(form, input, dependencies, _handle_fieldset
             input.toggle(true);
         }
     } else {
+        if (disable) {
+            input.prop('disabled', true);
+        }
         input.toggle(false);
         if (hide_label) {
             input.closest('label, .group-label').hide().siblings('.error').toggle(false);

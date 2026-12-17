@@ -15,7 +15,8 @@ from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
 from onegov.org.models import TicketChatMessage
 from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.ticket import TicketCollection, TicketPermission
+from onegov.user import UserGroup
 from tests.shared.utils import create_image
 from textwrap import dedent
 from webtest import Upload
@@ -869,6 +870,39 @@ def test_migrate_legacy_ticket_message_file(client: Client) -> None:
     # the attachment is now reachable through `files`
     message = session.query(TicketChatMessage).one()
     assert {f.name for f in message.files} == {'legacy-doc.png'}
+
+
+def test_timeline_hides_restricted_ticket_notes(client: Client) -> None:
+    session = client.app.session()
+    FormCollection(session).definitions.add(
+        'Profile',
+        parsed=ParsedForm.from_formcode('E-Mail * = @@@'),
+        type='custom'
+    )
+    session.add(TicketPermission(
+        handler_code='FRM',
+        group='Profile',
+        user_group=UserGroup(name='Steueramt'),
+        exclusive=True,
+        immediate_notification=False,
+    ))
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/form/profile')
+    page.form['e_mail'] = 'foo@bar.baz'
+    page.form.submit().follow().form.submit().follow()
+
+    page = client.get('/tickets/ALL/open').click('Annehmen').follow()
+    page = page.click('Neue Notiz')
+    page.form['text'] = 'Confidential note'
+    page.form.submit().follow()
+    assert 'Confidential note' in client.get('/timeline')
+
+    editor = client.spawn()
+    editor.login_editor()
+    editor.get('/timeline', status=403)
+    editor.get('/timeline/feed', status=403)
 
 
 def test_ticket_chat(client: Client) -> None:

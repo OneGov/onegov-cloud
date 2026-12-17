@@ -77,20 +77,6 @@
     height: 100%;
 }
 
-.news-years {
-    list-style: none;
-    margin-left: 0;
-    padding: 0;
-
-    li {
-        display: inline;
-
-        + li::before {
-            content: '/';
-        }
-    }
-}
-
 body:not(.homepage-layout) {
     .newslist {
         justify-content: left;

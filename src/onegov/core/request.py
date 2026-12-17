@@ -125,7 +125,7 @@ class ReturnToMixin:
         @property
         def url(self) -> str: ...
         @property
-        def GET(self) -> GetDict: ...  # ruff: ignore[invalid-function-name]
+        def GET(self) -> GetDict: ...  # ruff: ignore[non-lowercase-function-name]
 
     @property
     def identity_secret(self) -> str:
@@ -478,10 +478,16 @@ class CoreRequest(
         model: object = None,
         formdata: MultiDict[str, str | _FieldStorageWithFile] | None = None,
         pass_model: bool = False,
+        use_post: bool = True,
     ) -> T:
         """ Returns an instance of the given form class, set up with the
         correct translator and with CSRF protection enabled (the latter
         doesn't work yet).
+
+        By default the POST data is used as formdata, unless ``formdata``
+        is passed explicitly. Pass ``use_post=False`` for forms that should
+        never be populated from POST data, e.g. GET-based filter forms that
+        are rendered alongside a different form.
 
         Form classes passed to this function (or defined through the
         ``App.form`` directive) may define a ``on_request`` method, which
@@ -514,7 +520,7 @@ class CoreRequest(
 
         # by default use POST data as formdata, but this can be overriden
         # by passing in something else as formdata
-        if formdata is None and self.POST:
+        if formdata is None and use_post and self.POST:
             formdata = self.POST
         form = form_class(
             formdata=formdata,

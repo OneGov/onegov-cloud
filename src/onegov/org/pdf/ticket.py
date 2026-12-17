@@ -204,7 +204,7 @@ class TicketBasePdf(OrgPdf):
                 first_bold=False
             )
             for group, items in item_groups.items():
-                data = [[
+                data: list[list[Paragraph | str]] = [[
                     MarkupParagraph(
                         self.translate(INVOICE_GROUPS[group]),
                         style=deepcopy(self.style.bold)
@@ -212,7 +212,7 @@ class TicketBasePdf(OrgPdf):
                     *(('') * (num_cols - 1))
                 ]]
                 for item in items:
-                    column = [item.text]
+                    column: list[Paragraph | str] = [item.text]
                     if show_cost_object:
                         column.append(item.cost_object or '')
                     if show_quantity:
@@ -325,7 +325,7 @@ class TicketPdf(TicketBasePdf):
             if (value := getattr(handler, field))
         ]
 
-        data = [
+        data: list[list[Paragraph | str]] = [
             [_('Subject'), subject],
             [_('Submitter'), submitter],
             *submitter_meta,

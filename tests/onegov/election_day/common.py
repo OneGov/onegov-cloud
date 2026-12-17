@@ -3,6 +3,7 @@ import tarfile
 
 from functools import cached_property
 from io import BytesIO
+from lxml import etree
 from onegov.core.utils import append_query_param
 from onegov.core.utils import module_path
 from onegov.election_day.formats import import_election_wabstic_proporz
@@ -40,6 +41,44 @@ def get_fixture_path(
     if not principal:
         return os.path.join(fixture_path, domain)
     return os.path.join(fixture_path, domain, principal)
+
+
+def ech_delivery(
+    principal: str,
+    name: str,
+    keep: int | None = None
+) -> bytes:
+    """ Serialize a stored eCH-0252 fixture for import.
+
+    For a result delivery, ``keep`` limits each election to its first ``keep``
+    counting-circle results (the rest of the district then pads as uncounted
+    -> interim), so interim and final deliveries can be derived from a single
+    stored fixture.
+    """
+    path = os.path.join(
+        get_fixture_path('multiple', principal), f'{name}.xml'
+    )
+    tree = etree.parse(path)
+    if keep is not None:
+        delivery = next(
+            c for c in tree.getroot()
+            if etree.QName(c).localname == 'electionResultDelivery'
+        )
+        for group in delivery:
+            if etree.QName(group).localname != 'electionGroupResult':
+                continue
+            for result in group:
+                if etree.QName(result).localname != 'electionResult':
+                    continue
+                circles = [
+                    c for c in result
+                    if etree.QName(c).localname == 'countingCircleResult'
+                ]
+                for circle in circles[keep:]:
+                    result.remove(circle)
+    buffer = BytesIO()
+    tree.write(buffer, xml_declaration=True, encoding='utf-8')
+    return buffer.getvalue()
 
 
 def get_tar_archive_name(

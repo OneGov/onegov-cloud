@@ -215,6 +215,21 @@ class GenericResponseExtension(BaseExtension):
                 form.get(groupname).value = el.values()[-1]
                 break
 
+    def form_within(self, selector: str, index: int = 0) -> Form[Self]:
+        """ Returns the form nested inside the element(s) matching the
+        given CSS selector, e.g. `page.form_within('.filter-panel')`.
+
+        If there are multiple matching forms, `index` selects one of them.
+
+        """
+        nested_forms = self.pyquery(selector).find('form')
+        if len(nested_forms) <= index:
+            raise KeyError(f'No form #{index} found within {selector}')
+
+        # webtest indexes the forms in document order, as does pyquery
+        form_index = list(self.pyquery('form')).index(nested_forms[index])
+        return self.forms[form_index]
+
     @cached_property
     def pyquery(self) -> pq:
         """ Webtests property of the same name seems to not work on all

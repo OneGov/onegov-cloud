@@ -329,6 +329,12 @@ ul#parliamentarian_id {
         break-inside: avoid;
     }
 
+    // "Select all" and the counter sit above the columns, so every column
+    // starts with a name
+    > li:not(:has(input)) {
+        column-span: all;
+    }
+
     @include breakpoint(medium) {
         column-count: 3;
     }
