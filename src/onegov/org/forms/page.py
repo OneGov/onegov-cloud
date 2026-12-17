@@ -1,8 +1,10 @@
 from fnmatch import fnmatch
+from functools import cached_property
 from urllib.parse import urlparse
 
 from onegov.form import Form
 from onegov.form.fields import ChosenSelectField
+from onegov.form.fields import MultiCheckboxField
 from onegov.form.fields import TagsField
 from onegov.form.fields import URLField
 from onegov.org import _
@@ -22,6 +24,8 @@ from wtforms.validators import ValidationError
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
+    from onegov.org.models import NewsCollection
+    from onegov.org.request import OrgRequest
     from onegov.page import Page
 
 
@@ -262,3 +266,38 @@ class MovePageForm(Form):
 
         model.name = pages.get_unique_child_name(model.title, new_parent)
         model.parent_id = new_parent_id
+
+
+class NewsFilterForm(Form):
+
+    model: NewsCollection
+    request: OrgRequest
+
+    filter_tags = MultiCheckboxField(
+        label=_('Hashtags'),
+        choices=lambda form, field: [
+            SelectChoice(tag, f'#{tag}')
+            for tag in form.model.all_tags
+        ]
+    )
+
+    filter_years = MultiCheckboxField(
+        label=_('Years'),
+        choices=lambda form, field: [
+            SelectChoice(str(year), str(year))
+            for year in form.model.all_years
+        ],
+        coerce=int
+    )
+
+    @cached_property
+    def requires_multi_expand(self) -> bool:
+        return sum(1 for field in self if field.data) > 1
+
+    def on_request(self) -> None:
+        if not self.filter_tags.choices:
+            self.delete_field('filter_tags')
+
+        # only show years if there is more than one year
+        if len(self.filter_years.choices) < 2:
+            self.delete_field('filter_years')

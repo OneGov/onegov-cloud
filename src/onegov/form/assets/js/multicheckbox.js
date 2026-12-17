@@ -38,6 +38,6 @@ $(document).ready(function() {
         deselect_button.on('click', function() {
             checkboxes.filter(':checked').trigger('click');
         });
-        $(element).prepend($('<li></li>').append(select_button).append(divider).append(deselect_button));
+        $(element).prepend($('<li class="checkbox-actions"></li>').append(select_button).append(divider).append(deselect_button));
     });
 });

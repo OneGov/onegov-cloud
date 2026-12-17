@@ -28,6 +28,7 @@ from onegov.directory.models.directory import EntrySubscription
 from onegov.form import FormCollection, as_internal_id, move_fields
 from onegov.form.fields import UploadField
 from onegov.org import OrgApp, _, log
+from onegov.org.forms import DirectoryEntryFilterForm
 from onegov.org.forms import DirectoryForm, DirectoryImportForm
 from onegov.org.forms.directory import DirectoryRecipientForm, DirectoryUrlForm
 from onegov.org.forms.generic import ExportForm
@@ -51,11 +52,11 @@ from wtforms.validators import ValidationError as WTValidationError
 from onegov.org.models.directory import ExtendedDirectoryEntryCollection
 
 
-from typing import cast, Any, NamedTuple, TYPE_CHECKING
+from typing import cast, Any, TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence, Iterator, Iterable
+    from collections.abc import Iterator, Iterable
     from onegov.core.types import JSON_ro, RenderData, EmailJsonDict
     from onegov.directory.migration import DirectoryMigration
     from onegov.directory.models.directory import DirectoryEntryForm
@@ -408,64 +409,6 @@ def change_directory_url(
     }
 
 
-class Filter(NamedTuple):
-    title: str
-    tags: Sequence[Link]
-
-
-def get_filters(
-    request: OrgRequest,
-    self: ExtendedDirectoryEntryCollection,
-    keyword_counts: Mapping[str, Mapping[str, int]] | None = None,
-    view_name: str = ''
-) -> list[Filter]:
-
-    filters = []
-    empty = ()
-
-    # FIXME: It seems kind of strange to make this dependent on the fields
-    #        of the directory, shouldn't this depend on the type of the
-    #        filter instead? Even if a directory can only have one value
-    #        you should still be able to filter for two distinct types of
-    #        entries. One could even argue that this should always be a
-    #        multi-select, regardless of what the filter form declares.
-    radio_fields = {
-        f.id for f in self.directory.fields if f.type == 'radio'
-    }
-
-    def link_title(field_id: str, value: str) -> str:
-        if keyword_counts is None:
-            return value
-        count = keyword_counts.get(field_id, {}).get(value, 0)
-        return f'{value} ({count})'
-
-    for keyword, title, values in self.available_filters(sort_choices=False):
-        singular = keyword in radio_fields
-        filters.append(Filter(title=title, tags=tuple(
-            Link(
-                text=link_title(keyword, value),
-                active=value in self.keywords.get(keyword, empty),
-                url=request.link(
-                    self.for_toggled_keyword_value(
-                        keyword,
-                        value,
-                        singular=singular
-                    ),
-                    name=view_name
-                ),
-                # every combination of filters is a separate url, so they
-                # should not be followed by crawlers
-                attrs={'rel': 'nofollow'},
-                rounded=singular
-            )
-            for value in values
-            if keyword_counts is None
-            or keyword_counts.get(keyword, {}).get(value, 0)
-        )))
-
-    return filters
-
-
 @OrgApp.html(
     model=ExtendedDirectoryEntryCollection,
     permission=Public,
@@ -494,8 +437,13 @@ def view_directory(
     #       be a little bit more complex, since they also have to take
     #       publication status into account.
     self.request = request
-    keyword_counts = self.keyword_counts()
-    filters = get_filters(request, self, keyword_counts)
+    filter_form = request.get_form(
+        DirectoryEntryFilterForm.with_keyword_filters(self),
+        model=self,
+        data=self.valid_keywords(self.keywords),
+        csrf_support=False,
+        use_post=False
+    )
     layout = layout or DirectoryEntryCollectionLayout(self, request)
     if request.is_manager:
         layout.editbar_links.append(
@@ -516,7 +464,7 @@ def view_directory(
         'files': getattr(self.directory, 'files', None),
         'search_widget': self.search_widget,
         'new_recipient_link': new_recipient_link,
-        'filters': filters,
+        'filter_form': filter_form,
         'geojson': request.link(self, name='+geojson'),
         'submit': request.link(self, name='+submit'),
         'show_thumbnails': layout.thumbnail_field_id and True or False,
@@ -1125,10 +1073,15 @@ def view_export(
     #       be a little bit more complex, since they also have to take
     #       publication status into account.
     self.request = request
-    filters = get_filters(request, self, self.keyword_counts(),
-                          view_name='+export')
+    filter_form = request.get_form(
+        DirectoryEntryFilterForm.with_keyword_filters(self),
+        model=self,
+        data=self.valid_keywords(self.keywords),
+        csrf_support=False,
+        use_post=False
+    )
 
-    if filters:
+    if list(filter_form):
         pretext = _('On the right side, you can filter the entries of this '
                     'directory to export.')
     else:
@@ -1142,7 +1095,7 @@ def view_export(
             'The resulting zipfile contains the selected format as well '
             'as metadata and images/files if the directory contains any.'
         )),
-        'filters': filters,
+        'filter_form': filter_form,
         'count': self.query().count()
     }
 

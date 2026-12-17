@@ -7,9 +7,11 @@ from onegov.org.forms.allocation import RoomAllocationForm
 from onegov.org.forms.citizen_login import CitizenLoginForm
 from onegov.org.forms.citizen_login import ConfirmCitizenLoginForm
 from onegov.org.forms.commission import CommissionForm
+from onegov.org.forms.directory import DirectoryEntryFilterForm
 from onegov.org.forms.directory import DirectoryForm
 from onegov.org.forms.directory import DirectoryImportForm
 from onegov.org.forms.event import EventForm
+from onegov.org.forms.event import EventFilterForm
 from onegov.org.forms.event import EventImportForm
 from onegov.org.forms.form_definition import FormDefinitionForm
 from onegov.org.forms.form_export import FormSubmissionsExport
@@ -24,6 +26,8 @@ from onegov.org.forms.newsletter import NewsletterForm
 from onegov.org.forms.newsletter import NewsletterSendForm
 from onegov.org.forms.newsletter import NewsletterTestForm
 from onegov.org.forms.page import LinkForm, PageForm, IframeForm
+from onegov.org.forms.page import NewsFilterForm
+from onegov.org.forms.parliamentarian import ParliamentarianFilterForm
 from onegov.org.forms.parliamentarian import ParliamentarianForm
 from onegov.org.forms.parliamentarian_role import ParliamentarianRoleForm
 from onegov.org.forms.parliamentary_group import ParliamentaryGroupForm
@@ -82,9 +86,11 @@ __all__ = (
     'DateRangeForm',
     'DaypassAllocationEditForm',
     'DaypassAllocationForm',
+    'DirectoryEntryFilterForm',
     'DirectoryForm',
     'DirectoryImportForm',
     'EventForm',
+    'EventFilterForm',
     'EventImportForm',
     'ExportForm',
     'ExtendedInternalTicketChatMessageForm',
@@ -106,10 +112,12 @@ __all__ = (
     'MapSettingsForm',
     'MeetingForm',
     'NewUserForm',
+    'NewsFilterForm',
     'NewsletterForm',
     'NewsletterSendForm',
     'NewsletterTestForm',
     'PageForm',
+    'ParliamentarianFilterForm',
     'ParliamentarianForm',
     'ParliamentarianRoleForm',
     'ParliamentaryGroupForm',
