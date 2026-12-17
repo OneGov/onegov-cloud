@@ -1,4 +1,6 @@
+from onegov.feriennet.forms.activity import VacationActivityFilterForm
 from onegov.feriennet.forms.activity import VacationActivityForm
+from onegov.feriennet.forms.activity import VolunteerActivityFilterForm
 from onegov.feriennet.forms.attendee import AttendeeForm
 from onegov.feriennet.forms.attendee import AttendeeLimitForm
 from onegov.feriennet.forms.attendee import AttendeeSignupForm
@@ -36,6 +38,8 @@ __all__ = [
     'PeriodForm',
     'PeriodSelectForm',
     'UserProfileForm',
+    'VacationActivityFilterForm',
     'VacationActivityForm',
+    'VolunteerActivityFilterForm',
     'VolunteerForm',
 ]

@@ -343,6 +343,11 @@ def get_volunteer_cart() -> Iterator[str]:
     yield 'volunteer-cart.jsx'
 
 
+@FeriennetApp.webasset('apply-filters')
+def get_apply_filters() -> Iterator[str]:
+    yield 'apply-filters.js'
+
+
 @FeriennetApp.webasset('common')
 def get_common_asset() -> Iterator[str]:
     yield from default_common_asset()

@@ -262,7 +262,6 @@ def get_common_asset() -> Iterator[str]:
     yield 'sidebar_fixed.js'
     yield 'ResizeSensor.js'
     yield 'theia-sticky-sidebar.js'
-    yield 'apply-filters.js'
     yield 'foundation-intercooler.js'
     yield 'chosen_select_hierarchy.js'
     yield 'iframe_request_parameters.js'
