@@ -1,14 +1,17 @@
 from datetime import date
+from functools import cached_property
 from itertools import zip_longest
 from markupsafe import Markup
 from onegov.core.templates import render_macro
 from onegov.form import Form
 from onegov.form.fields import ChosenSelectMultipleField
 from onegov.form.fields import HtmlField
+from onegov.form.fields import MultiCheckboxField
 from onegov.form.fields import TranslatedSelectField
 from onegov.form.utils import coerce_uuid
 from onegov.org import _
 from onegov.org.models import PoliticalBusiness
+from onegov.org.models import PoliticalBusinessCollection
 from onegov.org.models import PoliticalBusinessParticipation
 from onegov.org.models import PoliticalBusinessParticipationCollection
 from onegov.org.models import RISParliamentarian
@@ -17,6 +20,7 @@ from onegov.org.models.political_business import (
     POLITICAL_BUSINESS_TYPE,
     POLITICAL_BUSINESS_STATUS
 )
+from sqlalchemy import func
 from wtforms.fields import DateField
 from wtforms.fields import FormField
 from wtforms.fields import FieldList
@@ -33,6 +37,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection
     from collections.abc import Sequence
     from wtforms.fields.core import _Filter
+    from onegov.org.request import OrgRequest
     from wtforms.meta import _MultiDictLikeWithGetlist
 
 
@@ -301,3 +306,120 @@ class PoliticalBusinessForm(Form):
             )
         else:
             obj.parliamentary_groups = []
+
+
+def count_political_businesses_by_type(
+    request: OrgRequest
+) -> dict[str, int]:
+    query = PoliticalBusinessCollection(request).query().order_by(None)
+    counts = query.with_entities(
+        PoliticalBusiness.political_business_type,
+        func.count(PoliticalBusiness.id).label('count'),
+    ).group_by(PoliticalBusiness.political_business_type)
+
+    return dict(counts)
+
+
+def count_political_businesses_by_status(
+    request: OrgRequest
+) -> dict[str | None, int]:
+    query = PoliticalBusinessCollection(request).query().order_by(None)
+    counts = query.with_entities(
+        PoliticalBusiness.status,
+        func.count(PoliticalBusiness.id).label('count'),
+    ).group_by(PoliticalBusiness.status)
+
+    return dict(counts)
+
+
+def count_political_businesses_by_year(
+    request: OrgRequest
+) -> dict[str, int]:
+    query = PoliticalBusinessCollection(request).query().order_by(None)
+    result = (
+        query.with_entities(
+            func.extract('year', PoliticalBusiness.entry_date).label('year'),
+            func.count(PoliticalBusiness.id).label('count'),
+        )
+        .group_by(func.extract('year', PoliticalBusiness.entry_date))
+        .all()
+    )
+
+    # convert decimal to string
+    return {
+        str(int(year)): count for year, count in result
+    }
+
+
+def types_filter_choices(
+    form: PoliticalBusinessFilterForm,
+    field: MultiCheckboxField
+) -> list[SelectChoice]:
+    request = form.request
+    counts = count_political_businesses_by_type(request)
+    return sorted((
+        SelectChoice(type_, f'{request.translate(text)} ({count})')
+        for type_, text in POLITICAL_BUSINESS_TYPE.items()
+        if (count := counts.get(type_, 0))
+    ), key=lambda choice: choice.label.lower())
+
+
+def status_filter_choices(
+    form: PoliticalBusinessFilterForm,
+    field: MultiCheckboxField
+) -> list[SelectChoice]:
+    request = form.request
+    counts = count_political_businesses_by_status(request)
+    return sorted((
+        SelectChoice(status, f'{request.translate(text)} ({count})')
+        for status, text in POLITICAL_BUSINESS_STATUS.items()
+        if (count := counts.get(status, 0))
+    ), key=lambda choice: choice.label.lower())
+
+
+def years_filter_choices(
+    form: PoliticalBusinessFilterForm,
+    field: MultiCheckboxField
+) -> list[SelectChoice]:
+    counts = count_political_businesses_by_year(form.request)
+    return [
+        SelectChoice(str(year), f'{year} ({count})')
+        for year in form.model.years_for_entries()
+        if (count := counts.get(str(year), 0))
+    ]
+
+
+class PoliticalBusinessFilterForm(Form):
+
+    model: PoliticalBusinessCollection
+    request: OrgRequest
+
+    types = MultiCheckboxField(
+        label=_('Business Type'),
+        choices=types_filter_choices
+    )
+
+    status = MultiCheckboxField(
+        label=_('Status'),
+        choices=status_filter_choices
+    )
+
+    years = MultiCheckboxField(
+        label=_('Year'),
+        choices=years_filter_choices,
+        coerce=int
+    )
+
+    @cached_property
+    def requires_multi_expand(self) -> bool:
+        return sum(1 for field in self if field.data) > 1
+
+    def on_request(self) -> None:
+        if not self.types.choices:
+            self.delete_field('types')
+
+        if not self.status.choices:
+            self.delete_field('status')
+
+        if not self.years.choices:
+            self.delete_field('years')

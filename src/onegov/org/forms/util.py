@@ -30,3 +30,12 @@ PRICING_METHODS = (
     ('per_hour', _('Per hour')),
     ('pricing_scheme', _('Custom pricing scheme'))
 )
+
+
+def coerce_first_value(value: object) -> str | None:
+    """ Coerce function for keyword filter radio fields, which receive the
+    same list of values as data as their multi checkbox counterparts. """
+
+    if isinstance(value, list):
+        value = value[0] if value else None
+    return str(value) if value is not None else None

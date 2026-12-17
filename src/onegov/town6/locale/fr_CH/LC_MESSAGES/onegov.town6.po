@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OneGov Cloud 1.0\n"
-"POT-Creation-Date: 2026-12-03 12:29+0100\n"
+"POT-Creation-Date: 2026-12-17 10:59+0100\n"
 "PO-Revision-Date: 2021-03-03 14:04+0100\n"
 "Last-Translator: Lukas Burkhard <lukas.burkhard@seantis.ch>\n"
 "Language-Team: French\n"
@@ -31,42 +31,8 @@ msgstr "Commissions"
 msgid "Parliamentary groups"
 msgstr "Groupes Parlementaires"
 
-msgid "Chats"
-msgstr "Chats"
-
-msgid "My Chats"
-msgstr "Mes chats"
-
-msgid "Archived Chats"
-msgstr "Chats archivés"
-
 msgid "RIS Settings"
 msgstr "Paramètres RIS"
-
-msgid "Name"
-msgstr "Nom"
-
-msgid "E-mail"
-msgstr "E-mail"
-
-msgid "Topic"
-msgstr "Rubrique"
-
-msgid "Confirmation"
-msgstr "Confirmation"
-
-msgid ""
-"I confirm that I am aware that this chat will be saved and the history will "
-"be sent to me by email."
-msgstr ""
-"Je confirme que je suis conscient(e) que ce chat sera sauvegardé et que "
-"l'historique me sera envoyé par e-mail."
-
-msgid "General"
-msgstr "Général"
-
-msgid "Chat ID"
-msgstr "Chat ID"
 
 msgid "Images"
 msgstr "Images"
@@ -105,9 +71,6 @@ msgstr "Activer le chat"
 msgid "Disable chat"
 msgstr "Désactiver le chat"
 
-msgid "Enable chat for chosen people"
-msgstr "Activer le chat pour les personnes suivantes"
-
 msgid "Enable AI chatbot"
 msgstr "Activer le chatbot IA"
 
@@ -116,77 +79,6 @@ msgstr "Lien vers le service de chat"
 
 msgid "https://govikonchatbot.seantis.ch"
 msgstr "https://govikonchatbot.seantis.ch"
-
-msgid "Show chat for chosen people"
-msgstr "Afficher le chat pour les personnes suivantes"
-
-msgid "Chat Topics"
-msgstr "Sujets de discussion"
-
-msgid ""
-"The topics can be chosen on the form at the start of the chat. Example "
-"topics are 'Social', 'Clubs' or 'Planning & Construction'. If left empty, "
-"all Chats get the topic 'General'."
-msgstr ""
-"Les thèmes peuvent être choisis sur le formulaire au début du chat. Voici "
-"quelques exemples de thèmes : 'Social', 'Clubs' ou 'Planification et "
-"construction'. S'il n'y a pas de sujet, tous les chats seront classés dans "
-"la catégorie 'Général'."
-
-msgid "Specific Opening Hours"
-msgstr "Heures d'ouverture spécifiques"
-
-msgid "If unchecked, the chat is open 24/7."
-msgstr "Si non sélectionné, le chat est disponible 24h/24 et 7j/7."
-
-msgid "Opening Hours"
-msgstr "Horaires d'ouverture"
-
-msgid ""
-"Please add a day and times to each opening hour entry or deactivate specific "
-"opening hours."
-msgstr ""
-"Veuillez ajouter un jour et des heures à chaque entrée d'heures d'ouverture "
-"ou désactiver des heures d'ouverture spécifiques."
-
-msgid "Start time cannot be later than end time."
-msgstr "L'heure de début ne peut être postérieure à l'heure de fin"
-
-msgid "day"
-msgstr "jour"
-
-msgid "Start"
-msgstr "Début"
-
-msgid "End"
-msgstr "Fin"
-
-msgid "Add"
-msgstr "Ajouter"
-
-msgid "Remove"
-msgstr "Supprimer"
-
-msgid "Mo"
-msgstr "Lu"
-
-msgid "Tu"
-msgstr "Ma"
-
-msgid "We"
-msgstr "Me"
-
-msgid "Th"
-msgstr "Je"
-
-msgid "Fr"
-msgstr "Ve"
-
-msgid "Sa"
-msgstr "Sa"
-
-msgid "Su"
-msgstr "Di"
 
 msgid "Designation for parliamentarians"
 msgstr "Désignation des membres du parlement"
@@ -300,6 +192,12 @@ msgstr "Télécharger le ticket"
 msgid "Cancel"
 msgstr "Annuler"
 
+msgid "Confirmation"
+msgstr "Confirmation"
+
+msgid "Add"
+msgstr "Ajouter"
+
 #.
 #. Used in sentence: "${event} published."
 msgid "Event"
@@ -348,9 +246,6 @@ msgstr "Page d'accueil"
 msgid "Files"
 msgstr "Fichiers"
 
-msgid "Chat Archive"
-msgstr "Archives des chats"
-
 msgid "Meeting"
 msgstr "Réunion"
 
@@ -383,6 +278,9 @@ msgstr "Nouvelle fonction de groupe parlementaire"
 
 msgid "New commission function"
 msgstr "Nouvelle fonction de commission"
+
+msgid "Remove"
+msgstr "Supprimer"
 
 msgid "Do you really want to remove this role?"
 msgstr "Voulez-vous vraiment supprimer ce rôle ?"
@@ -453,73 +351,27 @@ msgstr "Type:"
 msgid "Search"
 msgstr "Chercher"
 
-#. Used in sentence: "<dynamic element> <dynamic element>"
-msgid "The chat request got accepted."
-msgstr "La demande de chat a été acceptée."
-
-msgid "<dynamic element> <dynamic element>"
-msgstr "<dynamic element> <dynamic element>"
-
-#. Used in sentence: "<dynamic element> <dynamic element>"
-msgid "Connect to chatserver ..."
-msgstr "Connexion au serveur de chat ..."
-
-msgid "Describe your request to start a chat."
-msgstr "Décrivez votre demande pour démarrer un chat."
-
-#. Used in sentence: "<dynamic element> <dynamic element>"
-msgid "The chat has been ended."
-msgstr "Le chat est terminé."
-
-#. Used in sentence: "<dynamic element> <dynamic element>"
-msgid ""
-"No one seems to be available at the moment. A ticket has been created from "
-"your request and you will receive an email shortly."
-msgstr ""
-"Personne ne semble être disponible pour le moment. Un ticket a été créé à "
-"partir de votre demande et vous recevrez un e-mail sous peu."
-
-msgid "Send"
-msgstr "Envoyer"
-
-msgid "Currently no chats open."
-msgstr "Actuellement, aucun chat n'est ouvert."
-
-msgid "You accepted the chat request."
-msgstr "Vous avez accepté la demande de chat."
-
-msgid "Chat is loading ..."
-msgstr "Le chat est en cours de chargement ..."
-
-msgid "End and archive chat"
-msgstr "Fin et archivage du chat."
-
-msgid "Create ticket"
-msgstr "Créer un ticket"
-
-msgid "Chat requests"
-msgstr "Demandes de chat"
-
-msgid "Currently no new chat requests."
-msgstr "Il n'y a actuellement aucune nouvelle demande de chat."
-
-msgid "Active Chats"
-msgstr "Chats actifs"
-
-msgid "No active chats."
-msgstr "Aucun chat actif."
-
 msgid "Commission members"
 msgstr "Membres de la commission"
 
-msgid "To add a member, open the parliamentarian and select “New commission function”."
-msgstr "Pour ajouter un membre, ouvrez son profil et choisissez « Nouvelle fonction de commission »."
+msgid ""
+"To add a member, open the parliamentarian and select “New commission "
+"function”."
+msgstr ""
+"Pour ajouter un membre, ouvrez son profil et choisissez « Nouvelle fonction "
+"de commission »."
 
 msgid "Edit membership"
 msgstr "Modifier l’appartenance"
 
 msgid "Description"
 msgstr "Description"
+
+msgid "Start"
+msgstr "Début"
+
+msgid "End"
+msgstr "Fin"
 
 msgid "Filters"
 msgstr "Filtres"
@@ -541,6 +393,9 @@ msgstr "Plus d'informations"
 
 msgid "More"
 msgstr "Plus"
+
+msgid "Contact"
+msgstr "Contact"
 
 msgid "Publication"
 msgstr "Publication"
@@ -695,8 +550,8 @@ msgid ""
 "filled-out form."
 msgstr ""
 "Veuillez vérifier vos données et appuyez sur « Compléter » pour finaliser le "
-"processus. S'il y a quelque chose que vous souhaitez modifier, cliquez sur « "
-"Modifier » pour retourner sur le formulaire complété."
+"processus. S'il y a quelque chose que vous souhaitez modifier, cliquez sur "
+"« Modifier » pour retourner sur le formulaire complété."
 
 msgid ""
 "The image shown in the list view is a square. To have your image shown fully "
@@ -716,6 +571,9 @@ msgstr "Télécharger"
 
 msgid "Just Uploaded"
 msgstr "Mis en ligne à l'instant"
+
+msgid "Name"
+msgstr "Nom"
 
 msgid "Extension"
 msgstr "Extension"
@@ -807,6 +665,16 @@ msgstr "Terme de recherche"
 msgid "Skip navigation"
 msgstr "Ignorez la navigation"
 
+msgid ""
+"Data minimisation isn't set up yet. To keep personal data minimal, please "
+"review your"
+msgstr ""
+"La minimisation des données n'est pas encore configurée. Pour limiter les "
+"données personnelles, veuillez vérifier vos"
+
+msgid "Data retention settings"
+msgstr "Paramètres de conservation des données"
+
 msgid "Back to the homepage"
 msgstr "Retour à la page d'accueil"
 
@@ -857,11 +725,11 @@ msgstr "Connexion client"
 msgid "About"
 msgstr "Impressum"
 
-msgid "Contact"
-msgstr "Contact"
-
 msgid "more"
 msgstr "plus"
+
+msgid "Opening Hours"
+msgstr "Horaires d'ouverture"
 
 msgid "Submit"
 msgstr "Envoyer"
@@ -940,9 +808,6 @@ msgstr "Postes de facture"
 
 msgid "Total Amount"
 msgstr "Montant total"
-
-msgid "Chat History"
-msgstr "Historique du chat"
 
 msgid "Item(s)"
 msgstr "Article(s)"
@@ -1105,7 +970,7 @@ msgid "No events found."
 msgstr "Aucun événement trouvé."
 
 msgid "Past events"
-msgstr "Événements passées"
+msgstr "Événements passés"
 
 msgid "Learn more"
 msgstr "En savoir plus"
@@ -1446,13 +1311,16 @@ msgstr "Différence d'arrondi"
 msgid "Total"
 msgstr "Total"
 
+msgid "Apply Filters"
+msgstr "Appliquer les filtres"
+
 msgid "Hello!"
 msgstr "Bonjour"
 
 msgid "Your e-mail address was just used to create an account on ${homepage}."
 msgstr ""
-"Votre adresse e-mail vient d'être utilisée pour créer un compte sur "
-"${homepage}."
+"Votre adresse e-mail vient d'être utilisée pour créer un compte sur $"
+"{homepage}."
 
 msgid "To activate your account, click confirm below:"
 msgstr "Pour activer votre compte, cliquer sur confirmer ci-dessous:"
@@ -1502,17 +1370,13 @@ msgid "Have a great day!"
 msgstr "Passez une bonne journée!"
 
 msgid ""
-"This is a notification for accepted cancellation requests for "
-"${organisation}. If you no longer wish to receive these notifications, "
-"please contact an administrator so they can remove you from the recipients "
-"list."
+"This is a notification for accepted cancellation requests for $"
+"{organisation}. If you no longer wish to receive these notifications, please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
-"Ceci est une notification pour les demandes d'annulation acceptées pour "
-"${organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
+"Ceci est une notification pour les demandes d'annulation acceptées pour $"
+"{organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
 "veuillez contacter un administrateur."
-
-msgid "Below you can see your chat conversation:"
-msgstr "Vous pouvez voir ci-dessous votre conversation de chat :"
 
 msgid "Your e-mail address was just used to send a login link to ${homepage}."
 msgstr ""
@@ -1589,9 +1453,9 @@ msgid "visit the request page"
 msgstr "visitez la page de la demande"
 
 msgid ""
-"This is the notification for customer messages on reservations for ${request."
-"app.org.title}. If you no longer want to receive this e-mail please contact "
-"an administrator so they can remove you from the recipients list."
+"This is the notification for customer messages on reservations for $"
+"{request.app.org.title}. If you no longer want to receive this e-mail please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
 "Ceci est une notification concernant les messages clients relatifs aux "
 "réservations pour ${request.app.org.title}. Si vous ne souhaitez plus "
@@ -1697,8 +1561,8 @@ msgid ""
 "The publication period of the entry \"${entry}\" in the \"${directory}\" "
 "directory has ended."
 msgstr ""
-"La période de publication de l'entrée \"${entry}\" dans le répertoire "
-"\"${directory}\" est terminée."
+"La période de publication de l'entrée \"${entry}\" dans le répertoire \"$"
+"{directory}\" est terminée."
 
 msgid "Your directory submission has been adopted:"
 msgstr "Votre proposition de répertoire a été adoptée :"
@@ -1722,14 +1586,14 @@ msgid "New note in Ticket ${link}"
 msgstr "Nouvelle note dans le billet ${link}"
 
 msgid ""
-"This is the notification for notes on reservations for ${request.app.org."
-"title}. If you no longer want to receive this e-mail please contact an "
-"administrator so they can remove you from the recipients list."
+"This is the notification for notes on reservations for $"
+"{request.app.org.title}. If you no longer want to receive this e-mail please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
-"Il s'agit de la notification de notes sur les réservations pour ${request."
-"app.org.title}. Si vous ne souhaitez plus recevoir cet e-mail, veuillez "
-"contacter un administrateur afin qu'il puisse vous retirer de la liste des "
-"destinataires."
+"Il s'agit de la notification de notes sur les réservations pour $"
+"{request.app.org.title}. Si vous ne souhaitez plus recevoir cet e-mail, "
+"veuillez contacter un administrateur afin qu'il puisse vous retirer de la "
+"liste des destinataires."
 
 msgid "Pending approval"
 msgstr "En attente d'approbation"
@@ -1772,8 +1636,8 @@ msgid ""
 "no longer wish to receive these notifications, please contact an "
 "administrator so they can remove you from the recipients list."
 msgstr ""
-"Ceci est une notification pour les nouvelles réservations de "
-"${organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
+"Ceci est une notification pour les nouvelles réservations de $"
+"{organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
 "veuillez contacter un administrateur afin qu'il vous retire de la liste des "
 "destinataires."
 
@@ -1876,8 +1740,8 @@ msgid ""
 "you no longer wish to receive these notifications, please contact an "
 "administrator so they can remove you from the recipients list."
 msgstr ""
-"Il s'agit d'une notification concernant les réservations rejetées pour "
-"${organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
+"Il s'agit d'une notification concernant les réservations rejetées pour $"
+"{organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
 "veuillez contacter un administrateur afin qu'il vous retire de la liste des "
 "destinataires."
 
@@ -2108,9 +1972,6 @@ msgstr ""
 msgid "Your search returned no results."
 msgstr "Votre recherche n'a donné aucun résultat."
 
-msgid "Hashtags"
-msgstr "Hashtags"
-
 msgid "Subscribe"
 msgstr "Souscrire"
 
@@ -2125,9 +1986,6 @@ msgstr "Souscrire à la lettre d'informations"
 
 msgid "Receive the newsletter by email"
 msgstr "Recevoir la lettre d'informations par e-mail"
-
-msgid "Years"
-msgstr "Années"
 
 msgid "Warning secret content"
 msgstr "Avertissement contenu secret"
@@ -2375,23 +2233,23 @@ msgstr "Type d'activité"
 msgid "Submission/publication date"
 msgstr "Date de soumission/publication"
 
-msgid "Brief minutes"
-msgstr "Procès-verbal succinct"
-
 msgid "Participants"
 msgstr "Participants"
 
 msgid "Parliamentary Group(s)"
 msgstr "Groupe(s) parlementaire(s)"
 
+msgid "Brief minutes"
+msgstr "Procès-verbal succinct"
+
 msgid "No political businesses defined yet."
 msgstr "Aucun business politique n'a été défini pour le moment."
 
-msgid "Year"
-msgstr "Année"
-
 msgid "No publications"
 msgstr "Aucune publication"
+
+msgid "Years"
+msgstr "Années"
 
 msgid ""
 "You can search through the content of all listed files by using the search "
@@ -2502,6 +2360,9 @@ msgid "Reservations must be made at least ${n} ${unit} in advance."
 msgstr ""
 "Les réservations doivent être effectuées au moins ${n} ${unit} à l'avance."
 
+msgid "day"
+msgstr "jour"
+
 msgid "days"
 msgstr "jours"
 
@@ -2554,6 +2415,27 @@ msgid ""
 "Receives notifications for reservations of the day on the following days:"
 msgstr ""
 "Reçoit des notifications pour les réservations du jour les jours suivants:"
+
+msgid "Mo"
+msgstr "Lu"
+
+msgid "Tu"
+msgstr "Ma"
+
+msgid "We"
+msgstr "Me"
+
+msgid "Th"
+msgstr "Je"
+
+msgid "Fr"
+msgstr "Ve"
+
+msgid "Sa"
+msgstr "Sa"
+
+msgid "Su"
+msgstr "Di"
 
 msgid "Receives notifications for customer messages on reservations."
 msgstr ""
@@ -2921,19 +2803,6 @@ msgstr "Identicon"
 msgid "Password"
 msgstr "Mot de passe"
 
-#, python-format
-msgid "Chat History with ${org}"
-msgstr "Historique des discussions avec ${org}"
-
-msgid "Your Chat has been turned into a ticket"
-msgstr "Un ticket a été créé à partir de votre chat"
-
-msgid "New ticket"
-msgstr "Nouveau billet"
-
-msgid "Chat Customer"
-msgstr "Chat avec les clients"
-
 msgid "Added a new commission"
 msgstr "Ajout d'une nouvelle commission"
 
@@ -3051,6 +2920,9 @@ msgstr "Affichage partenaires"
 msgid "Organisation Profile"
 msgstr "Profil de l'organisation"
 
+msgid "General"
+msgstr "Général"
+
 msgid "Tickets"
 msgstr "Tickets"
 
@@ -3133,6 +3005,146 @@ msgstr "Vue d'ensemble des notifications push"
 
 msgid "New Note"
 msgstr "Nouveau commentaire"
+
+#~ msgid "Chats"
+#~ msgstr "Chats"
+
+#~ msgid "My Chats"
+#~ msgstr "Mes chats"
+
+#~ msgid "Archived Chats"
+#~ msgstr "Chats archivés"
+
+#~ msgid "E-mail"
+#~ msgstr "E-mail"
+
+#~ msgid "Topic"
+#~ msgstr "Rubrique"
+
+#~ msgid ""
+#~ "I confirm that I am aware that this chat will be saved and the history "
+#~ "will be sent to me by email."
+#~ msgstr ""
+#~ "Je confirme que je suis conscient(e) que ce chat sera sauvegardé et que "
+#~ "l'historique me sera envoyé par e-mail."
+
+#~ msgid "Chat ID"
+#~ msgstr "Chat ID"
+
+#~ msgid "Enable chat for chosen people"
+#~ msgstr "Activer le chat pour les personnes suivantes"
+
+#~ msgid "Show chat for chosen people"
+#~ msgstr "Afficher le chat pour les personnes suivantes"
+
+#~ msgid "Chat Topics"
+#~ msgstr "Sujets de discussion"
+
+#~ msgid ""
+#~ "The topics can be chosen on the form at the start of the chat. Example "
+#~ "topics are 'Social', 'Clubs' or 'Planning & Construction'. If left empty, "
+#~ "all Chats get the topic 'General'."
+#~ msgstr ""
+#~ "Les thèmes peuvent être choisis sur le formulaire au début du chat. Voici "
+#~ "quelques exemples de thèmes : 'Social', 'Clubs' ou 'Planification et "
+#~ "construction'. S'il n'y a pas de sujet, tous les chats seront classés "
+#~ "dans la catégorie 'Général'."
+
+#~ msgid "Specific Opening Hours"
+#~ msgstr "Heures d'ouverture spécifiques"
+
+#~ msgid "If unchecked, the chat is open 24/7."
+#~ msgstr "Si non sélectionné, le chat est disponible 24h/24 et 7j/7."
+
+#~ msgid ""
+#~ "Please add a day and times to each opening hour entry or deactivate "
+#~ "specific opening hours."
+#~ msgstr ""
+#~ "Veuillez ajouter un jour et des heures à chaque entrée d'heures "
+#~ "d'ouverture ou désactiver des heures d'ouverture spécifiques."
+
+#~ msgid "Start time cannot be later than end time."
+#~ msgstr "L'heure de début ne peut être postérieure à l'heure de fin"
+
+#~ msgid "Chat Archive"
+#~ msgstr "Archives des chats"
+
+#~ msgid "The chat request got accepted."
+#~ msgstr "La demande de chat a été acceptée."
+
+#~ msgid "<dynamic element> <dynamic element>"
+#~ msgstr "<dynamic element> <dynamic element>"
+
+#~ msgid "Connect to chatserver ..."
+#~ msgstr "Connexion au serveur de chat ..."
+
+#~ msgid "Describe your request to start a chat."
+#~ msgstr "Décrivez votre demande pour démarrer un chat."
+
+#~ msgid "The chat has been ended."
+#~ msgstr "Le chat est terminé."
+
+#~ msgid ""
+#~ "No one seems to be available at the moment. A ticket has been created "
+#~ "from your request and you will receive an email shortly."
+#~ msgstr ""
+#~ "Personne ne semble être disponible pour le moment. Un ticket a été créé à "
+#~ "partir de votre demande et vous recevrez un e-mail sous peu."
+
+#~ msgid "Send"
+#~ msgstr "Envoyer"
+
+#~ msgid "Currently no chats open."
+#~ msgstr "Actuellement, aucun chat n'est ouvert."
+
+#~ msgid "You accepted the chat request."
+#~ msgstr "Vous avez accepté la demande de chat."
+
+#~ msgid "Chat is loading ..."
+#~ msgstr "Le chat est en cours de chargement ..."
+
+#~ msgid "End and archive chat"
+#~ msgstr "Fin et archivage du chat."
+
+#~ msgid "Create ticket"
+#~ msgstr "Créer un ticket"
+
+#~ msgid "Chat requests"
+#~ msgstr "Demandes de chat"
+
+#~ msgid "Currently no new chat requests."
+#~ msgstr "Il n'y a actuellement aucune nouvelle demande de chat."
+
+#~ msgid "Active Chats"
+#~ msgstr "Chats actifs"
+
+#~ msgid "No active chats."
+#~ msgstr "Aucun chat actif."
+
+#~ msgid "Chat History"
+#~ msgstr "Historique du chat"
+
+#~ msgid "Below you can see your chat conversation:"
+#~ msgstr "Vous pouvez voir ci-dessous votre conversation de chat :"
+
+#~ msgid "Hashtags"
+#~ msgstr "Hashtags"
+
+#~ msgid "Year"
+#~ msgstr "Année"
+
+#, python-format
+#~ msgid "Chat History with ${org}"
+#~ msgstr "Historique des discussions avec ${org}"
+
+#~ msgid "Your Chat has been turned into a ticket"
+#~ msgstr "Un ticket a été créé à partir de votre chat"
+
+#~ msgid "New ticket"
+#~ msgstr "Nouveau billet"
+
+#~ msgid "Chat Customer"
+#~ msgstr "Chat avec les clients"
 
 #~ msgid "Private address"
 #~ msgstr "Adresse privée"
@@ -3235,9 +3247,3 @@ msgstr "Nouveau commentaire"
 
 #~ msgid "Parties"
 #~ msgstr "Partis"
-
-msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
-msgstr "La minimisation des données n'est pas encore configurée. Pour limiter les données personnelles, veuillez vérifier vos"
-
-msgid "Data retention settings"
-msgstr "Paramètres de conservation des données"

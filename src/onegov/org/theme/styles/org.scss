@@ -2605,42 +2605,6 @@ h2.ticket-group-subtitle {
     }
 }
 
-.news-years {
-    list-style: none;
-    margin-left: 0;
-    padding: 0;
-
-    li {
-        display: inline;
-
-        + li::before {
-            content: '/';
-        }
-
-        &.active {
-            font-weight: bold;
-        }
-    }
-}
-
-.news-tags {
-    list-style: none;
-    margin-left: 0;
-    padding: 0;
-
-    li {
-        display: inline;
-
-        ::before {
-            content: '#';
-        }
-
-        &.active {
-            font-weight: bold;
-        }
-    }
-}
-
 .all-news {
     font-size: .875rem;
     font-weight: 500;
@@ -5307,6 +5271,45 @@ ul.recipients {
 
     .filters ul + ul {
         margin-top: .5rem;
+    }
+
+    form li.accordion-navigation {
+        display: initial;
+        align-items: initial;
+        margin-bottom: 0;
+
+        .content li:not(.checkbox-actions) {
+            display: inline-block;
+            font-size: .875rem;
+            padding: 0;
+            margin: 0 4px 8px 0;
+
+            input[type="checkbox"], input[type="radio"] {
+                display: none;
+
+                &:checked ~ label {
+                    @include primary-color-background;
+                    border: 1px solid $primary-color;
+                }
+            }
+
+            label {
+                @include circle;
+                @include label($bg: $white);
+                border: 1px solid #cbcccc;
+                padding: .7rem;
+                display: inline-block;
+                font-size: .8rem;
+                line-height: .8rem;
+                white-space: normal;
+                margin: 0;
+
+                &:hover, & > input:checked {
+                    @include primary-color-background;
+                    border: 1px solid $primary-color;
+                }
+            }
+        }
     }
 }
 
