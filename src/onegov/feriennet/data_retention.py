@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from onegov.org.models import Organisation
     from sqlalchemy import Table
     from sqlalchemy.orm import Query, Session
+    from sqlalchemy.sql import ColumnElement
 
 
 #: days between the notice and the deletion
@@ -326,6 +327,31 @@ def process_periods(request: FeriennetRequest, today: date) -> None:
         )
 
 
+def last_used() -> ColumnElement[datetime]:
+    return func.coalesce(
+        User.last_login,
+        func.greatest(
+            User.created, literal(LOGINS_RECORDED_SINCE, UTCDateTime)
+        )
+    )
+
+
+def deactivate_inactive_admins(request: FeriennetRequest) -> None:
+    """ Administrators are not deleted but deactivated, without notice. """
+
+    years = inactive_account_years(request.app.org)
+    if not years:
+        return
+
+    for user in request.session.query(User).filter(
+        User.role == 'admin',
+        User.active.is_(True),
+        last_used() < utcnow() - relativedelta(years=years)
+    ):
+        user.active = False
+        user.logout_all_sessions(request.app)
+
+
 def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
     """ Accounts of parents and organisers which have not been used since
     the cutoff.
@@ -354,20 +380,13 @@ def inactive_accounts(session: Session, cutoff: datetime) -> Query[User]:
         BookingPeriod, Occasion.period_id == BookingPeriod.id
     ).filter(recent)
 
-    last_used = func.coalesce(
-        User.last_login,
-        func.greatest(
-            User.created, literal(LOGINS_RECORDED_SINCE, UTCDateTime)
-        )
-    )
-
     return session.query(User).filter(
         User.role.in_(ACCOUNT_ROLES),
-        last_used < cutoff,
+        last_used() < cutoff,
         User.username.not_in(recently_booked),
         User.id.not_in(recently_invoiced),
         User.username.not_in(recently_offering)
-    ).options(undefer(User.data)).order_by(last_used)
+    ).options(undefer(User.data)).order_by(last_used())
 
 
 def has_invoices(session: Session, user: User) -> bool:
@@ -559,5 +578,6 @@ def process_accounts(request: FeriennetRequest, today: date) -> None:
 def apply_data_retention(request: FeriennetRequest) -> None:
     today = date.today()
 
+    deactivate_inactive_admins(request)
     process_periods(request, today)
     process_accounts(request, today)

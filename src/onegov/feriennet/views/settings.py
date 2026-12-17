@@ -455,7 +455,8 @@ class FeriennetDataRetentionForm(DataRetentionPolicyForm):
             ' kept until these are deleted with their period. Bookings '
             'deleted this way are missing in the data of older periods. '
             'Deactivated accounts are notified and deleted as well. '
-            'Accounts of administrators are not deleted.'
+            'Accounts of administrators are not deleted, but deactivated '
+            'without notice if they have not logged in during this time.'
         ),
         fieldset=_('User accounts'),
         validators=[InputRequired()],

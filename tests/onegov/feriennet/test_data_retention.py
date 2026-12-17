@@ -408,3 +408,53 @@ def test_account_notices_are_spread_over_several_runs(
     run_data_retention(client)
     assert receivers() == []
     assert session.query(User).filter_by(role='member').count() == 5
+
+
+def test_inactive_admins_are_deactivated(
+    client: Client,
+    scenario: Scenario,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    session = scenario.session
+    long_ago = utcnow() - timedelta(days=365 * 3)
+    monkeypatch.setattr(
+        data_retention, 'LOGINS_RECORDED_SINCE', utcnow() - timedelta(days=30)
+    )
+
+    for name in ('idle', 'legacy', 'recent'):
+        admin = scenario.add_user(
+            username=f'{name}@example.org', role='admin'
+        )
+        admin.created = long_ago
+        if name == 'idle':
+            admin.last_login = long_ago
+        if name == 'recent':
+            admin.last_login = utcnow() - timedelta(days=10)
+
+    scenario.commit()
+
+    run_data_retention(client)
+    session.expire_all()
+
+    assert {
+        user.username: user.active
+        for user in session.query(User).filter_by(role='admin')
+    } == {
+        'admin@example.org': True,
+        'idle@example.org': False,
+        'legacy@example.org': True,
+        'recent@example.org': True,
+    }
+    assert sent_emails(client) == []
+
+    enable(session, inactive_account_years=0)
+    user = session.query(User).filter_by(username='idle@example.org').one()
+    user.active = True
+    transaction.commit()
+
+    run_data_retention(client)
+    session.expire_all()
+
+    user = session.query(User).filter_by(username='idle@example.org').one()
+    assert user.active
