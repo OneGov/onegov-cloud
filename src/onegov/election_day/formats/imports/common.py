@@ -89,20 +89,14 @@ EXPATS = (
 EXPATS_HINT_THRESHOLD = 7000
 
 
-def is_expats(entity_id: int, hints: set[int] | None = None) -> bool:
+def is_expats(entity_id: int, hints: set[int]) -> bool:
     """ Whether the entity id is a known expats counting circle. An unlisted
     id at/above the threshold isn't folded in (might be a real municipality)
-    but is flagged: collected into ``hints`` if given, else logged. """
+    but is flagged: collected into ``hints``. """
     if entity_id in EXPATS:
         return True
     if entity_id >= EXPATS_HINT_THRESHOLD:
-        if hints is not None:
-            hints.add(entity_id)
-        else:
-            log.warning(
-                f'Entity id {entity_id} looks like an expats counting '
-                f'circle but is not in EXPATS - please report it'
-            )
+        hints.add(entity_id)
     return False
 
 
