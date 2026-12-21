@@ -533,6 +533,11 @@ def test_to_html_ul_with_title() -> None:
         '<p>Hauptstrasse 20<br>9500 Wil</p>'
     )
 
+    # without a title there is no title paragraph to tighten
+    assert to_html_ul(text, with_title=False) == (
+        '<p>Stadt Wil<br>Hauptstrasse 20<br>9500 Wil</p>'
+    )
+
 
 def test_batched() -> None:
     iterable = utils.batched(range(12), 5)
