@@ -592,6 +592,10 @@ form .button {
             padding: 0 !important;
         }
     }
+
+    &.cancel-button {
+        margin-right: 1rem;
+    }
 }
 
 /*
@@ -1384,10 +1388,6 @@ ul.recipients {
 
     #back-button {
         display: block;
-    }
-
-    .cancel-button {
-        margin-right: 1rem;
     }
 }
 

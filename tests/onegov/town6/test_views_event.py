@@ -456,8 +456,10 @@ def test_event_edit_on_review_can_be_saved(
     # save and abort live in the form, never in the (iframe-hidden) header
     assert edit_page.pyquery('#main-form input[type="submit"]')
     assert edit_page.pyquery('#main-form a.cancel-button')
-    assert not edit_page.pyquery('#header .edit-bar button.save-link')
-    assert not edit_page.pyquery('#header .edit-bar a.cancel-link')
+    # the header edit bar is cleared entirely, so its controls can't be the
+    # only way to finish the edit (the regression this guards against)
+    assert not edit_page.pyquery('.edit-bar-container')
+    assert not edit_page.pyquery('.edit-bar')
 
     # and submitting it saves
     edit_page.form['title'] = "My edited Event"
