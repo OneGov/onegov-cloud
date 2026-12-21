@@ -27,7 +27,7 @@ dependencies = [
     "cssutils",
     "dectate",
     "dicttoxml",
-    "docxtpl",
+    "docform",
     "dogpile.cache",
     "dukpy",
     "email-validator",

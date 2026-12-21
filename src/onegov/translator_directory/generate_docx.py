@@ -5,7 +5,7 @@ from onegov.org.models import GeneralFileCollection, GeneralFile
 from onegov.ticket import Ticket, TicketCollection
 from onegov.translator_directory import _
 from onegov.translator_directory.utils import country_code_to_name
-from docxtpl import DocxTemplate, InlineImage  # type:ignore[import-untyped]
+from docform import DocxTemplate, InlineImage  # type:ignore[import-untyped]
 
 
 from typing import Any, IO, NamedTuple, TYPE_CHECKING

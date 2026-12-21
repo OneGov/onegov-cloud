@@ -1,6 +1,6 @@
 import docx
 import pytest
-from docxtpl import DocxTemplate  # type: ignore[import-untyped]
+from docform import DocxTemplate  # type: ignore[import-untyped]
 from io import BytesIO
 from os.path import basename
 from onegov.core.layout import Layout
