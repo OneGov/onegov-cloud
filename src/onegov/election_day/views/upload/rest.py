@@ -249,7 +249,10 @@ def _handle_upload(
         else:
             err = ['Invalid type. Valid are vote, election, parties and xml.']  # type: ignore[list-item]
         if err:
-            errors.setdefault('results', []).extend(err)
+            # warnings don't abort; logged server-side, not echoed to caller
+            blocking = [e for e in err if not getattr(e, 'warning', False)]
+            if blocking:
+                errors.setdefault('results', []).extend(blocking)
 
         if not errors:
             archive = ArchivedResultCollection(session)

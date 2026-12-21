@@ -50,3 +50,27 @@ def test_upload_ech_submit(election_day_app_zg: TestApp) -> None:
 
         assert import_.called
         assert 'Invalid file' in result
+
+    # warning only: upload succeeds, hint shown
+    with patch(
+        'onegov.election_day.views.upload.ech0252.import_ech',
+    ) as import_:
+        from onegov.election_day.formats.imports.common import FileImportError
+        import_.return_value = (
+            [FileImportError('Entity id 9170 looks like an expats counting '
+                             'circle but is unknown', warning=True)],
+            set(),
+            set()
+        )
+
+        page = client.get('/upload-ech')
+        page.form['xml'] = Upload('delivery.xml', xml, 'text/xml')
+        result = page.form.submit()
+
+        assert import_.called
+        assert 'Ihre Resultate wurden erfolgreich hochgeladen' in result
+        assert (
+            'Die Resultate wurden hochgeladen, einige Einträge benötigen '
+            'jedoch Ihre Aufmerksamkeit' in result
+        )
+        assert 'Entity id 9170 looks like an expats counting circle' in result
