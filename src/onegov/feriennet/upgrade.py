@@ -8,6 +8,8 @@ import textwrap
 from markupsafe import Markup
 from onegov.core.upgrade import upgrade_task, UpgradeContext
 from onegov.core.utils import module_path
+from onegov.feriennet.app import FeriennetApp
+from onegov.feriennet.const import DEFAULT_TICKET_RETENTION
 from onegov.feriennet.models import NotificationTemplate
 from onegov.feriennet.utils import NAME_SEPARATOR
 from onegov.org.initial_content import load_content
@@ -279,3 +281,20 @@ def disable_carpooling_for_existing_instances(
 
     if 'carpooling_enabled' not in org.meta:
         org.meta['carpooling_enabled'] = False
+
+
+@upgrade_task('Enable ticket retention for existing feriennet instances')
+def enable_ticket_retention_for_existing_instances(
+    context: UpgradeContext
+) -> None:
+    if not isinstance(context.app, FeriennetApp):
+        return
+
+    org = context.session.query(Organisation).first()
+
+    if org is None:
+        return
+
+    for name, days in DEFAULT_TICKET_RETENTION.items():
+        if not org.meta.get(name):
+            org.meta[name] = days

@@ -25,3 +25,10 @@ OWNER_EDITABLE_STATES = ('preview', 'proposed')
 
 #: Default donation amounts
 DEFAULT_DONATION_AMOUNTS = (10, 30, 50)
+
+# tickets are archived two years after they were closed and deleted one
+# year later, the values are days as offered in the data retention settings
+DEFAULT_TICKET_RETENTION = {
+    'auto_archive_timespan': 712,
+    'auto_delete_timespan': 365,
+}

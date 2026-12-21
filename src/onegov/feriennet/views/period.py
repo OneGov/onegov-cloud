@@ -1,13 +1,21 @@
+from collections import OrderedDict
 from datetime import date
+from io import BytesIO
 from onegov.activity import BookingPeriod, BookingPeriodCollection
+from onegov.core.csv import convert_list_of_dicts_to_xlsx
 from onegov.core.security import Secret
+from onegov.core.utils import normalize_for_url
 from onegov.feriennet import _, FeriennetApp
-from onegov.feriennet.forms import PeriodForm
+from onegov.feriennet.data_retention import period_deletion_date
+from onegov.feriennet.forms import PeriodForm, PeriodSelectForm
 from onegov.feriennet.layout import PeriodCollectionLayout
 from onegov.feriennet.layout import PeriodFormLayout
 from onegov.core.elements import BackLink, Link, Confirm, Intercooler, Block
 from onegov.feriennet.models import PeriodMessage
 from sqlalchemy.exc import IntegrityError
+from types import SimpleNamespace
+from webob import Response
+from zipfile import ZipFile, ZIP_DEFLATED
 
 
 from typing import TYPE_CHECKING
@@ -16,7 +24,6 @@ if TYPE_CHECKING:
     from onegov.core.types import RenderData
     from onegov.feriennet.request import FeriennetRequest
     from typing import TypeIs
-    from webob import Response
 
 
 @FeriennetApp.html(
@@ -129,6 +136,11 @@ def view_periods(
                         )
                     )
                 )
+        if period.archived:
+            yield Link(
+                text=_('Download data'),
+                url=request.link(period, name='export')
+            )
         if len(period.bookings):
             yield Link(
                 text=_('Delete'),
@@ -159,12 +171,16 @@ def view_periods(
                 )
             )
 
+    def deletion_date(period: BookingPeriod) -> date | None:
+        return period_deletion_date(period, request.app.org)
+
     return {
         'layout': layout,
         'periods': self.query().order_by(
             BookingPeriod.execution_start.desc()).all(),
         'title': _('Manage Periods'),
-        'links': links
+        'links': links,
+        'deletion_date': deletion_date
     }
 
 
@@ -275,6 +291,43 @@ def delete_period(self: BookingPeriod, request: FeriennetRequest) -> None:
     def redirect_intercooler(response: Response) -> None:
         response.headers.add(
             'X-IC-Redirect', request.class_link(BookingPeriodCollection))
+
+
+@FeriennetApp.view(
+    model=BookingPeriod,
+    name='export',
+    permission=Secret)
+def export_period(self: BookingPeriod, request: FeriennetRequest) -> Response:
+    """ Returns all exports of the period as a ZIP file. """
+
+    layout = PeriodCollectionLayout(
+        BookingPeriodCollection(request.session), request
+    )
+    formatter = layout.export_formatter('xlsx')
+    form = SimpleNamespace(selected_period=self)
+
+    output = BytesIO()
+    with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
+        for export in request.app.config.export_registry.values():
+            if not issubclass(export.form_class, PeriodSelectForm):
+                continue
+
+            rows = tuple(
+                OrderedDict((formatter(k), formatter(v)) for k, v in row)
+                for row in export.run(form, request.session)
+            )
+            archive.writestr(
+                f'{normalize_for_url(request.translate(export.title))}.xlsx',
+                convert_list_of_dicts_to_xlsx(rows)
+            )
+
+    return Response(
+        output.getvalue(),
+        content_type='application/zip',
+        content_disposition='attachment; filename="{}.zip"'.format(
+            normalize_for_url(self.title)
+        )
+    )
 
 
 @FeriennetApp.view(

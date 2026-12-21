@@ -3,6 +3,7 @@ import textwrap
 from onegov.core.utils import module_path
 from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
+from onegov.feriennet.const import DEFAULT_TICKET_RETENTION
 from onegov.org.initial_content import add_filesets, load_content, add_pages
 from onegov.org.models import Organisation
 
@@ -31,6 +32,7 @@ def create_new_organisation(
 
     org = Organisation(name=name, **content['organisation'])
     org.meta['locales'] = locale
+    org.meta.update(DEFAULT_TICKET_RETENTION)
 
     session = app.session()
     session.add(org)

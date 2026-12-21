@@ -3,6 +3,7 @@ from onegov.core.security import Secret
 from onegov.feriennet import _
 from onegov.feriennet.app import FeriennetApp
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
+from onegov.feriennet.data_retention import DEFAULT_SETTINGS, setting
 from onegov.feriennet.qrbill import beneficiary_to_creditor
 from onegov.feriennet.qrbill import qr_iban
 from onegov.feriennet.qrbill import swiss_iban
@@ -12,6 +13,7 @@ from onegov.form import Form
 from onegov.form.fields import MultiCheckboxField, PanelField
 from onegov.form.validators import Stdnum
 from onegov.org.forms.fields import HtmlField
+from onegov.org.forms.settings import DataRetentionPolicyForm
 from onegov.org.models import Organisation
 from onegov.org.views.settings import handle_generic_settings
 from qrbill.bill import Address
@@ -390,3 +392,117 @@ def custom_handle_settings(
 ) -> RenderData | Response:
     return handle_generic_settings(self, request, form, _('Feriennet'),
                                    SettingsLayout(self, request))
+
+
+RETENTION_SETTINGS = tuple(DEFAULT_SETTINGS)
+
+
+class FeriennetDataRetentionForm(DataRetentionPolicyForm):
+
+    period_archive_years = RadioField(
+        label=_('Archive periods automatically'),
+        description=_(
+            'Counted from the end of the execution phase. Archiving a '
+            'period also archives its activities, unless they are offered '
+            'in a newer period.'
+        ),
+        fieldset=_('Periods'),
+        validators=[InputRequired()],
+        default=2,
+        coerce=int,
+        choices=[
+            SelectChoice('0', _('Disabled')),
+            SelectChoice('2', _('After 2 years')),
+            SelectChoice('3', _('After 3 years')),
+        ]
+    )
+
+    period_delete_years = RadioField(
+        label=_('Delete archived periods automatically'),
+        description=_(
+            'Counted from the time at which periods are archived '
+            'automatically, or from two years after the end of the '
+            'execution phase if that is disabled. '
+            'Deletes the period with its occasions, bookings and invoices. '
+            'Archived activities which are not offered in another period '
+            'are deleted as well. Administrators are notified by e-mail 30 '
+            'days in advance and can download the data of the period '
+            'until then. Deleted data cannot be restored and is no longer '
+            'available for evaluations. Invoices must be kept for 10 '
+            'years, so download the data and archive it.'
+        ),
+        fieldset=_('Periods'),
+        validators=[InputRequired()],
+        default=1,
+        coerce=int,
+        choices=[
+            SelectChoice('0', _('Disabled')),
+            SelectChoice('1', _('1 year after archiving')),
+            SelectChoice('2', _('2 years after archiving')),
+            SelectChoice('3', _('3 years after archiving')),
+        ]
+    )
+
+    inactive_account_years = RadioField(
+        label=_('Delete inactive accounts automatically'),
+        description=_(
+            'Applies to accounts of parents and organisers who have neither'
+            ' logged in nor booked or offered anything during this time. '
+            'They are notified by e-mail and have 30 days to log in, if '
+            'they want to keep their account. Afterwards the account is '
+            'deleted, including its attendees and bookings. Accounts '
+            'with invoices or offered activities are only deleted once '
+            'these have been deleted with their period. Bookings '
+            'deleted this way are missing in the data of older periods. '
+            'Deactivated accounts are notified and deleted as well. '
+            'Accounts of administrators are not deleted, but deactivated '
+            'without notice if they have not logged in during this time.'
+        ),
+        fieldset=_('User accounts'),
+        validators=[InputRequired()],
+        default=2,
+        coerce=int,
+        choices=[
+            SelectChoice('0', _('Disabled')),
+            SelectChoice('2', _('After 2 years')),
+            SelectChoice('3', _('After 3 years')),
+        ]
+    )
+
+    def process_obj(self, obj: Organisation) -> None:  # type:ignore[override]
+        super().process_obj(obj)
+
+        for attr in RETENTION_SETTINGS:
+            self[attr].data = setting(obj, attr)
+
+    def populate_obj(self, obj: Organisation) -> None:  # type:ignore[override]
+        super().populate_obj(obj, exclude=RETENTION_SETTINGS)
+
+        for attr in RETENTION_SETTINGS:
+            obj.meta[attr] = self[attr].data
+
+
+@FeriennetApp.setting_form(
+    model=Organisation, name='data-retention-settings',
+    template='form.pt', permission=Secret,
+    form=FeriennetDataRetentionForm, setting=_('Data Retention Policy'),
+    icon='far fa-trash', order=60,
+)
+def handle_data_retention_settings(
+    self: Organisation,
+    request: FeriennetRequest,
+    form: FeriennetDataRetentionForm
+) -> RenderData | Response:
+    request.message(
+        _(
+            'Personal data should only be stored for as long as it is '
+            'needed. Here you define what is archived and deleted '
+            'automatically. Nothing is deleted without prior notice by '
+            'e-mail.'
+        ),
+        'info',
+    )
+    return handle_generic_settings(
+        self, request, form, _('Data Retention Policy'),
+        SettingsLayout(self, request),
+    )
