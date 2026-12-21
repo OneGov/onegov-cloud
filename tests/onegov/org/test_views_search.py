@@ -43,6 +43,10 @@ def test_basic_search(client_with_fts: Client) -> None:
     assert "Now supporting fulltext search" in search_page
     assert "It is pretty awesome" in search_page
 
+    # a valid query with no matches yields no results (load_batch skipped)
+    no_results = client.get('/search?q=nonexistentterm')
+    assert "0 Resultate" in no_results
+
     # Hyphens have a special meaning, so using them without plain
     # will yield different results
     assert 'fulltext' not in client.get('/search?q=9+-+5')

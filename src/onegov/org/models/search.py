@@ -177,7 +177,8 @@ class Search(SearchableModelPagination[Any]):
                 .with_entities(func.count(SearchIndex.id))
                 .scalar()
             )
-            result = self.load_batch(query)
+            if self.number_of_results:
+                result = self.load_batch(query)
             self.search_aborted = False
         return result
 
