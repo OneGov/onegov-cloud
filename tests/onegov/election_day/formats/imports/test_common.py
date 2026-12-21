@@ -216,34 +216,24 @@ def test_convert_ech_domain() -> None:
         assert segment == ''
 
 
-def test_is_expats(caplog: pytest.LogCaptureFixture) -> None:
+def test_is_expats() -> None:
+    hints: set[int] = set()
+
     # real BFS municipality ids (highest in our static data is 6831)
-    assert not is_expats(1)
-    assert not is_expats(2701)  # Basel-Stadt
-    assert not is_expats(6831)
+    assert not is_expats(1, hints)
+    assert not is_expats(2701, hints)  # Basel-Stadt
+    assert not is_expats(6831, hints)
 
     # known expats / Auslandschweizer counting circle ids
-    assert is_expats(9170)  # sg
-    assert is_expats(8999)  # bs
-    assert is_expats(9999)  # bs
-    assert is_expats(9200)  # tg
-    assert is_expats(19010)
-    assert is_expats(19260)
+    assert is_expats(9170, hints)  # sg
+    assert is_expats(8999, hints)  # bs
+    assert is_expats(9999, hints)  # bs
+    assert is_expats(9200, hints)  # tg
+    assert is_expats(19010, hints)
+    assert is_expats(19260, hints)
 
-    # a listed id must not emit a hint
-    caplog.clear()
-    assert is_expats(8999)
-    assert not caplog.records
-
-    # a real municipality id must not emit a hint
-    caplog.clear()
-    assert not is_expats(6831)
-    assert not caplog.records
-
-    # unlisted id logs a dev hint when no collector
-    caplog.clear()
-    assert not is_expats(12345)
-    assert any('12345' in r.message for r in caplog.records)
+    # neither listed nor real ids get collected
+    assert hints == set()
 
 
 def test_is_expats_collects_hints() -> None:
@@ -254,7 +244,7 @@ def test_is_expats_collects_hints() -> None:
     assert is_expats(6831, hints) is False
     assert hints == set()
 
-    # unlisted ids collected (deduped), not logged
+    # unlisted ids above threshold collected (deduped)
     assert is_expats(12345, hints) is False
     assert is_expats(12345, hints) is False
     assert is_expats(23456, hints) is False
