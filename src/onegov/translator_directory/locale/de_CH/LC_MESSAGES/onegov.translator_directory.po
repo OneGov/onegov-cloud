@@ -77,7 +77,7 @@ msgid "Simultaneous interpreting"
 msgstr "Simultandolmetschen"
 
 msgid "Consecutive interpreting"
-msgstr "Konsektutivdolmetschen"
+msgstr "Konsekutivdolmetschen"
 
 msgid "Negotiation interpreting"
 msgstr "Verhandlungsdolmetschen"

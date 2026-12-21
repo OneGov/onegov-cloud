@@ -203,7 +203,7 @@ def make_archive(root: Path) -> Path:
                 [
                     [
                         link('Beck Bertschmann Bettina', 'person', '1'),
-                        text('Präsidentin'),
+                        text('Fraktionschefin'),
                     ]
                 ],
             ),
@@ -216,7 +216,7 @@ def make_archive(root: Path) -> Path:
                 [
                     [
                         link('Beck Bertschmann Bettina', 'person', '1'),
-                        text('Mitglied'),
+                        text('Präsidentin'),
                     ]
                 ],
             ),
@@ -285,6 +285,11 @@ def test_ogi_import(org_app: TestOrgApp, tmp_path: Path) -> None:
     assert len(business.parliamentary_groups) == 1
     assert existing.active
     assert any(role.role == 'vote_counter' for role in existing.roles)
+    group_roles = [r for r in existing.roles if r.parliamentary_group_id]
+    assert len(group_roles) == 1
+    assert group_roles[0].parliamentary_group_role == 'president'
+    assert len(existing.commission_memberships) == 1
+    assert existing.commission_memberships[0].role == 'president'
     assert existing.email_primary == 'bettina@example.org'
     assert existing.meta['parliamentarian_id'] == '1'
     assert session.query(RISParliamentarian).count() == 3

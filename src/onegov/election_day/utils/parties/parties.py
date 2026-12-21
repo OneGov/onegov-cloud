@@ -8,7 +8,7 @@ from typing import Any
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from onegov.core.types import JSONObject_ro
+    from onegov.core.types import JSON_ro, JSONObject_ro
     from onegov.election_day.models import Election
     from onegov.election_day.models import ElectionCompound
     from onegov.election_day.models import ElectionCompoundPart
@@ -252,8 +252,11 @@ def get_party_results_vertical_data(
                 'color': color
             })
 
+    group_names: list[JSON_ro] = [
+        name for _, name in sorted(groups.items())
+    ]
     return {
-        'groups': [name for _, name in sorted(groups.items())],
+        'groups': group_names,
         'labels': years,
         'maximum': {
             'front': item.number_of_mandates,
