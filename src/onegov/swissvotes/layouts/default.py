@@ -15,6 +15,7 @@ from onegov.swissvotes.collections import SwissVoteCollection
 from onegov.swissvotes.collections import TranslatablePageCollection
 from onegov.swissvotes.models import TranslatablePageMove
 from onegov.user import Auth
+from urllib.parse import urlsplit
 
 
 from typing import Any
@@ -39,10 +40,20 @@ class DefaultLayout(ChameleonLayout):
         self.request.include('frameworks')
         self.request.include('chosen')
         self.request.include('common')
-        if 'swissvotes.ch' in request.url:
-            self.request.include('stats')
 
         self.pages = TranslatablePageCollection(self.request.session)
+
+    @cached_property
+    def plausible_script_url(self) -> str | None:
+        host = urlsplit(self.request.application_url).hostname or ''
+        if host != 'swissvotes.ch' and not host.endswith('.swissvotes.ch'):
+            return None
+
+        origin = 'https://analytics.seantis.ch'
+        script = f'{origin}/js/script.outbound-links.file-downloads.js'
+        self.request.content_security_policy.script_src.add(script)
+        self.request.content_security_policy.connect_src.add(origin)
+        return script
 
     @property
     def on_homepage(self) -> bool:

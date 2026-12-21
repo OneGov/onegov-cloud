@@ -34,6 +34,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="${layout.static_path}/images/favicon-32x32.png">
     <script tal:condition="layout.app.sentry_dsn" src="https://browser.sentry-cdn.com/7.54.0/bundle.min.js" integrity="sha384-EmlJLN9Q0yu0/2UUCIYnEM88jpQ7xUhtNI2ZeXb/ci3cwoAoIQl350N4PQPlMbP5" crossorigin="anonymous"></script>
     <script tal:condition="layout.app.sentry_dsn" src="${layout.sentry_init_path}"></script>
+    <script tal:define="src layout.plausible_script_url" tal:condition="src"
+            defer data-domain="swissvotes.ch" add-file-types="sav,dta" src="${src}"></script>
 </head>
 <body id="${layout.page_id}" tal:attributes="layout.custom_body_attributes|{}">
     <header>
