@@ -2239,9 +2239,6 @@ msgstr "Participants"
 msgid "Parliamentary Group(s)"
 msgstr "Groupe(s) parlementaire(s)"
 
-msgid "Brief minutes"
-msgstr "Procès-verbal succinct"
-
 msgid "No political businesses defined yet."
 msgstr "Aucun business politique n'a été défini pour le moment."
 

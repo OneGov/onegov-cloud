@@ -2230,9 +2230,6 @@ msgstr "Autore / Partecipanti"
 msgid "Parliamentary Group(s)"
 msgstr "Gruppo/i parlamentare/i"
 
-msgid "Brief minutes"
-msgstr "Verbale sintetico"
-
 msgid "No political businesses defined yet."
 msgstr "Nessun affare politico ancora definito."
 

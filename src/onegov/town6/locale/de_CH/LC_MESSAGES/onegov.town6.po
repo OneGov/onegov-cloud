@@ -2235,9 +2235,6 @@ msgstr "Verfasser/Beteiligte"
 msgid "Parliamentary Group(s)"
 msgstr "Fraktion(en)"
 
-msgid "Brief minutes"
-msgstr "Kurzprotokoll"
-
 msgid "No political businesses defined yet."
 msgstr "Es wurden noch keine politischen Geschäfte erfasst."
 
