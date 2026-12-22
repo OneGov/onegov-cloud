@@ -7,7 +7,7 @@
     <tal:block metal:fill-slot="content"
                tal:define="ballot layout.ballot; show_entity_results layout.visible and vote.domain != 'municipality'">
 
-        <tal:block tal:condition="not layout.visible">
+        <tal:block tal:condition="layout.has_results and not layout.visible">
             <div metal:use-macro="layout.macros['status_callout']" />
         </tal:block>
 
@@ -42,19 +42,8 @@
 
         </tal:block>
 
-        <tal:block tal:condition="layout.visible and vote.domain == 'municipality'">
-            <tal:block tal:condition="layout.completed" metal:use-macro="layout.macros['result_status']" />
-            <h2 tal:condition="not layout.completed" i18n:translate>Statistics</h2>
-            <div metal:use-macro="layout.macros['vote_factoids']" />
-
-            <div tal:condition="layout.completed" class="results-band mt-4 py-3 py-md-4">
-                <h2 i18n:translate>Downloads</h2>
-                <div metal:use-macro="layout.macros['pdf_download']" tal:define="model vote"/>
-                <div metal:use-macro="layout.macros['open_data_download']" tal:define="model vote"/>
-            </div>
-
-        </tal:block>
-
+        <div tal:condition="not layout.has_results or (layout.visible and vote.domain == 'municipality')"
+             metal:use-macro="layout.macros['vote_downloads']" />
         <div metal:use-macro="layout.macros['related_link']" />
 
     </tal:block>

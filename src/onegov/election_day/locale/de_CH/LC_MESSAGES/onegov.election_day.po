@@ -1349,6 +1349,49 @@ msgstr "Stichfrage zugunsten des Gegenentwurfs"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Stichfrage zugunsten des Gegenvorschlags"
 
+msgid "Download CSV"
+msgstr "CSV herunterladen"
+
+msgid "Download JSON"
+msgstr "JSON herunterladen"
+
+msgid "Download PDF"
+msgstr "PDF herunterladen"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Für Excel und andere Tabellenprogramme"
+
+msgid "For automated processing"
+msgstr "Für die automatische Verarbeitung"
+
+msgid "All results in one document"
+msgstr "Alle Resultate in einem Dokument"
+
+msgid "Open use with attribution"
+msgstr "Freie Nutzung mit Quellenangabe"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"Sie dürfen die Daten auch kommerziell nutzen. "
+"Geben Sie den Herausgeber, den Titel und den Link zum Datensatz an."
+
+msgid "Show and copy citations"
+msgstr "Quellenangaben anzeigen und kopieren"
+
+msgid "Copy CSV citation"
+msgstr "CSV-Quellenangabe kopieren"
+
+msgid "Copy JSON citation"
+msgstr "JSON-Quellenangabe kopieren"
+
+msgid "Citation copied."
+msgstr "Quellenangabe kopiert."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "Die Quellenangabe ist markiert. Sie können sie jetzt kopieren."
+
 msgid "Download a PDF with all the results:"
 msgstr "Ein PDF mit allen Resultaten kann hier heruntergeladen werden:"
 
@@ -1361,6 +1404,9 @@ msgstr "Kandidierendenresultate"
 msgid "The raw data of the candidates are available in the following formats:"
 msgstr ""
 "Die Rohdaten der Kandidierenden sind in den folgenden Formaten verfügbar:"
+
+msgid "These files are currently empty."
+msgstr "Diese Dateien sind zurzeit leer."
 
 msgid "The raw data are available in the following formats:"
 msgstr "Die Rohdaten sind in den folgenden Formaten verfügbar:"

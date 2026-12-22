@@ -19,7 +19,7 @@
 
         <div class="row archive" tal:condition="form|nothing">
             <div class="col-12">
-                <nav class="result-tabs mt-3 border-bottom" aria-label="Archive Search" i18n:attributes="aria-label">
+                <nav class="result-tabs border-bottom" aria-label="Archive Search" i18n:attributes="aria-label">
                     <ul class="nav nav-underline column-gap-3 column-gap-sm-4 row-gap-0">
                         <li class="nav-item" tal:repeat="(title, link, active) layout.menu">
                             <a href="${link}" class="nav-link ${'active text-primary border-primary fw-semibold' if active else 'text-body-secondary'}"
@@ -27,7 +27,7 @@
                         </li>
                     </ul>
                 </nav>
-                <div class="clearfix mb-3 mb-md-4">
+                <div class="clearfix archive-search-form">
                     <h2 i18n:translate>Search in <tal:b i18n:name="title">${layout.tab_menu_title}</tal:b></h2>
                     <div metal:use-macro="layout.macros['form']" tal:define="form_method 'GET';button_class 'right'"/>
                 </div>

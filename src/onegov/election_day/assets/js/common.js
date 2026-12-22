@@ -15,6 +15,35 @@ var mapTooltipIcons = {
 
 lucide.createIcons({inTemplates: true});
 
+document.querySelectorAll('.citations button').forEach(function(button) {
+    var citation = button.closest('.citation');
+    var text = citation.querySelector('p');
+    var status = citation.querySelector('[role="status"]');
+
+    function selectCitation() {
+        var selection = window.getSelection();
+        var range = document.createRange();
+        range.selectNodeContents(text);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = status.dataset.selected;
+    }
+
+    button.hidden = false;
+    button.addEventListener('click', function() {
+        document.querySelectorAll('.citations [role="status"]').forEach(function(message) {
+            message.textContent = '';
+        });
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text.textContent).then(function() {
+                status.textContent = status.dataset.copied;
+            }, selectCitation);
+        } else {
+            selectCitation();
+        }
+    });
+});
+
 // collapse tables whising to be collapsible
 $('.collapsible.collapsed tbody tr:not(.sticky-row):not(.more)').hide();
 $('.collapsible.collapsed tfoot tr:not(.more)').hide();

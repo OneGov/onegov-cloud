@@ -1347,6 +1347,49 @@ msgstr "Spareggio a favore della controprogetto"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Spareggio a favore della controprogetto"
 
+msgid "Download CSV"
+msgstr "Scarica il CSV"
+
+msgid "Download JSON"
+msgstr "Scarica il JSON"
+
+msgid "Download PDF"
+msgstr "Scarica il PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Per Excel e altri fogli di calcolo"
+
+msgid "For automated processing"
+msgstr "Per l’elaborazione automatica"
+
+msgid "All results in one document"
+msgstr "Tutti i risultati in un unico documento"
+
+msgid "Open use with attribution"
+msgstr "Libero utilizzo con indicazione della fonte"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"È possibile utilizzare i dati anche a fini commerciali. "
+"Indicare l’editore, il titolo e il link al set di dati."
+
+msgid "Show and copy citations"
+msgstr "Mostra e copia i riferimenti alle fonti"
+
+msgid "Copy CSV citation"
+msgstr "Copia il riferimento al file CSV"
+
+msgid "Copy JSON citation"
+msgstr "Copia il riferimento al file JSON"
+
+msgid "Citation copied."
+msgstr "Riferimento copiato."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "Il riferimento è selezionato. Ora è possibile copiarlo."
+
 msgid "Download a PDF with all the results:"
 msgstr "Scarica un PDF con tutti i risultati:"
 
@@ -1358,6 +1401,9 @@ msgstr "Risultati dei candidati"
 
 msgid "The raw data of the candidates are available in the following formats:"
 msgstr "I dati grezzi dei candidati sono disponibili nei formati seguenti:"
+
+msgid "These files are currently empty."
+msgstr "Questi file sono attualmente vuoti."
 
 msgid "The raw data are available in the following formats:"
 msgstr "I dati grezzi sono disponibili nei formati seguenti:"

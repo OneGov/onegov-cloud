@@ -56,7 +56,10 @@
                 </a>
             </div>
             <div tal:condition="base" class="col-auto d-flex ms-auto">
-                <a href="${base}" class="back-to-base mt-0"><i data-lucide="chevrons-left" class="me-1" aria-hidden="true"></i>${layout.principal.base_domain}</a>
+                <a href="${base}" class="back-to-base mt-0 d-inline-flex align-items-center gap-1">
+                    <span>${layout.principal.base_domain}</span>
+                    <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                </a>
             </div>
         </div>
     </div>
