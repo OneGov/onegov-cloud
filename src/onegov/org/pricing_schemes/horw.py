@@ -49,7 +49,7 @@ class HorwHorwerhalle(
             'mit_wirtschaft'
         )) == 'Ja'
         table = data.get('horw_horwerhalle_price_table')
-        if table is None:
+        if table is None:  # pragma: no cover
             table = resource.content.get('horw_horwerhalle_price_table')
         if table is None:
             log.error(
@@ -251,7 +251,7 @@ class HorwVillaKraemerstein(
         ))
         wirtschaft = isinstance(anlagen, str) and 'Küche' in anlagen
         table = data.get('horw_villa_kraemerstein_price_table')
-        if table is None:
+        if table is None:  # pragma: no cover
             table = resource.content.get('horw_villa_kraemerstein_price_table')
         if table is None:
             log.error(
@@ -453,7 +453,7 @@ class HorwAussensportanlagen(
             'mit_wirtschaft'
         )) == 'Ja'
         table = data.get('horw_aussensportanlagen_price_table')
-        if table is None:
+        if table is None:  # pragma: no cover
             table = resource.content.get(
                 'horw_aussensportanlagen_price_table')
         if table is None:

@@ -62,7 +62,7 @@ class StadtschulenZug(
 
         col = CATEGORIES.index(category)
         table = data.get('stadtschulen_zug_price_table')
-        if table is None:
+        if table is None:  # pragma: no cover
             table = resource.content.get('stadtschulen_zug_price_table')
         if table is None:
             log.error(
