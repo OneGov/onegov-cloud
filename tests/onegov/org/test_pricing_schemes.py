@@ -1262,6 +1262,14 @@ def test_horw_saal_egli(client: Client) -> None:
     assert client.app.resource_pricing_schemes[0].name == 'horw_saal_egli'
     client.login_admin()
 
+    # the category options the pricing scheme expects
+    npo = 'Horwer Non-Profit-Organisation oder Horwer Non-Profit-Verein'
+    privat = (
+        'Kein Horwer Verein/Organisation oder in Horw wohnhafte '
+        'Privatperson'
+    )
+    auswaertige = 'Nicht in Horw wohnhafte Person (Auswärtige)'
+
     page = client.get('/resource/tageskarte/edit')
     page.select_radio('payment_method', 'Keine Kreditkarten-Zahlungen')
     page.select_radio('pricing_method', 'Vordefiniertes Preisschema')
@@ -1272,14 +1280,14 @@ def test_horw_saal_egli(client: Client) -> None:
     # missing definition is an error
     page = page.form.submit()
     assert 'Mit Preisschema "Saal Egli" braucht es' in page
-    assert '"Horwer Non-Profit-Organisationen (Vereine)"' in page
+    assert f'"{npo}"' in page
 
     # a category field with the wrong options is an error
     page.form['definition'] = '\n'.join((
         'Kategorie * =',
-        '    ( ) Horwer Non-Profit-Organisationen',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
         'Räumlichkeiten und Anlagen * =',
         '    ( ) Saal Egli mit Foyer',
         '    ( ) Saal Egli mit Foyer, Küche und Geräte',
@@ -1287,14 +1295,14 @@ def test_horw_saal_egli(client: Client) -> None:
     ))
     page = page.form.submit()
     assert 'Mit Preisschema "Saal Egli" braucht es' in page
-    assert '"Horwer Non-Profit-Organisationen (Vereine)"' in page
+    assert f'"{npo}"' in page
 
     # a correct category field that is non-required is also invalid
     page.form['definition'] = '\n'.join((
         'Kategorie =',
-        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        f'    ( ) {npo}',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
         'Räumlichkeiten und Anlagen * =',
         '    ( ) Saal Egli mit Foyer',
         '    ( ) Saal Egli mit Foyer, Küche und Geräte',
@@ -1306,9 +1314,9 @@ def test_horw_saal_egli(client: Client) -> None:
     # a missing room field is an error
     page.form['definition'] = '\n'.join((
         'Kategorie * =',
-        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        f'    ( ) {npo}',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
     ))
     page = page.form.submit()
     assert 'Mit Preisschema "Saal Egli" braucht es' in page
@@ -1317,9 +1325,9 @@ def test_horw_saal_egli(client: Client) -> None:
     # a room field with a missing option is an error
     page.form['definition'] = '\n'.join((
         'Kategorie * =',
-        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        f'    ( ) {npo}',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
         'Räumlichkeiten und Anlagen * =',
         '    ( ) Saal Egli mit Foyer',
         '    ( ) Saal Egli mit Foyer, Küche und Geräte',
@@ -1331,9 +1339,9 @@ def test_horw_saal_egli(client: Client) -> None:
     # a correct room field that is non-required is also invalid
     page.form['definition'] = '\n'.join((
         'Kategorie * =',
-        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        f'    ( ) {npo}',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
         'Räumlichkeiten und Anlagen =',
         '    ( ) Saal Egli mit Foyer',
         '    ( ) Saal Egli mit Foyer, Küche und Geräte',
@@ -1345,9 +1353,9 @@ def test_horw_saal_egli(client: Client) -> None:
     # the field names don't matter, only the options do
     page.form['definition'] = '\n'.join((
         'Organisation * =',
-        '    ( ) Horwer Non-Profit-Organisationen (Vereine)',
-        '    ( ) Übrige Organisationen und Privatpersonen',
-        '    ( ) Auswärtige',
+        f'    ( ) {npo}',
+        f'    ( ) {privat}',
+        f'    ( ) {auswaertige}',
         'Räumlichkeiten * =',
         '    ( ) Saal Egli mit Foyer',
         '    ( ) Saal Egli mit Foyer, Küche und Geräte',
@@ -1391,7 +1399,7 @@ def test_horw_saal_egli(client: Client) -> None:
     page.form['email'] = 'john.doe@example.com'
     page.select_radio(
         'organisation',
-        'Horwer Non-Profit-Organisationen (Vereine)'
+        npo
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1400,7 +1408,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '30.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Übrige Organisationen und Privatpersonen'
+        privat
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1409,7 +1417,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '80.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Auswärtige'
+        auswaertige
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1441,7 +1449,7 @@ def test_horw_saal_egli(client: Client) -> None:
     page.form['email'] = 'john.doe@example.com'
     page.select_radio(
         'organisation',
-        'Horwer Non-Profit-Organisationen (Vereine)'
+        npo
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1450,7 +1458,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '70.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Übrige Organisationen und Privatpersonen'
+        privat
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1459,7 +1467,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '160.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Auswärtige'
+        auswaertige
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1476,7 +1484,7 @@ def test_horw_saal_egli(client: Client) -> None:
     edit_page = ticket.click('Details bearbeiten')
     edit_page.select_radio(
         'organisation',
-        'Horwer Non-Profit-Organisationen (Vereine)'
+        npo
     )
     ticket = edit_page.form.submit().follow()
     assert '90.00' in ticket
@@ -1488,7 +1496,7 @@ def test_horw_saal_egli(client: Client) -> None:
     page.form['email'] = 'john.doe@example.com'
     page.select_radio(
         'organisation',
-        'Horwer Non-Profit-Organisationen (Vereine)'
+        npo
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1497,7 +1505,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '110.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Übrige Organisationen und Privatpersonen'
+        privat
     )
     page.select_radio(
         'raumlichkeiten',
@@ -1506,7 +1514,7 @@ def test_horw_saal_egli(client: Client) -> None:
     assert '220.00 CHF' in page.form.submit().follow()
     page.select_radio(
         'organisation',
-        'Auswärtige'
+        auswaertige
     )
     page.select_radio(
         'raumlichkeiten',

@@ -68,9 +68,9 @@ class HorwHorwerhalle(
             (0 if non_profit else 2) + (1 if wirtschaft else 0)
         ]
         duration = end + timedelta(microseconds=1) - start
-        if duration < timedelta(hours=2):
+        if duration <= timedelta(hours=2):
             return two_hours
-        elif duration < timedelta(hours=5):
+        elif duration <= timedelta(hours=5):
             return half_day
         else:
             return full_day
@@ -267,9 +267,9 @@ class HorwVillaKraemerstein(
             (0 if horwer else 2) + (1 if wirtschaft else 0)
         ][3 if saturday else None:None if saturday else 3]
         duration = end + timedelta(microseconds=1) - start
-        if duration < timedelta(hours=2):
+        if duration <= timedelta(hours=3):
             return two_hours
-        elif duration < timedelta(hours=5):
+        elif duration <= timedelta(hours=5):
             return half_day
         else:
             return full_day
@@ -309,8 +309,8 @@ class HorwVillaKraemerstein(
             horw_villa_kraemerstein_price_table = FieldTable(
                 DecimalField(validators=[InputRequired(), NumberRange(min=0)]),
                 [
-                    'Fr. 2 h', 'Fr. ½ Tag', 'Fr. 1 Tag',
-                    'Sa. 2 h', 'Sa. ½ Tag', 'Sa. 1 Tag'
+                    'Fr. 3 h', 'Fr. ½ Tag', 'Fr. 1 Tag',
+                    'Sa. 3 h', 'Sa. ½ Tag', 'Sa. 1 Tag'
                 ],
                 [
                     'Horwer ohne Küche',
@@ -474,10 +474,10 @@ class HorwAussensportanlagen(
             (0 if non_profit else 2) + (1 if wirtschaft else 0)
         ]
         duration = end + timedelta(microseconds=1) - start
-        if duration < timedelta(hours=2):
+        if duration <= timedelta(hours=2):
             price = two_hours
             weekday_discount = Decimal(40)
-        elif duration < timedelta(hours=5):
+        elif duration <= timedelta(hours=5):
             price = half_day
             weekday_discount = Decimal(80)
         else:
@@ -715,9 +715,9 @@ class HorwAulaZentrum(
             (0 if non_profit else 2) + (1 if dauerbelegung else 0)
         ][1 if weekend else 0]
         duration = end + timedelta(microseconds=1) - start
-        if duration < timedelta(hours=2):
+        if duration <= timedelta(hours=2):
             return Decimal(two_hours)
-        elif duration < timedelta(hours=5):
+        elif duration <= timedelta(hours=5):
             return Decimal(half_day)
         else:
             return Decimal(full_day)
@@ -889,9 +889,9 @@ class HorwSaalEgli(
 ):
 
     kategorien = (
-        'Horwer Non-Profit-Organisationen (Vereine)',
-        'Übrige Organisationen und Privatpersonen',
-        'Auswärtige',
+        'Horwer Non-Profit-Organisation oder Horwer Non-Profit-Verein',
+        'Kein Horwer Verein/Organisation oder in Horw wohnhafte Privatperson',
+        'Nicht in Horw wohnhafte Person (Auswärtige)',
     )
     anlagen = (
         'Saal Egli mit Foyer',
@@ -950,9 +950,9 @@ class HorwSaalEgli(
                 cls.kategorien.index(kategorie)
             ][1 if weekend else 0])
         duration = end + timedelta(microseconds=1) - start
-        if duration < timedelta(hours=2):
+        if duration <= timedelta(hours=2):
             return Decimal(two_hours)
-        elif duration < timedelta(hours=5):
+        elif duration <= timedelta(hours=5):
             return Decimal(half_day)
         else:
             return Decimal(full_day)
