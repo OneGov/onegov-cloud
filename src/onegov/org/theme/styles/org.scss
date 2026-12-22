@@ -5302,13 +5302,12 @@ ul.recipients {
             display: inline-block;
             font-size: .875rem;
             padding: 0;
-            margin: 0 4px 8px 0;
+            margin: 0 4px 0 0;
 
             input[type="checkbox"], input[type="radio"] {
                 display: none;
 
                 & + label {
-                    @include circle;
                     @include label($bg: $white);
                     border: 1px solid #cbcccc;
                     padding: .7rem;
