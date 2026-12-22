@@ -758,10 +758,11 @@
                             </li>
                         </ul>
                     </div>
-                    <h3 tal:condition="layout.org.opening_hours_url">
-                        <a href="${layout.org.opening_hours_url}"
-                           i18n:translate>Opening Hours</a>
-                    </h3>
+                    <p tal:condition="layout.org.opening_hours_url">
+                        <a class="opening-hours-link" href="${layout.org.opening_hours_url}">
+                            <i class="far fa-clock" aria-hidden="true"></i>
+                            <tal:b i18n:translate>Opening Hours</tal:b></a>
+                    </p>
                 </div>
                 <br tal:condition="coordinates and contact" />
                 <h3 i18n:translate tal:condition="not contact">Map</h3>

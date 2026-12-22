@@ -222,6 +222,11 @@ $checklist-icon: "\f0ae";
     p:last-child {
         margin-bottom: 0;
     }
+
+    .opening-hours-link .fa,
+    .opening-hours-link .far {
+        margin-right: .2rem;
+    }
 }
 
 .side-panel-with-bg {
