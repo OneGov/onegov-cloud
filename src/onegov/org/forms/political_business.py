@@ -181,7 +181,7 @@ class PoliticalBusinessForm(Form):
     )
 
     brief_minutes = HtmlField(
-        label=_('Brief minutes'),
+        label=_('Content'),
         validators=[Optional()],
         description='Schriftlich beantwortet am ...',
     )

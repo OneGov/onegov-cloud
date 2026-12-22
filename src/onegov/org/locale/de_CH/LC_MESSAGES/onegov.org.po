@@ -1859,9 +1859,6 @@ msgstr "Status"
 msgid "Submission/publication date"
 msgstr "Einreichungs-/Publikationsdatum"
 
-msgid "Brief minutes"
-msgstr "Kurzprotokoll"
-
 msgid "Parliamentary Group(s)"
 msgstr "Fraktion(en)"
 

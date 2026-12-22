@@ -276,7 +276,7 @@ def test_political_businesses(client_with_fts: Client) -> None:
             'Pendent Legislative',
             'Einreichungs-/Publikationsdatum',
             '02.10.2025',
-            'Kurzprotokoll',
+            'Inhalt',
             'Schriftlich beantwortet am 03.11.2025',
         ]
         for keyword in keywords:
