@@ -338,7 +338,9 @@ def import_information_delivery(
                     session.add(candidate)
                 candidates[candidate_id] = candidate
                 candidate.family_name = c_info.family_name or ''
-                candidate.first_name = c_info.call_name or ''
+                candidate.first_name = (
+                    c_info.first_name or c_info.call_name or ''
+                )
                 if not c_info.date_of_birth:
                     errors.add(
                         FileImportError(
