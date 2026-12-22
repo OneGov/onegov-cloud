@@ -5291,14 +5291,13 @@ ul.recipients {
         }
 
         .content {
-            padding: .5rem 0;
+            padding: .5rem .25rem .5rem .5rem !important;
             margin: 0;
             border: 1px solid #cbcccc;
             border-top-width: 0;
 
             ul {
-                margin-left: .5rem;
-                margin-right: .5rem;
+                margin: 0;
             }
         }
 
