@@ -1,8 +1,81 @@
 # Changes
 
+## 2026.70
+
+`2026-12-22` | [366fb10e35...ba334593ad](https://github.com/OneGov/onegov-cloud/compare/366fb10e35^...ba334593ad)
+
+### Agency
+
+##### Allow portrait images for people
+
+`Feature` | [OGC-3741](https://linear.app/onegovcloud/issue/OGC-3741) | [b29b7963b6](https://github.com/onegov/onegov-cloud/commit/b29b7963b613373d5477b8aa54cee1b163f15f84)
+
+### Api
+
+##### Surface 401 for all invalid JWT token errors
+
+As the sentry issue shows we surfaced an 500, which is inaccurate
+
+`Feature` | [ONEGOV-CLOUD-629](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-629) | [788a14b865](https://github.com/onegov/onegov-cloud/commit/788a14b86579df308bb5cb77ec2068f920342e59)
+
+### Election Day
+
+##### Adds archive search filter and municipality view tests
+
+`Feature` | [OGC-3103](https://linear.app/onegovcloud/issue/OGC-3103) | [c532ea06b6](https://github.com/onegov/onegov-cloud/commit/c532ea06b677c8c7f5c4d31e842abce2912ca9c8)
+
+##### Add missing expat entity ids for TG, BS and warn on unlisted ones
+
+`Bugfix` | [OGC-3724](https://linear.app/onegovcloud/issue/OGC-3724) | [3fc4deedc7](https://github.com/onegov/onegov-cloud/commit/3fc4deedc750122d3131700a2009ae13311ecb35)
+
+##### ECH Import to consider first name, call name and family name
+
+Previously only call name was used for the first name, which worked for other cantons but left candidate first names empty for BS, since they deliver first name without call name.
+
+`Bugfix` | [OGC-3763](https://linear.app/onegovcloud/issue/OGC-3763) | [1260f14b3e](https://github.com/onegov/onegov-cloud/commit/1260f14b3ee4d542a45e639b2344f6c3bcae9cc0)
+
+### Org
+
+##### Opening hour link smaller with icon
+
+`Feature` | [OGC-3659](https://linear.app/onegovcloud/issue/OGC-3659) | [eaffbd3a50](https://github.com/onegov/onegov-cloud/commit/eaffbd3a508d81eac12a772bbaf68b6c667b38c0)
+
+##### Fix regression sidebar contact information
+
+`Bugfix` | [OGC-3748](https://linear.app/onegovcloud/issue/OGC-3748) | [366fb10e35](https://github.com/onegov/onegov-cloud/commit/366fb10e35a71512914568ef5165d09a5e98af02)
+
+##### Removes an error log that could trigger when there isn't a problem
+
+Within the context of the pricing scheme that emitted the error log it
+was not actually possible to detect whether or not there is a problem
+with the form definition, since this function can also be called with
+invalid form data in the steps leading up to finalizing the reservation.
+
+`Bugfix` | [ONEGOV-CLOUD-620](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-620) | [e2b84ed3ee](https://github.com/onegov/onegov-cloud/commit/e2b84ed3ee1c28488c9254bb52c737fe99deaa26)
+
+##### Updates Horw pricing schemes
+
+`Bugfix` | [OGC-3769](https://linear.app/onegovcloud/issue/OGC-3769) | [b002ba7b6e](https://github.com/onegov/onegov-cloud/commit/b002ba7b6e97e182619822bd7d093f50f9b60fa0)
+
+##### Fixes CSS for filter forms
+
+`Bugfix` | [5192d884db](https://github.com/onegov/onegov-cloud/commit/5192d884db54331097248de1ade05520d709cf48)
+
+### Ris
+
+##### Change content title for political business
+
+`Feature` | [OGC-3764](https://linear.app/onegovcloud/issue/OGC-3764) | [3185a7ebd1](https://github.com/onegov/onegov-cloud/commit/3185a7ebd10da6bc19642c29b6fa15b90e035b77)
+
+### Swissvotes
+
+##### Replace Matomo with Plausible
+
+`Feature` | [SEA-2150](https://linear.app/seantis/issue/SEA-2150) | [ba334593ad](https://github.com/onegov/onegov-cloud/commit/ba334593ad17d92c69e6815bb9f2855187404ab0)
+
 ## 2026.69
 
-`2026-12-17` | [1dd5fd1a1f...01df615eac](https://github.com/OneGov/onegov-cloud/compare/1dd5fd1a1f^...01df615eac)
+`2026-12-17` | [1dd5fd1a1f...903e5ee6ea](https://github.com/OneGov/onegov-cloud/compare/1dd5fd1a1f^...903e5ee6ea)
 
 ### Core
 
@@ -5688,91 +5761,4 @@ As files cannot be handled in the collection add from get_useful_data moving to 
 The xml stream represents a complete set of events
 
 `Bugfix` | [OGC-2447](https://linear.app/onegovcloud/issue/OGC-2447) | [1ecaa32222](https://github.com/onegov/onegov-cloud/commit/1ecaa32222f8a69e76b9a739961f3656bc73009a)
-
-## 2025.41
-
-`2025-08-14` | [70e42da5d8...12ec42d921](https://github.com/OneGov/onegov-cloud/compare/70e42da5d8^...12ec42d921)
-
-**Upgrade hints**
-- onegov-org --select /onegov_town6/wil ris-rename-imported-participation-types-to-english or sudo ogc org --select /onegov_town6/wil ris-rename-imported-participation-types-to-english
-### Ogc
-
-##### Add hint for ideal event image size
-
-`Feature` | [OGC-2338](https://linear.app/onegovcloud/issue/OGC-2338) | [29a9490c6a](https://github.com/onegov/onegov-cloud/commit/29a9490c6ac2ef67fb9f4c580f7deb2ace7fedbc)
-
-### Org
-
-##### Adds submitter filter to tickets list
-
-`Feature` | [OGC-2438](https://linear.app/onegovcloud/issue/OGC-2438) | [2cc7b3227f](https://github.com/onegov/onegov-cloud/commit/2cc7b3227f722955e26c026271cc71ba6b2ab2ec)
-
-##### Allows forms and resources to define a reply-to address
-
-This supersedes the global reply-to address for ticket emails sent by
-FRM and RSV tickets linked to their respective form or resource.
-
-`Feature` | [OGC-2538](https://linear.app/onegovcloud/issue/OGC-2538) | [4e945fdd03](https://github.com/onegov/onegov-cloud/commit/4e945fdd03dd0b3f4cc92bb74446dd31485ddb6e)
-
-##### Adds additional payment provider specific references to export
-
-`Feature` | [OGC-2545](https://linear.app/onegovcloud/issue/OGC-2545) | [93cadab79a](https://github.com/onegov/onegov-cloud/commit/93cadab79a930ff59c4a8c374e9727a2b866a3d2)
-
-##### Allows the submitter email to be changed for some ticket types
-
-`Feature` | [OGC-2504](https://linear.app/onegovcloud/issue/OGC-2504) | [c5f28d0179](https://github.com/onegov/onegov-cloud/commit/c5f28d01796c76c10a7eeba55d6eb25a0236605f)
-
-##### Avoids hard failures when revocation of a key code fails
-
-Instead we log and report the error as a warning in the front end when
-appropriate.
-
-`Bugfix` | [OGC-2539](https://linear.app/onegovcloud/issue/OGC-2539) | [d2e6a5102d](https://github.com/onegov/onegov-cloud/commit/d2e6a5102d826779adc526f12b03d10e9fb70a45)
-
-##### Avoids minimum price total validation if the minimum total is 0
-
-The price can be negative to offset the prices that originate from
-outside the form submission, like prices per entry or prices per hour.
-
-`Bugfix` | [OGC-2540](https://linear.app/onegovcloud/issue/OGC-2540) | [3f6fdcb5af](https://github.com/onegov/onegov-cloud/commit/3f6fdcb5af842401cd3d23372bc707bfd3fd41ab)
-
-### Ris
-
-##### Ensure parliamentarians are listed with last name first
-
-affected: political business, commissions, parliamentarian groups
-
-`Feature` | [OGC-2506](https://linear.app/onegovcloud/issue/OGC-2506) | [e589685a2b](https://github.com/onegov/onegov-cloud/commit/e589685a2b951808c892948c4acda8877ea6e106)
-
-##### Rename date label for political businesses
-
-`Feature` | [OGC-2519](https://linear.app/onegovcloud/issue/OGC-2519) | [f34a6432a5](https://github.com/onegov/onegov-cloud/commit/f34a6432a5db8193db97cd74f5585c16f4720e55)
-
-##### Rename parliamentarian membership to function
-
-`Feature` | [OGC-2511](https://linear.app/onegovcloud/issue/OGC-2511) | [3f2024a426](https://github.com/onegov/onegov-cloud/commit/3f2024a426c689fd2c7a641ee1a424addc46f136)
-
-##### List next meeting on top, always
-
-`Feature` | [OGC-2514](https://linear.app/onegovcloud/issue/OGC-2514) | [9aa57fc487](https://github.com/onegov/onegov-cloud/commit/9aa57fc487a2105c1dd572db2593ba0b391a24e7)
-
-##### Edit parliamentarian party and show it
-
-`Feature` | [OGC-2508](https://linear.app/onegovcloud/issue/OGC-2508) | [88091dca8f](https://github.com/onegov/onegov-cloud/commit/88091dca8f0f134787e80799644681a8c7be3a15)
-
-##### Adds gender-inclusive roles for parliament
-
-`Feature` | [OGC-2510](https://linear.app/onegovcloud/issue/OGC-2510) | [6a88289dab](https://github.com/onegov/onegov-cloud/commit/6a88289dab7a632c84cd78606ad068042775e184)
-
-##### Show political business number after title
-
-`Feature` | [OGC-2512](https://linear.app/onegovcloud/issue/OGC-2512) | [ecdc2b604d](https://github.com/onegov/onegov-cloud/commit/ecdc2b604d8be6f041c74c799a2cb38e43f9fe5f)
-
-##### Adds party filter to the parliamentarians view
-
-`Feature` | [OGC-2509](https://linear.app/onegovcloud/issue/OGC-2509) | [d221ae6747](https://github.com/onegov/onegov-cloud/commit/d221ae6747304031aab1ec32cb37fa785abf88b0)
-
-##### Fix/Translate political business participation types
-
-`Bugfix` | [OGC-2534](https://linear.app/onegovcloud/issue/OGC-2534) | [70e42da5d8](https://github.com/onegov/onegov-cloud/commit/70e42da5d8c159f24a8baf509c333cf942387b1a)
 
