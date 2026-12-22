@@ -3782,12 +3782,12 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
-def test_view_volunteer_activities_filters_crawl_guard(
+def test_view_volunteer_activities_filter_form(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: volunteer filter links point at the guarded
-    # /activities/volunteer-filters sub-view, which bounces non-XHR crawls
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
@@ -3805,31 +3805,33 @@ def test_view_volunteer_activities_filters_crawl_guard(
     page.form.submit()
 
     page = client.get('/activities/volunteer')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert not page.pyquery('.activity-filters a[href*="?"]')
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/volunteer-filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    # the old intercooler sub-view is gone
+    client.get('/activities/volunteer-filters', status=404)
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities/volunteer')
+    # volunteers only get a reduced set of filters
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    assert 'durations' in filter_form.fields
+    assert 'weekdays' in filter_form.fields
+    assert 'states' not in filter_form.fields
+    assert 'age_ranges' not in filter_form.fields
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    filter_form['weekdays'] = ['0']
+    page = filter_form.submit()
+    assert page.request.path.endswith('/activities/volunteer')
+    assert 'weekdays=0' in page.request.url
+    assert page.pyquery(
+        '#filters-top input[name="weekdays"][value="0"]:checked')
 
 
-def test_view_activities_filters_crawl_guard(
+def test_view_activities_filter_form(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: activity filter links point at the guarded
-    # /activities/filters sub-view, which bounces non-XHR crawls
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
@@ -3838,23 +3840,35 @@ def test_view_activities_filters_crawl_guard(
     client.login_admin()
 
     page = client.get('/activities')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert "Pet Zoo" in page
+    assert not page.pyquery('.activity-filters a[href*="?"]')
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    # the old intercooler sub-view is gone
+    client.get('/activities/filters', status=404)
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities')
+    # the mobile form uses prefixed ids, so they don't clash with desktop
+    assert page.pyquery('#filters-top input#states-0')
+    assert page.pyquery('#offCanvasFilters input#mobile-states-0')
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    filter_form['states'] = ['preview']
+    page = filter_form.submit()
+    assert 'states=preview' in page.request.url
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
+
+    filter_form = page.forms['filters-top']
+    filter_form['states'] = ['accepted']
+    page = filter_form.submit()
+    assert "Pet Zoo" in page
+
+    # the encoded filter parameter used by existing links still works
+    page = client.get('/activities?filter=states%3Apreview')
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
 
 
 def test_view_volunteer_activities_no_n_plus_one(

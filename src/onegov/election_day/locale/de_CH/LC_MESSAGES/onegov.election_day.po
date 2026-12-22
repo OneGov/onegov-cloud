@@ -1974,5 +1974,11 @@ msgstr "Keine Proporzwahl"
 msgid "The data source is not configured properly"
 msgstr "Die Datenquellekonfiguration ist ungültig"
 
+msgid "The results were uploaded, but some entries need your attention."
+msgstr "Die Resultate wurden hochgeladen, einige Einträge benötigen jedoch Ihre Aufmerksamkeit."
+
+msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
+msgstr "Die Entitäts-ID ${id} sieht aus wie ein Auslandschweizer-Zählkreis, ist aber unbekannt - bitte melden Sie es uns, damit wir sie hinzufügen können"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

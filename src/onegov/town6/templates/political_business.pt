@@ -82,7 +82,7 @@
         </div>
 
         <div tal:condition="business.brief_minutes">
-            <h2 class="h3" i18n:translate>Brief minutes</h2>
+            <h2 class="h3" i18n:translate>Content</h2>
             <dd><div tal:content="brief_minutes"></div></dd>
         </div>
     </tal:b>

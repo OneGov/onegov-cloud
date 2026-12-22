@@ -1,9 +1,11 @@
+import logging
 import psycopg.errors
 import pytest
 import transaction
 
 from io import BytesIO
 from onegov.election_day.collections import UploadTokenCollection
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.models import Canton
 from onegov.election_day.models import Election
 from onegov.election_day.models import ElectionCompound
@@ -363,7 +365,10 @@ def test_view_rest_parties(election_day_app_zg: TestApp) -> None:
             assert import_.call_args[0][3] == 'application/octet-stream'
 
 
-def test_view_rest_xml(election_day_app_zg: TestApp) -> None:
+def test_view_rest_xml(
+    election_day_app_zg: TestApp,
+    caplog: pytest.LogCaptureFixture
+) -> None:
     token = UploadTokenCollection(election_day_app_zg.session()).create()
     token_str = str(token.token)
     transaction.commit()
@@ -386,6 +391,23 @@ def test_view_rest_xml(election_day_app_zg: TestApp) -> None:
         assert isinstance(import_.call_args[0][0], Canton)
         assert isinstance(import_.call_args[0][1], BytesIO)
         assert isinstance(import_.call_args[0][2], Session)
+
+    # warning doesn't abort; logged, not echoed. side effect mirrors the real
+    # import, which builds and logs hints via expats_hint_errors
+    def fake_import_ech(*args: object, **kwargs: object) -> object:
+        return expats_hint_errors({9170}), set(), set()
+
+    with patch(
+        'onegov.election_day.views.upload.rest.import_ech',
+        side_effect=fake_import_ech
+    ), caplog.at_level(logging.WARNING, logger='onegov.election_day'):
+        result = client.post('/upload', params=params)
+        assert result.json['status'] == 'success'
+        assert result.json['errors'] == {}
+        assert 'warnings' not in result.json
+
+        # hint reaches us via the log, not the response
+        assert any('9170' in r.message for r in caplog.records)
 
 
 def test_savepoint_rollback_blocked_by_activate_schema(

@@ -289,12 +289,11 @@ def test_hide_event_submission_option(client: Client) -> None:
 
 
 def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
-    """ Filters route through an intercooler ``filters`` sub-view that bounces
-    non-XHR requests to the bare collection, so bots can't crawl the filter
-    url explosion. """
+    """ Filters are a GET form instead of links, so crawlers can't follow
+    the url explosion of all the possible filter combinations. """
 
-    # enable keyword filters (the ``filter-periods`` group) in addition to
-    # tags and ranges, and assign one to an event so it renders
+    # enable keyword filters in addition to tags and ranges, and assign
+    # one to an event so it renders
     client.login_admin()
     settings = client.get('/event-settings')
     settings.form['event_filter_type'] = 'tags_and_filters'
@@ -311,34 +310,26 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
 
     page = client.get('/events')
 
-    # filter link: the filter url lives only in ic-get-from (intercooler);
-    # the href never exposes it, so crawlers can't follow the url explosion
-    anchors = page.pyquery(
-        '.occurrences-filter-tags a, '
-        '.occurrences-filter-ranges a, '
-        '.occurrences-filter-locations a, '
-        '.filter-periods a'
-    )
-    assert page.pyquery('.filter-periods a')  # keyword filters rendered
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert anchor.attrib['href'] == '#'
-        assert '/events/filters?' in url
+    # there are no filter links that could be followed
+    assert not page.pyquery(
+        '.filter-panel a[href*="?"], .filter-panel a[ic-get-from]')
 
-        # non-XHR (bot / no JavaScript): bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/events')
+    # the old intercooler sub-view is gone
+    client.get('/events/filters', status=404)
 
-        # XHR: filtered content + clean pushed url
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
-        assert '/events/filters' not in response.headers['X-IC-PushURL']
-        filtered = {e.text for e in response.pyquery('.occurrence h5')}
-        unfiltered = {
-            e.text for e in client.get('/events').pyquery('.occurrence h5')}
-        # the filtered content is a subset of the full list
-        assert filtered <= unfiltered
+    filter_form = page.form_within('.filter-panel')
+    assert filter_form.method == 'GET'
+    assert 'kategorie' in filter_form.fields  # keyword filters rendered
+    filter_form['kategorie'] = ['Sport']
+    filtered_page = filter_form.submit()
+    assert 'kategorie=Sport' in filtered_page.request.url
+    assert filtered_page.pyquery(
+        '.filter-panel input[name="kategorie"][value="Sport"]:checked')
+
+    filtered = {e.text for e in filtered_page.pyquery('.occurrence h5')}
+    unfiltered = {e.text for e in page.pyquery('.occurrence h5')}
+    assert filtered
+    assert filtered < unfiltered
 
 
 def test_view_occurrences_event_documents(client: Client) -> None:

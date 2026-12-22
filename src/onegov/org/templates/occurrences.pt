@@ -30,61 +30,74 @@
                     </div>
                 </div>
 
-                <div class="filter-panel" tal:condition="filters">
-                    <div tal:repeat="filter filters" class="filter-periods">
-                        <h2 class="filter-title">${filter.title}</h2>
-                        <div metal:use-macro="layout.macros['tags_collapsed']" tal:define="tags filter.tags" />
-                    </div>
-                </div>
-
-                <div class="tag-filters borderless-side-panel" tal:condition="tags">
-                    <h2 i18n:translate>Tag</h2>
-                    <div class="occurrences-filter-tags">
-                        <tal:b tal:repeat="tag tags">
-                            <span class="blank-label click-through ${tag.active and 'active' or ''}">
-                                <tal:b replace="tag(request)"></tal:b>
-                            </span>
+                <div class="filter-panel">
+                    <form action="${request.path_url}" method="GET">
+                        <h2 i18n:translate>Filters</h2>
+                        <tal:b tal:repeat="param request.GET.items()">
+                            <input type="hidden" name="${param[0]}" value="${param[1]}"
+                                   tal:condition="param[0] not in filter_form and param[0] not in ('page', 'filter_keywords')">
                         </tal:b>
-                    </div>
-                </div>
+                        <ul class="accordion" data-accordion data-options="multi_expand:${'true' if filter_form.requires_multi_expand else 'false'};">
+                            <li class="accordion-navigation" tal:repeat="field filter_form.filter_keyword_fields">
+                                <a href="#filter-panel-${field.id}">
+                                    <span class="h5">${field.label.text}</span>
+                                </a>
+                                <div id="filter-panel-${field.id}" class="content${' active' if field.data else ''}">
+                                    ${field()}
+                                </div>
+                            </li>
 
-                <div class="location-filters borderless-side-panel" tal:condition="locations">
-                    <h2 i18n:translate>Location</h2>
-                    <div class="occurrences-filter-locations">
-                        <div class="filter-panel">
-                            <ul class="tags">
-                                <li tal:repeat="location locations">
-                                    <span class="blank-label click-through ${location.active and 'active' or ''}">
-                                        <tal:b replace="location(request)"></tal:b>
-                                    </span>
-                                </li>
-                            </ul>
+                            <li class="accordion-navigation" tal:condition="filter_form.tags">
+                                <a href="#filter-panel-tags">
+                                    <span class="h5" i18n:translate>Tag</span>
+                                </a>
+                                <div id="filter-panel-tags" class="content${' active' if filter_form.tags.data else ''}">
+                                    ${filter_form.tags()}
+                                </div>
+                            </li>
+
+                            <li class="accordion-navigation" tal:condition="filter_form.locations">
+                                <a href="#filter-panel-locations">
+                                    <span class="h5" i18n:translate>Location</span>
+                                </a>
+                                <div id="filter-panel-locations" class="content${' active' if filter_form.locations.data else ''}">
+                                    ${filter_form.locations()}
+                                </div>
+                            </li>
+
+                            <li class="accordion-navigation">
+                                <a href="#filter-panel-range">
+                                    <span class="h5" i18n:translate>Date</span>
+                                </a>
+                                <div id="filter-panel-range" class="content${' active' if filter_form.range.data else ''}">
+                                    ${filter_form.range()}
+
+                                    <div class="grid-x grid-padding-x field-start field-type-datefield ${'field-hidden' if filter_form.is_hidden(filter_form.start) else ''}">
+                                        <div class="large-6 cell">
+                                            <div class="grid-x">
+                                                <label>
+                                                    <span class="label-text" i18n:translate>From</span>
+                                                    ${filter_form.start()}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="large-6 cell">
+                                            <div class="grid-x">
+                                                <label>
+                                                    <span class="label-text" i18n:translate>To</span>
+                                                    ${filter_form.end()}
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <div>
+                            <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
                         </div>
-                    </div>
-                </div>
-
-                <div class="date-filters borderless-side-panel">
-                    <h2 i18n:translate>Date</h2>
-                    <div class="occurrences-filter-ranges">
-                        <div class="filter-panel">
-                            <ul class="tags">
-                                <li tal:repeat="range ranges">
-                                    <span class="blank-label click-through rounded ${range.active and 'active' or ''}">
-                                        <tal:b replace="range(request)"></tal:b>
-                                    </span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <metal:b use-macro="layout.macros['date-range-selector']">
-                        <tal:b metal:fill-slot="before-date-range">
-                            <input type="hidden" name="range" value="">
-                            <tal:b tal:repeat="tag active_tags">
-                                <input type="hidden" name="tags" value="${tag}">
-                            </tal:b>
-                        </tal:b>
-                    </metal:b>
+                    </form>
                 </div>
 
                 <div class="side-panel files-panel occurrence-documents" tal:condition="files">

@@ -1996,5 +1996,11 @@ msgstr "Nagina elecziun da proporz"
 msgid "The data source is not configured properly"
 msgstr "La configuraziun da la funtauna da datas n'è betg valaivla"
 
+msgid "The results were uploaded, but some entries need your attention."
+msgstr "Ils resultats èn vegnids chargiads, dentant intginas endataziuns dovran Vossa attenziun."
+
+msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
+msgstr "L'ID da l'entitad ${id} para in circul da dumbrar dals Svizzers a l'ester, ma è nunenconuschent - As supplichain da l'annunziar a nus, per che nus al possian agiuntar"
+
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

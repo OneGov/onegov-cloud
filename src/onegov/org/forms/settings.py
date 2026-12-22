@@ -2156,7 +2156,19 @@ class EventSettingsForm(Form):
         #        form managers will see.
         reserved_fields={
             name for name, _ in get_fields_from_class(EventForm)
-        } | {'syndicate', 'highlight'},
+        } | {
+            'syndicate',
+            'highlight',
+            # reserved url parameters
+            'page',
+            'range',
+            'start',
+            'end',
+            'tags',
+            'locations',
+            'search',
+            'search_query',
+        },
         validators=[ValidFilterFormDefinition()],
         render_kw={'rows': 16}
     )

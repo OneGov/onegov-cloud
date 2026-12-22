@@ -171,6 +171,18 @@ class OccurrenceCollection(Pagination[Occurrence]):
     def __eq__(self, other: object) -> bool:
         return isinstance(other, self.__class__) and self.page == other.page
 
+    def __getattr__(self, name: str) -> list[str]:
+        """ Allow keywords to be accessed by name. """
+        if not self.event_filter_configuration:
+            raise AttributeError(name)
+
+        # check for valid keywords
+        keywords = self.event_filter_configuration.get('keywords')
+        if not keywords or name not in (as_internal_id(kw) for kw in keywords):
+            raise AttributeError(name)
+
+        return self.filter_keywords.getall(name)
+
     def subset(self) -> Query[Occurrence]:
         return self.query()
 
@@ -541,16 +553,15 @@ class OccurrenceCollection(Pagination[Occurrence]):
             return ()
 
         keywords = tuple(
-            as_internal_id(k) for k in
-            self.event_filter_configuration.get('keywords', set)
+            as_internal_id(k)
+            for k in self.event_filter_configuration.get('keywords', ())
         )
 
         fields = {
-            f.id: f for f in self.event_filter_fields
-            if f.id in keywords and (
-                f.type == 'radio'
-                or f.type == 'checkbox'
-            )
+            f.id: f
+            for f in self.event_filter_fields
+            if f.type == 'radio' or f.type == 'checkbox'
+            if f.id in keywords
         }
 
         def maybe_sorted(values: Iterable[str]) -> list[str]:
@@ -559,11 +570,12 @@ class OccurrenceCollection(Pagination[Occurrence]):
             return sorted(values, key=sortfunc)
 
         if not fields:
-            return set()
+            return ()
 
         return (
             (k, f.label, maybe_sorted(c.label for c in f.choices))
-            for k in keywords if hasattr((f := fields[k]), 'choices')
+            for k in keywords
+            if hasattr((f := fields[k]), 'choices')
         )
 
     def keyword_counts(self) -> dict[str, dict[str, int]]:

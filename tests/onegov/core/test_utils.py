@@ -525,6 +525,20 @@ def test_to_html_ul() -> None:
     assert to_html_ul(text) == f'<p>A</p><ul class="bulleted">{li("B")}</ul>'
 
 
+def test_to_html_ul_with_title() -> None:
+    # title is its own <p> so contact-panel CSS can tighten it (OGC-3748)
+    text = "\n".join(('Stadt Wil', 'Hauptstrasse 20', '9500 Wil'))
+    assert to_html_ul(text, with_title=True) == (
+        '<p><span class="title">Stadt Wil</span></p>'
+        '<p>Hauptstrasse 20<br>9500 Wil</p>'
+    )
+
+    # without a title there is no title paragraph to tighten
+    assert to_html_ul(text, with_title=False) == (
+        '<p>Stadt Wil<br>Hauptstrasse 20<br>9500 Wil</p>'
+    )
+
+
 def test_batched() -> None:
     iterable = utils.batched(range(12), 5)
     assert next(iterable) == (0, 1, 2, 3, 4)

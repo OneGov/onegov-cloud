@@ -272,5 +272,7 @@ var setupDatetimePickers = function() {
     }
 };
 
+$.datetimepicker.setLocale(window.locale.language);
+
 $(document).ready(setupDatetimePickers);
 $(document).on('process-common-nodes', setupDatetimePickers);

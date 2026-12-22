@@ -49,12 +49,15 @@ class StadtschulenZug(
         if category:
             category = category[0]
         if category not in CATEGORIES:
-            log.error(
-                f'Reservation for pricing scheme stadtschulen_zug is missing '
-                f'a valid category, we were given {category}. This probably '
-                f'means we have a validation bug for this pricing scheme. We '
-                f'will fallback to category C.'
-            )
+            # NOTE: While this would indicate a problem, if this happened
+            #       when finalizing a reservation (i.e. the form has been
+            #       validated), we can also get here with invalid data
+            #       since the submission gets created to hold the pending
+            #       selections. It's not easy for us to detect wheter we
+            #       are in finalization, so instead of emitting an error
+            #       we just keep silent and trust that our schemes have
+            #       been regression tested well enough against invalid
+            #       form definitions.
             category = 'C'
 
         col = CATEGORIES.index(category)

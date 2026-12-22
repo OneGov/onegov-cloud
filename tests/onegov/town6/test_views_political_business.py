@@ -39,6 +39,59 @@ def test_scheduled_political_business_is_hidden_from_public_views(
     client.get(f'/political-business/{business_id.hex}', status=404)
 
 
+def test_political_businesses_filter_form(client_with_fts: Client) -> None:
+    client = client_with_fts
+    client.app.org.ris_enabled = True
+    session = client.app.session()
+    session.add(PoliticalBusiness(
+        title='Motion Business',
+        political_business_type='motion',
+        status='beantwortet',
+        entry_date=date(2024, 3, 1),
+    ))
+    session.add(PoliticalBusiness(
+        title='Postulate Business',
+        political_business_type='postulate',
+        status='eingereicht',
+        entry_date=date(2025, 3, 1),
+    ))
+    commit()
+
+    page = client.get('/political-businesses')
+    assert 'Motion Business' in page
+    assert 'Postulate Business' in page
+
+    # there are no filter links that could be followed
+    assert not page.pyquery('.filter-panel a[href*="?"]')
+
+    filter_form = page.form_within('.filter-panel')
+    assert filter_form.method == 'GET'
+    assert {
+        year.attrib['value']
+        for year in page.pyquery('.filter-panel input[name="years"]')
+    } == {'2024', '2025'}
+
+    filter_form['types'] = ['motion']
+    page = filter_form.submit()
+    assert 'types=motion' in page.request.url
+    assert 'Motion Business' in page
+    assert 'Postulate Business' not in page
+    assert page.pyquery(
+        '.filter-panel input[name="types"][value="motion"]:checked')
+
+    # filters across groups are combined
+    filter_form = page.form_within('.filter-panel')
+    filter_form['years'] = ['2025']
+    page = filter_form.submit()
+    assert 'Motion Business' not in page
+    assert 'Postulate Business' not in page
+
+    # the search term is kept when filtering
+    page = client.get('/political-businesses?q=Business')
+    filter_form = page.form_within('.filter-panel')
+    assert filter_form['q'].value == 'Business'
+
+
 @pytest.mark.parametrize('access', ['public', 'secret', 'private', 'member'])
 def test_political_business_access(client: Client, access: str) -> None:
     client.login_admin()
@@ -223,7 +276,7 @@ def test_political_businesses(client_with_fts: Client) -> None:
             'Pendent Legislative',
             'Einreichungs-/Publikationsdatum',
             '02.10.2025',
-            'Kurzprotokoll',
+            'Inhalt',
             'Schriftlich beantwortet am 03.11.2025',
         ]
         for keyword in keywords:
