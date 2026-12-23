@@ -5,7 +5,7 @@ from onegov.feriennet import _, FeriennetApp
 from onegov.feriennet.forms import PeriodForm
 from onegov.feriennet.layout import PeriodCollectionLayout
 from onegov.feriennet.layout import PeriodFormLayout
-from onegov.core.elements import BackLink, Link, Confirm, Intercooler, Block
+from onegov.core.elements import Link, Confirm, Intercooler, Block
 from onegov.feriennet.models import PeriodMessage
 from sqlalchemy.exc import IntegrityError
 
@@ -243,9 +243,7 @@ def edit_period(
 
     layout = PeriodFormLayout(self, request, self.title)
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(
-        attrs={'class': 'cancel-link'},
-    )
+    layout.cancel_as_backlink = True
 
     return {
         'layout': layout,

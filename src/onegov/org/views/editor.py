@@ -2,7 +2,6 @@
 import morepath
 from webob.exc import HTTPForbidden, HTTPMethodNotAllowed, HTTPNotFound
 
-from onegov.core.elements import Link
 from onegov.core.security import Private
 from onegov.org import _, OrgApp
 from onegov.org.forms.page import MovePageForm, PageUrlForm, PageForm, LinkForm
@@ -32,11 +31,7 @@ def set_cancel_link(
 ) -> None:
     """ Points the edit mode 'Cancel' button back to the page, instead of
     the editor itself (the default), so aborting has a visible effect. """
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.return_to_url(request.link(page)),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.return_to_url(request.link(page))
 
 
 def get_form_class(
@@ -146,11 +141,7 @@ def handle_new_page(
         form.process(obj=src)
 
     layout = layout or EditorLayout(self, request, site_title)
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.link(self.page),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.link(self.page)
 
     return {
         'layout': layout,
@@ -191,11 +182,7 @@ def handle_new_root_page(
         form.process(obj=self.page)
     layout = layout or EditorLayout(self, request, site_title)
     layout.edit_mode = True
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.class_link(Organisation),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.class_link(Organisation)
 
     return {
         'layout': layout,
