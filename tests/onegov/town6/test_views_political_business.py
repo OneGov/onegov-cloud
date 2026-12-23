@@ -91,6 +91,28 @@ def test_political_businesses_filter_form(client_with_fts: Client) -> None:
     filter_form = page.form_within('.filter-panel')
     assert filter_form['q'].value == 'Business'
 
+    # no reset button is shown when no filter is active
+    page = client.get('/political-businesses')
+    assert not page.pyquery('#filter-reset-form')
+
+    # the reset button clears the filters but keeps the search term
+    page = client.get(
+        '/political-businesses?q=Business&types=motion&years=2024')
+    assert 'Motion Business' in page
+    assert 'Postulate Business' not in page
+    reset_form = page.forms['filter-reset-form']
+    assert reset_form.method == 'GET'
+    assert 'types' not in reset_form.fields
+    assert 'years' not in reset_form.fields
+    assert reset_form['q'].value == 'Business'
+    page = reset_form.submit()
+    assert 'Motion Business' in page
+    assert 'Postulate Business' in page
+    assert 'q=Business' in page.request.url
+    assert 'types' not in page.request.url
+    assert not page.pyquery(
+        '.filter-panel input[name="types"][value="motion"]:checked')
+
 
 @pytest.mark.parametrize('access', ['public', 'secret', 'private', 'member'])
 def test_political_business_access(client: Client, access: str) -> None:
