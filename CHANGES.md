@@ -1,8 +1,58 @@
 # Changes
 
+## 2026.71
+
+`2026-12-23` | [7973d3784e...6e012ae987](https://github.com/OneGov/onegov-cloud/compare/7973d3784e^...6e012ae987)
+
+### Core
+
+##### Hardens base permission rules against newer roles like `supporter`
+
+For a long time the assumption was that we would stick to the small
+number of defined roles in the core module, but we eventually caved
+and added additional roles. Some of our checks are based on the
+assumption that `member` is the only restricted role with a login,
+these have now been changed, so we're more consistent with how these
+new roles have access to objects.
+
+`Bugfix` | [OGC-3740](https://linear.app/onegovcloud/issue/OGC-3740) | [22ac772cdc](https://github.com/onegov/onegov-cloud/commit/22ac772cdcff5e3b0104f3890e9e06f9eae23a3b)
+
+### Event
+
+##### Fix missing controls when editting event in framed mode
+
+`Bugfix` | [OGC-3735](https://linear.app/onegovcloud/issue/OGC-3735) | [74e174a4eb](https://github.com/onegov/onegov-cloud/commit/74e174a4ebd022c7dd407da8fb644cc2ba7a0977)
+
+### Feriennet
+
+##### Add formcode field options in feriennet settings
+
+`Feature` | [PRO-1630](https://linear.app/projuventute/issue/PRO-1630) | [6e012ae987](https://github.com/onegov/onegov-cloud/commit/6e012ae987f82843efb353c4638722014844ad51)
+
+### Org
+
+##### Disables autocomplete in all forms with `HoneyPotFormExtension`
+
+While `autocomplete="off"` seems like the more intuitive solution, there
+are actually several browsers that ignore that and still perform auto-
+completion if they think they recognize the field based on its name.
+
+So the generally accepted workaround is to instead point them towards
+an autocomplete source that doesn't exist.
+
+We already applied the same workaround to some other honeypot fields.
+
+`Bugfix` | [OGC-3765](https://linear.app/onegovcloud/issue/OGC-3765) | [c9915ad66b](https://github.com/onegov/onegov-cloud/commit/c9915ad66bfe718bc2bce120629989bc242b5036)
+
+### Ris
+
+##### Fix complete_url applying fallback for empty meeting links
+
+`Feature` | [OGC-3757](https://linear.app/onegovcloud/issue/OGC-3757) | [7973d3784e](https://github.com/onegov/onegov-cloud/commit/7973d3784e89b6e13368c7f5523c3b3210a4dc26)
+
 ## 2026.70
 
-`2026-12-22` | [366fb10e35...ba334593ad](https://github.com/OneGov/onegov-cloud/compare/366fb10e35^...ba334593ad)
+`2026-12-22` | [366fb10e35...4c0159d0b5](https://github.com/OneGov/onegov-cloud/compare/366fb10e35^...4c0159d0b5)
 
 ### Agency
 
@@ -5737,28 +5787,4 @@ As files cannot be handled in the collection add from get_useful_data moving to 
 ##### Make meeting form more efficient
 
 `Bugfix` | [OGC-2556](https://linear.app/onegovcloud/issue/OGC-2556) | [2ebf4885f8](https://github.com/onegov/onegov-cloud/commit/2ebf4885f86055b87e1f640dcab00f1e520a98a8)
-
-## 2025.42
-
-`2025-08-19` | [49b0111cab...1ca26203ca](https://github.com/OneGov/onegov-cloud/compare/49b0111cab^...1ca26203ca)
-
-### Org
-
-##### Verify attribute exists
-
-`Bugfix` | [OGC-2547](https://linear.app/onegovcloud/issue/OGC-2547) | [d1165ed86e](https://github.com/onegov/onegov-cloud/commit/d1165ed86e0a78b1dac9c9e59c5cc74e3ccc0b4c)
-
-### Ris
-
-##### Link political business to meeting
-
-`Feature` | [OGC-2521](https://linear.app/onegovcloud/issue/OGC-2521) | [9bf54e6dbd](https://github.com/onegov/onegov-cloud/commit/9bf54e6dbd8f481ae1a3122c4538991aa54e2ae6)
-
-### Wil
-
-##### Event import: Remove imported events that are not in the current xml stream
-
-The xml stream represents a complete set of events
-
-`Bugfix` | [OGC-2447](https://linear.app/onegovcloud/issue/OGC-2447) | [1ecaa32222](https://github.com/onegov/onegov-cloud/commit/1ecaa32222f8a69e76b9a739961f3656bc73009a)
 
