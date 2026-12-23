@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-11-30 19:56+0100\n"
+"POT-Creation-Date: 2026-12-23 11:18+0100\n"
 "PO-Revision-Date: 2021-11-11 09:07+0100\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: French\n"
@@ -283,9 +283,6 @@ msgstr "E-mail utilisateur·trice"
 msgid "User Phone"
 msgstr "Téléphone utilisateur·trice"
 
-msgid "User ${field}"
-msgstr "${field} utilisateur·trice"
-
 msgid "User Emergency"
 msgstr "Contacter urgence utilisateur·trice"
 
@@ -306,6 +303,10 @@ msgstr "Utilisateur·trice a accepté conditions de participation"
 
 msgid "User Allow contact for carpooling"
 msgstr "Utilisateur·trice autorise contact pour covoiturage"
+
+#, python-format
+msgid "User ${field}"
+msgstr "${field} utilisateur·trice"
 
 msgid "Invoice Item Group"
 msgstr "Participants·es facture"
@@ -670,6 +671,105 @@ msgstr "Lieu"
 msgid "Map"
 msgstr "Carte"
 
+msgid "Mo"
+msgstr "Lu"
+
+msgid "Tu"
+msgstr "Ma"
+
+msgid "We"
+msgstr "Me"
+
+msgid "Th"
+msgstr "Je"
+
+msgid "Fr"
+msgstr "Ve"
+
+msgid "Sa"
+msgstr "Sa"
+
+msgid "Su"
+msgstr "Di"
+
+msgid "Free of Charge"
+msgstr "Inclus ou gratuit"
+
+msgid "Up to 25 CHF"
+msgstr "Jusqu'à 25 CHF"
+
+msgid "Up to 50 CHF"
+msgstr "Jusqu'à 50 CHF"
+
+msgid "Up to 100 CHF"
+msgstr "Jusqu'à 100 CHF"
+
+msgid "More than 100 CHF"
+msgstr "Plus de 100 CHF"
+
+msgid "Elapsed"
+msgstr "Passé"
+
+msgid "Now"
+msgstr "Maintenant"
+
+msgid "Scheduled"
+msgstr "Futur"
+
+msgid "Without"
+msgstr "Sans dates"
+
+msgid "Own"
+msgstr "Mes saisies"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "Half day"
+msgstr "Demi-journée"
+
+msgid "Full day"
+msgstr "Jour entier"
+
+msgid "Multiple days"
+msgstr "Plusieurs jours"
+
+msgid "Weeks"
+msgstr "Semaines"
+
+msgid "Weekdays"
+msgstr "Jours de la semaine"
+
+msgid "Municipalities"
+msgstr "Communes"
+
+msgid "Occasion"
+msgstr "Evénement"
+
+msgid "Age"
+msgstr "Âge"
+
+msgid "Price"
+msgstr "Prix"
+
+msgid "Free Spots"
+msgstr "Places disponibles"
+
+msgid "None"
+msgstr "Aucune"
+
+msgid "Few"
+msgstr "Quelques"
+
+msgid "Many"
+msgstr "Beaucoup"
+
+msgid "Advanced"
+msgstr "Elargir"
+
+msgid "State"
+msgstr "État"
+
 msgid "You already entered a child with this name"
 msgstr "Vous avec déjà saisi un enfant avec ce nom"
 
@@ -931,9 +1031,6 @@ msgstr ""
 "Utilisateurs·trices avec enfants inscrits pour des souhaits ou des "
 "réservations"
 
-msgid "State"
-msgstr "État"
-
 msgid "Role"
 msgstr "Fonction"
 
@@ -945,9 +1042,6 @@ msgstr "Prestataires"
 
 msgid "Members"
 msgstr "Members"
-
-msgid "Occasion"
-msgstr "Evénement"
 
 msgid "Useraccounts"
 msgstr "Comptes d'utilisateurs·trices "
@@ -1006,9 +1100,6 @@ msgstr "Autoriser le chevauchement"
 msgid "Allows bookings to this occasion to overlap with other bookings."
 msgstr ""
 "Autoriser le chevauchement de cette réservation avec une autre réservation."
-
-msgid "Advanced"
-msgstr "Elargir"
 
 msgid "Exempt from booking limit"
 msgstr "Possible en dehors des limites fixées pour les réservations."
@@ -1601,15 +1692,6 @@ msgstr "Voulez-vous vraiment supprimer cet·te utilisateur·trice ?"
 msgid "Delete user"
 msgstr "Supprimer l'utilisateur·trice"
 
-msgid "Half day"
-msgstr "Demi-journée"
-
-msgid "Full day"
-msgstr "Jour entier"
-
-msgid "Multiple days"
-msgstr "Plusieurs jours"
-
 msgid "Activity"
 msgstr "Activité"
 
@@ -2122,17 +2204,11 @@ msgstr "Pour cacher cette activité du site publique, vous pouvez l'archiver."
 msgid "Ticket State"
 msgstr "Statut du ticket"
 
-msgid "Age"
-msgstr "Âge"
-
 msgid "${min_age} - ${max_age} years"
 msgstr "${min_age} - ${max_age} ans"
 
 msgid "starting at ${price} CHF"
 msgstr "supplément de ${price} CHF"
-
-msgid "Free Spots"
-msgstr "Places disponibles"
 
 msgid "No free spots"
 msgstr "Pas de places disponibles"
@@ -2604,84 +2680,6 @@ msgstr "Dates importantes"
 
 msgid "URL pointing to an opening hours page"
 msgstr "URL renvoyant vers une page de dates"
-
-msgid "Mo"
-msgstr "Lu"
-
-msgid "Tu"
-msgstr "Ma"
-
-msgid "We"
-msgstr "Me"
-
-msgid "Th"
-msgstr "Je"
-
-msgid "Fr"
-msgstr "Ve"
-
-msgid "Sa"
-msgstr "Sa"
-
-msgid "Su"
-msgstr "Di"
-
-msgid "Elapsed"
-msgstr "Passé"
-
-msgid "Now"
-msgstr "Maintenant"
-
-msgid "Scheduled"
-msgstr "Futur"
-
-msgid "Without"
-msgstr "Sans dates"
-
-msgid "Free of Charge"
-msgstr "Inclus ou gratuit"
-
-msgid "Up to 25 CHF"
-msgstr "Jusqu'à 25 CHF"
-
-msgid "Up to 50 CHF"
-msgstr "Jusqu'à 50 CHF"
-
-msgid "Up to 100 CHF"
-msgstr "Jusqu'à 100 CHF"
-
-msgid "More than 100 CHF"
-msgstr "Plus de 100 CHF"
-
-msgid "None"
-msgstr "Aucune"
-
-msgid "Few"
-msgstr "Quelques"
-
-msgid "Many"
-msgstr "Beaucoup"
-
-msgid "Own"
-msgstr "Mes saisies"
-
-msgid "Duration"
-msgstr "Durée"
-
-msgid "Price"
-msgstr "Prix"
-
-msgid "Weeks"
-msgstr "Semaines"
-
-msgid "Weekdays"
-msgstr "Jours de la semaine"
-
-msgid "Municipalities"
-msgstr "Communes"
-
-msgid "Weekday"
-msgstr "Jour de la semaine"
 
 msgid "Clone"
 msgstr "Copier"
@@ -3293,11 +3291,16 @@ msgstr "Profil d'utilisateur·trice"
 msgid "Require the political municipality on registration"
 msgstr "Exiger de la municipalité politique qu'elle s'inscrive"
 
+msgid "Definition for extra fields in userprofile"
+msgstr "Définition de champs supplémentaires dans le profil d'utilisateur·trice"
+
+msgid ""
+"You can use the plus button to add new fields and then rename them as you "
+"need."
+msgstr "Vous pouvez ajouter de nouveaux champs avec le bouton plus, puis les renommer selon vos besoins."
+
 msgid "Require a SwissPass ID of attendees"
 msgstr "Exiger un ID SwissPass des participant·e·s"
-
-msgid "SwissPass ID"
-msgstr "ID SwissPass"
 
 msgid "Cancellation condition text"
 msgstr "Texte des conditions d'annulation"
@@ -3517,6 +3520,12 @@ msgstr "${count} e-mails envoyés avec succès"
 
 msgid "The submitter email is not available"
 msgstr "L'e-mail de l'expéditeur n'est pas disponible"
+
+#~ msgid "Weekday"
+#~ msgstr "Jour de la semaine"
+
+#~ msgid "SwissPass ID"
+#~ msgstr "ID SwissPass"
 
 #~ msgid "carpool"
 #~ msgstr "faire du covoiturage"
