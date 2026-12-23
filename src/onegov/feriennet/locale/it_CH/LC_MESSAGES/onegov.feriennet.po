@@ -282,6 +282,9 @@ msgstr "email utente"
 msgid "User Phone"
 msgstr "Telefono utente"
 
+msgid "User ${field}"
+msgstr "${field} utente"
+
 msgid "User Emergency"
 msgstr "Contatto in caso di emergenza utente"
 

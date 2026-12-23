@@ -12,6 +12,7 @@ from sqlalchemy.orm import contains_eager
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.form.parser.core import ParsedField
     from collections.abc import Iterator
     from onegov.activity.models import BookingPeriod
     from sqlalchemy.orm import Query, Session
@@ -40,8 +41,10 @@ class InvoiceItemExport(FeriennetExport):
         session: Session,
         period: BookingPeriod
     ) -> Iterator[Iterator[tuple[str, Any]]]:
+        additional_fields = self.additional_userprofile_fields(session)
         for item, tags, attendee in self.query(session, period):
-            yield ((k, v) for k, v in self.fields(item, tags, attendee))
+            yield ((k, v) for k, v in self.fields(
+                item, tags, attendee, additional_fields))
 
     def query(
         self,
@@ -87,11 +90,12 @@ class InvoiceItemExport(FeriennetExport):
         self,
         item: ActivityInvoiceItem,
         tags: list[str] | None,
-        attendee: Attendee
+        attendee: Attendee,
+        additional_fields: tuple[ParsedField, ...] = ()
     ) -> Iterator[tuple[str, Any]]:
 
         yield from self.invoice_item_fields(item)
         yield from self.user_fields(
-            item.invoice.user, item.invoice.period_id)
+            item.invoice.user, item.invoice.period_id, additional_fields)
         yield from self.activity_tags(tags)
         yield from self.invoice_attendee_fields(attendee)

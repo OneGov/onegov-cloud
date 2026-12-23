@@ -283,6 +283,9 @@ msgstr "E-mail utilisateur·trice"
 msgid "User Phone"
 msgstr "Téléphone utilisateur·trice"
 
+msgid "User ${field}"
+msgstr "${field} utilisateur·trice"
+
 msgid "User Emergency"
 msgstr "Contacter urgence utilisateur·trice"
 
