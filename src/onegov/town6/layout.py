@@ -107,9 +107,11 @@ if TYPE_CHECKING:
     from onegov.form.models.definition import SurveyDefinition
     from onegov.form.models.submission import SurveySubmission
     from onegov.org.models import ExtendedDirectoryEntry
+    from onegov.org.models.extensions import ContactExtension
     from onegov.org.request import PageMeta
     from onegov.page import Page
     from onegov.town6.request import TownRequest
+    from sqlalchemy.orm import Session
 
     type NavigationEntry = tuple[
         PageMeta,
@@ -293,6 +295,18 @@ class SettingsLayout(OrgSettingsLayout, DefaultLayout):
     request: TownRequest
 
 
+def contact_without_title(model: ContactExtension, session: Session) -> str:
+    # town6 drops the model's title (OGC-3748); mirrors contact_html inherit
+    if model.inherit_contact:
+        if model.contact_inherited_from is None:
+            return to_html_ul(None)
+        source = PageCollection(session).by_id(model.contact_inherited_from)
+        contact = getattr(source, 'contact', None)
+    else:
+        contact = model.contact
+    return to_html_ul(contact, with_title=False)
+
+
 @TownApp.layout(model=Topic)
 class PageLayout(OrgTopicLayout, AdjacencyListLayout):
 
@@ -301,9 +315,9 @@ class PageLayout(OrgTopicLayout, AdjacencyListLayout):
 
     @cached_property
     def contact_html(self) -> str:
-        return self.model.contact_html or to_html_ul(
-            self.org.contact
-        )
+        return contact_without_title(
+            self.model, self.request.session
+        ) or to_html_ul(self.org.contact)
 
 
 @TownApp.layout(model=News)
@@ -314,9 +328,9 @@ class NewsLayout(OrgNewsLayout, AdjacencyListLayout):
 
     @cached_property
     def contact_html(self) -> str:
-        return self.model.contact_html or to_html_ul(
-            self.org.contact, convert_dashes=False
-        )
+        return contact_without_title(
+            self.model, self.request.session
+        ) or to_html_ul(self.org.contact, convert_dashes=False)
 
 
 class EditorLayout(OrgEditorLayout, DefaultLayout):
