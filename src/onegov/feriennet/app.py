@@ -5,11 +5,13 @@ from onegov.activity import BookingPeriodCollection
 from onegov.activity import BookingPeriodInvoiceCollection
 from onegov.core import utils
 from onegov.core.orm import orm_cached
+from onegov.core.orm.cache import request_cached
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
 from onegov.feriennet.initial_content import create_new_organisation
 from onegov.feriennet.request import FeriennetRequest
 from onegov.feriennet.sponsors import load_sponsors
 from onegov.feriennet.theme import FeriennetTheme
+from onegov.form.parser import ParsedForm
 from more.content_security import UNSAFE_EVAL
 from onegov.org.app import org_content_security_policy
 from onegov.town6 import TownApp
@@ -130,6 +132,13 @@ class FeriennetApp(TownApp):
     @property
     def carpooling_enabled(self) -> bool:
         return self.org.meta.get('carpooling_enabled', False)
+
+    @request_cached
+    def additional_userprofile_fields(self) -> ParsedForm | None:
+        definition = self.org.meta.get('additional_userprofile_fields_json')
+        if definition:
+            return ParsedForm.model_validate(definition)
+        return None
 
     def get_sponsors(
         self,
@@ -283,7 +292,7 @@ def get_require_complete_userprofile() -> bool:
 @FeriennetApp.setting(section='org', name='is_complete_userprofile')
 def get_is_complete_userprofile_handler(
 ) -> Callable[[FeriennetRequest, str], bool]:
-    from onegov.feriennet.forms import UserProfileForm
+    from onegov.feriennet.forms import get_userprofile_form_class
 
     def is_complete_userprofile(
         request: FeriennetRequest,
@@ -294,7 +303,7 @@ def get_is_complete_userprofile_handler(
         user = user or UserCollection(
             request.session).by_username(username)
 
-        form = UserProfileForm()
+        form = get_userprofile_form_class(user, request)()
         form.request = request
         form.model = user
         form.on_request()

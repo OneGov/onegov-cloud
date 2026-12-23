@@ -15,6 +15,7 @@ from onegov.feriennet.forms.period import PeriodExportForm
 from onegov.feriennet.forms.period import PeriodForm
 from onegov.feriennet.forms.period import PeriodSelectForm
 from onegov.feriennet.forms.userprofile import UserProfileForm
+from onegov.feriennet.forms.userprofile import get_userprofile_form_class
 from onegov.feriennet.forms.volunteer import VolunteerForm
 from onegov.feriennet.forms.notification_template import (
     NotificationTemplateForm,
@@ -42,4 +43,5 @@ __all__ = [
     'VacationActivityForm',
     'VolunteerActivityFilterForm',
     'VolunteerForm',
+    'get_userprofile_form_class',
 ]
