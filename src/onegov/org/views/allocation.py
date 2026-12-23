@@ -326,7 +326,6 @@ def handle_edit_allocation(
 
     layout = layout or AllocationEditFormLayout(self, request)
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
 
     return {
         'layout': layout,

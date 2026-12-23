@@ -837,7 +837,6 @@ def edit_plenary_bulk_attendence(
         Link(_('Edit session'), '#')
     ]
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
     layout.editmode_links.append(
         Link(
             text=_('Delete'),
@@ -1003,7 +1002,6 @@ def edit_commission_bulk_attendence(
         Link(_('Edit session'), '#')
     ]
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
     if request.is_admin:
         layout.editmode_links.append(
             Link(

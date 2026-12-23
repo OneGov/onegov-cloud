@@ -222,7 +222,7 @@ def handle_generic_settings(
     layout = layout or SettingsLayout(self, request, title)
     layout.setting = layout.setting or title
     layout.edit_mode = True
-    layout.cancel_url = request.return_to_url(settings_url)
+    layout.cancel_url = settings_url
     request.include('fontpreview')
 
     if form.submitted(request):
@@ -518,9 +518,7 @@ def handle_event_settings(
 
     layout = layout or SettingsLayout(self, request, _('Events'))
     layout.edit_mode = True
-    layout.cancel_url = request.return_to_url(
-        request.link(self, name='settings')
-    )
+    layout.cancel_url = request.link(self, name='settings')
     layout.include_code_editor()
     request.include('fontpreview')
 

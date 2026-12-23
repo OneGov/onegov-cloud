@@ -67,7 +67,6 @@ def add_agenda_item(
     layout.breadcrumbs.append(Link(_('New'), '#'))
     layout.include_editor()
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
 
     return {
         'layout': layout,
@@ -176,7 +175,7 @@ def edit_agenda_item(
     layout = AgendaItemLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
     layout.edit_mode = True
-    layout.cancel_url = request.return_to_url(request.link(self))
+    layout.cancel_url = request.link(self)
 
     return {
         'layout': layout,

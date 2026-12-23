@@ -31,7 +31,7 @@ def set_cancel_link(
 ) -> None:
     """ Points the edit mode 'Cancel' button back to the page, instead of
     the editor itself (the default), so aborting has a visible effect. """
-    layout.cancel_url = request.return_to_url(request.link(page))
+    layout.cancel_url = request.link(page)
 
 
 def get_form_class(

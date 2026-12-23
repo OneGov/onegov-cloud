@@ -916,8 +916,7 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
         super().__init__(model, request)
 
         self.edit_mode = edit_mode
-        self._cancel_url: str | None = None
-        self.cancel_as_backlink = False
+        self.cancel_url: str | None = None
 
         # always include the common js files
         self.request.include('common')
@@ -969,33 +968,27 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
     def qr_endpoint(self) -> str:
         return self.request.class_link(QrCode)
 
-    @property
-    def cancel_url(self) -> str:
-        return self._cancel_url or self.request.link(self.model)
-
-    @cancel_url.setter
-    def cancel_url(self, url: str) -> None:
-        self._cancel_url = url
-
     @cached_property
     def editmode_links(self) -> list[Link | LinkGroup | Button]:
-        # cached: set cancel_url / cancel_as_backlink before first access
-        cancel: Link
-        if self.cancel_as_backlink:
-            cancel = BackLink(attrs={'class': 'cancel-link'})
-        else:
-            cancel = Link(
+        # cached: set cancel_url before first access. Without one the cancel
+        # control falls back to a BackLink (browser history back). A set
+        # cancel_url is wrapped in return_to_url so a return-to param wins.
+        cancel_link: Link
+        if self.cancel_url:
+            cancel_link = Link(
                 text=_('Cancel'),
-                url=self.cancel_url,
+                url=self.request.return_to_url(self.cancel_url),
                 attrs={'class': 'cancel-link'}
             )
+        else:
+            cancel_link = BackLink(attrs={'class': 'cancel-link'})
         return [
             Button(
                 text=_('Save'),
                 attrs={'class': 'save-link', 'form': 'main-form',
                        'type': 'submit'},
             ),
-            cancel,
+            cancel_link,
         ]
 
 

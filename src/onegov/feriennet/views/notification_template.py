@@ -136,9 +136,7 @@ def edit_notification(
 
     layout = NotificationTemplateLayout(self, request)
     layout.edit_mode = True
-    layout.cancel_url = request.return_to_url(
-        request.class_link(NotificationTemplateCollection)
-    )
+    layout.cancel_url = request.class_link(NotificationTemplateCollection)
 
     return {
         'title': _('Edit'),

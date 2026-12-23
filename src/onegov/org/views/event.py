@@ -498,11 +498,10 @@ def handle_edit_event(
 
     layout = layout or EventLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
-    cancel_url = (
+    layout.cancel_url = (
         request.link(view_ticket) if view_ticket is not None
         else request.link(self)
     )
-    layout.cancel_url = request.return_to_url(cancel_url)
     layout.edit_mode = True
 
     callout = None

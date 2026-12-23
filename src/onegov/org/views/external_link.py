@@ -50,8 +50,6 @@ def handle_new_external_link(
     target = self.supported_collections.get(self.type) if self.type else None
     if target:
         layout.cancel_url = request.class_link(target)
-    else:
-        layout.cancel_as_backlink = True
     layout.breadcrumbs.append(
         Link(_('New external form'), '#'),
     )

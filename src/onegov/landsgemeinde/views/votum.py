@@ -52,7 +52,6 @@ def add_votum(
     layout.breadcrumbs.append(Link(_('New'), '#'))
     layout.include_editor()
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
 
     return {
         'layout': layout,
@@ -89,8 +88,8 @@ def edit_votum(
     layout = VotumLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
     layout.edit_mode = True
-    layout.cancel_url = request.return_to_url(
-        request.link(self.agenda_item, fragment=f'votum-{self.number}')
+    layout.cancel_url = request.link(
+        self.agenda_item, fragment=f'votum-{self.number}'
     )
 
     return {

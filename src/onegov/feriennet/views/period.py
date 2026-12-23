@@ -243,7 +243,6 @@ def edit_period(
 
     layout = PeriodFormLayout(self, request, self.title)
     layout.edit_mode = True
-    layout.cancel_as_backlink = True
 
     return {
         'layout': layout,
