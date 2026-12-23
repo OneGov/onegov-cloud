@@ -501,21 +501,11 @@ def view_geojson(
         q = q.add_column(DirectoryEntry._keywords)
 
     # this could be done using a query, but that seems to be more verbose
-    # FIXME: We should create a utility function that yields visibility
-    #        based on role and access
-    if request.is_manager:
-        entries = q
-    else:
-        # guests are allowed to see public and mtan views
-        accesses = {
-            'public',
-            'mtan'
-        }
-        if request.current_username:
-            # but members can also see member views
-            accesses.add('member')
-
+    accesses = request.available_accesses
+    if accesses:
         entries = (c for c in q if not c.access or c.access in accesses)
+    else:
+        entries = q
 
     url_prefix = request.class_link(DirectoryEntry, {
         'directory_name': self.directory.name,

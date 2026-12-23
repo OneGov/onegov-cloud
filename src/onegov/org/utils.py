@@ -661,16 +661,19 @@ class AllocationEventInfo:
                         'need to be cancelled first.'
                     )
                 )
-        elif self.availability < 100.0 and self.request.has_role('member'):
-            if getattr(
+        elif (
+            self.availability < 100.0
+            and self.request.has_role('member', 'supporter')
+            and getattr(
                 self.resource,
                 'occupancy_is_visible_to_members',
                 False
-            ):
-                yield Link(
-                    _('Occupancy'),
-                    self.occupancy_link
-                )
+            )
+        ):
+            yield Link(
+                _('Occupancy'),
+                self.occupancy_link
+            )
 
     def as_dict(self) -> dict[str, Any]:
         return {

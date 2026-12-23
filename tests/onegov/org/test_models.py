@@ -78,11 +78,11 @@ def test_news(session: Session) -> None:
 
     request: Any = Bunch(**{
         'session': session,
-        'identity.role': 'member'
+        'available_accesses': ('member', 'mtan', 'public')
     })
     manager_request: Any = Bunch(**{
         'session': session,
-        'identity.role': 'editor'
+        'available_accesses': ()
     })
     collection = PageCollection(session)
     root = collection.add_root("News", type='news')
