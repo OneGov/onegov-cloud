@@ -218,7 +218,6 @@ $checklist-icon: "\f0ae";
         margin-top: 0 !important;
     }
 
-    p:has(> .title),  // tighten title against address (OGC-3748)
     p:last-child {
         margin-bottom: 0;
     }

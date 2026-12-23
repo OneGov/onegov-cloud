@@ -9,7 +9,7 @@ from onegov.core.elements import Link
 from onegov.core.utils import Bunch
 from onegov.page import Page
 from onegov.town6 import TownApp
-from onegov.town6.layout import DefaultLayout, PageLayout
+from onegov.town6.layout import DefaultLayout, NewsLayout, PageLayout
 from webtest import TestApp as Client
 
 
@@ -119,6 +119,56 @@ def test_page_layout_sidebar(session: Session) -> None:
     assert layout.sidebar_links[0].title == 'Ada'
     assert layout.sidebar_links[0].model == page.children[0].children[0]
     assert not layout.sidebar_links[0].links
+
+
+def test_page_news_layout_contact_html(session: Session) -> None:
+    # town6 drops the title the org model bakes in (OGC-3748)
+    from onegov.org.models import News, Topic
+
+    contact = '\n'.join(('Stadt Govikon', 'Hauptstrasse 20', '1000 Govikon'))
+    no_title = '<p>Stadt Govikon<br>Hauptstrasse 20<br>1000 Govikon</p>'
+
+    request = MockRequest()
+    request.session = session  # type: ignore[attr-defined]
+
+    topic = Topic(name='info', title='Info', type='topic')
+    topic.contact = contact
+    news = News(name='news', title='News', type='news')
+    news.contact = contact
+    session.add_all((topic, news))
+    session.flush()
+
+    # model keeps the title, town6 layouts drop it
+    title_span = '<span class="title">Stadt Govikon</span>'
+    assert topic.contact_html is not None
+    assert title_span in topic.contact_html
+    assert news.contact_html is not None
+    assert title_span in news.contact_html
+
+    page_layout = PageLayout(topic, request)  # type: ignore[arg-type]
+    assert page_layout.contact_html == no_title
+
+    news_layout = NewsLayout(news, request)  # type: ignore[arg-type]
+    assert news_layout.contact_html == no_title
+
+    # a topic inheriting its contact resolves through the source (no title)
+    child = Topic(name='child', title='Child', type='topic')
+    child.inherit_contact = True
+    child.contact_inherited_from = topic.id
+    session.add(child)
+    session.flush()
+
+    child_layout = PageLayout(child, request)  # type: ignore[arg-type]
+    assert child_layout.contact_html == no_title
+
+    child_news = News(name='child-news', title='Child News', type='news')
+    child_news.inherit_contact = True
+    child_news.contact_inherited_from = topic.id
+    session.add(child_news)
+    session.flush()
+
+    child_news_layout = NewsLayout(child_news, request)  # type: ignore[arg-type]
+    assert child_news_layout.contact_html == no_title
 
 
 def test_page_layout_breadcrumbs(session: Session) -> None:
