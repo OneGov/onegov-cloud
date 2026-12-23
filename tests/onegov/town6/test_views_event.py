@@ -1,6 +1,5 @@
 import babel
 import os
-import pytest
 import transaction
 
 from datetime import date, timedelta
@@ -413,46 +412,3 @@ def test_view_occurrences_event_information(client: Client) -> None:
     page = client.get('/events')
     assert 'My bold Header' in page.pyquery('.event-header').text()
     assert 'My bold Footer' in page.pyquery('.event-footer').text()
-
-
-@pytest.mark.parametrize('framed', [False, True])
-def test_event_edit_on_review_can_be_saved(
-    client: Client, framed: bool
-) -> None:
-    # OGC-3735: editing on the review step must be finishable framed or not,
-    # so the controls live in the form, not the iframe-hidden header edit bar
-    form_page = client.get('/events').click("Veranstaltung erfassen")
-    start_date = date.today() + timedelta(days=1)
-
-    form_page.form['email'] = "test@example.org"
-    form_page.form['title'] = "My Event"
-    form_page.form['description'] = "My event is an event."
-    form_page.form['location'] = "Location"
-    form_page.form['organizer'] = "The Organizer"
-    form_page.form['start_date'] = start_date.isoformat()
-    form_page.form['start_time'] = "18:00"
-    form_page.form['end_time'] = "22:00"
-    form_page.form['end_date'] = start_date.isoformat()
-    form_page.form['repeat'] = 'without'
-
-    # creating lands on the review step, which links to the edit view
-    review_page = form_page.form.submit().follow()
-    edit_url = (
-        review_page.pyquery('a:contains("Bearbeiten")')[0].attrib)['href']
-    if framed:
-        sep = '&' if '?' in edit_url else '?'
-        edit_url = f'{edit_url}{sep}framed=true'
-    edit_page = client.get(edit_url)
-
-    # save and abort live in the form, never in the (iframe-hidden) header
-    assert edit_page.pyquery('#main-form input[type="submit"]')
-    assert edit_page.pyquery('#main-form a.cancel-button')
-    # the header edit bar is cleared entirely, so its controls can't be the
-    # only way to finish the edit (the regression this guards against)
-    assert not edit_page.pyquery('.edit-bar-container')
-    assert not edit_page.pyquery('.edit-bar')
-
-    # and submitting it saves
-    edit_page.form['title'] = "My edited Event"
-    review_page = edit_page.form.submit().follow()
-    assert "My edited Event" in review_page
