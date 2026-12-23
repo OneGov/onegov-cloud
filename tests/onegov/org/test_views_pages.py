@@ -852,6 +852,13 @@ def test_view_page_as_member(client: Client) -> None:
     page = member.get('/topics/organisation')
     assert 'Test' in page
 
+    # Test if a supporter can see the page
+    supporter = client.spawn()
+    supporter.login_supporter()
+    supporter.get(page_url)
+    page = supporter.get('/topics/organisation')
+    assert 'Test' in page
+
     # Test if a visitor can not see the page
     anon = client.spawn()
     anon.get(page_url, status=403)

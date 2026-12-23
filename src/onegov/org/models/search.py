@@ -222,17 +222,15 @@ class Search(Pagination[Any]):
         #        column `groupids` to the search index if a particular result
         #        should bypass regular access checks for non-admins and check
         #        if at least one of the groups match instead.
-        role = getattr(self.request.identity, 'role', 'anonymous')
-        available_accesses = {
-            'admin': (),  # can see everything
-            'editor': (),  # can see everything
-            # FIXME: For mtan access to work properly we probably need to
-            #        split public and private content, so you can still find
-            #        an object by it's public name, but not via data that
-            #        should only be visible once authenticated.
-            'supporter': ('member', 'public'),  # TODO: 'mtan'
-            'member': ('member', 'public')  # TODO: 'mtan'
-        }.get(role, ('public',))  # TODO: 'mtan'
+        # FIXME: For mtan access to work properly we probably need to
+        #        split public and private content, so you can still find
+        #        an object by it's public name, but not via data that
+        #        should only be visible once authenticated.
+        available_accesses = tuple(
+            access
+            for access in self.request.available_accesses
+            if access != 'mtan'
+        )
         if not available_accesses and not private_search:
             # downgrade access level if private search is not possible
             available_accesses = ('member', 'public')

@@ -2,10 +2,12 @@ from onegov.chat import MessageCollection
 from onegov.core.security import Public, Personal, Private
 from onegov.core.security.roles import (
     get_roles_setting as get_roles_setting_base)
+from onegov.core.security.rules import has_permission_logged_in
 from onegov.org.app import OrgApp
 from onegov.org.models import Export, TicketNote
 from onegov.org.views.directory import DirectorySubmissionAction
 from onegov.pay import Payment, PaymentCollection
+from onegov.reservation import Resource
 from onegov.ticket import Ticket, TicketCollection
 from onegov.ticket import TicketInvoice, TicketInvoiceCollection
 from onegov.ticket.collection import ArchivedTicketCollection
@@ -161,3 +163,23 @@ def has_permission_payment_collection(
         return permission in {Public, Private, Personal}
 
     return permission in getattr(app.settings.roles, identity.role)
+
+
+@OrgApp.permission_rule(model=Resource, permission=Personal)
+def has_personal_permission_resource(
+    app: OrgApp,
+    identity: Identity,
+    model: Resource,
+    permission: type[Personal]
+) -> bool:
+
+    # HACK: Supporter needs to be able to view the occupancy of any resource
+    #       in order to process reservation tickets. Technically they get
+    #       access to slightly too many views this way, but right now
+    #       occupancy views are the only Personal views. We could clean this up
+    #       by creating a wrapper model for occupancy views, with its own
+    #       more targeted permission rule.
+    if identity.role == 'supporter':
+        return True
+
+    return has_permission_logged_in(app, identity, model, permission)

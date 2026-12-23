@@ -523,7 +523,7 @@ def test_api_events_no_n_plus_one(client: Client) -> None:
         app=client.app,
         identity=None,
         is_manager=False,
-        is_member=False,
+        available_accesses=('mtan', 'public'),
     )
     occurrences = EventApiEndpoint(request).collection.batch
     assert len(occurrences) > 1
@@ -1036,7 +1036,10 @@ def test_api_directory_no_n_plus_one_content(client: Client) -> None:
     transaction.commit()
 
     request: Any = Bunch(
-        app=client.app, session=client.app.session(), identity=None
+        app=client.app,
+        session=client.app.session(),
+        identity=None,
+        available_accesses=('mtan', 'public'),
     )
     entries = DirectoryEntryApiEndpoint(request, 'clubs').collection.batch
     assert len(entries) == 5
