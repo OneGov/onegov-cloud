@@ -3,7 +3,6 @@ import morepath
 
 from morepath.request import Response
 from onegov.core.crypto import random_token
-from onegov.core.elements import Link as CoreLink
 from onegov.core.security import Private, Public
 from onegov.event import Event, EventCollection, OccurrenceCollection
 from onegov.form import merge_forms
@@ -503,11 +502,7 @@ def handle_edit_event(
         request.link(view_ticket) if view_ticket is not None
         else request.link(self)
     )
-    layout.editmode_links[1] = CoreLink(
-        text=_('Cancel'),
-        url=request.return_to_url(cancel_url),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.return_to_url(cancel_url)
     layout.edit_mode = True
 
     callout = None
@@ -522,7 +517,8 @@ def handle_edit_event(
         'title': self.title,
         'form': form,
         'form_width': 'large',
-        'callout': callout
+        'callout': callout,
+        'framed_controls': True,
     }
 
 

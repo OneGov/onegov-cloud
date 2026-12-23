@@ -470,6 +470,10 @@
             </tal:b>
             <a tal:condition="not hide_cancel|False" class="cancel-link" href="#" data-back-link> <span i18n:translate="">Cancel</span></a>
         </tal:b>
+        <!--! framed mode hides the editbar (inside #header); views that opt in with framed_controls mirror its controls in-form, revealed by the .framed CSS class -->
+        <div class="framed-editmode-controls" tal:condition="framed_controls|nothing">
+            <tal:b repeat="link layout.editmode_links" replace="link(layout)" />
+        </div>
     </form>
 </metal:form>
 
