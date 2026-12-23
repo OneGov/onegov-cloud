@@ -50,6 +50,19 @@ def test_user_initials() -> None:
     assert user.initials == 'CB'
 
 
+def test_user_deactivate() -> None:
+    # deactivating must clear the source, otherwise a user with a source
+    # (e.g. LDAP) can no longer be reactivated through the UI (OGC-2682)
+    user = User(
+        username='nathan', password='pwd', role='editor',
+        active=True, source='ldap', source_id='nathan'
+    )
+    user.deactivate()
+    assert user.active is False
+    assert user.source is None
+    assert user.source_id is None
+
+
 def test_user_title(session: Session) -> None:
     user = User(username='admin')
     assert user.title == 'admin'

@@ -10,6 +10,7 @@ from onegov.pas.collections import PASParliamentaryGroupCollection
 from onegov.pas.collections import PartyCollection
 from onegov.pas.collections import RateSetCollection
 from onegov.pas.collections import SettlementRunCollection
+from onegov.user import UserCollection
 from tests.onegov.pas.conftest import DummyApp
 
 
@@ -271,6 +272,31 @@ def test_parliamentarian_collection(session: Session) -> None:
     # filtering
     assert parliamentarians.for_filter(active=True).query().count() == 2
     assert parliamentarians.for_filter(active=False).query().count() == 1
+
+
+def test_parliamentarian_update_user_clears_source(session: Session) -> None:
+    # disabling a parliamentarian's user must clear its source, otherwise a
+    # user with a source (e.g. LDAP) can't be reactivated via the UI
+    app: Any = DummyApp(session=session)
+    parliamentarians = PASParliamentarianCollection(app)
+    users = UserCollection(session)
+
+    parl = parliamentarians.add(first_name='a', last_name='b')
+    # an active user with a source, as an LDAP login would leave it
+    user = users.add('a@a.a', 'pw', role='editor', active=True)
+    user.source = 'ldap'
+    user.source_id = 'a'
+    parl.zg_username = 'a@a.a'
+    session.flush()
+
+    # removing the username disables the user
+    parliamentarians.update_user(parl, None)
+
+    disabled = users.by_username('a@a.a')
+    assert disabled is not None
+    assert disabled.active is False
+    assert disabled.source is None
+    assert disabled.source_id is None
 
 
 @freeze_time('2024-01-01')

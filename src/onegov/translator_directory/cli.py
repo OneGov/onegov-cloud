@@ -86,7 +86,7 @@ def fetch_users(
         for user_ in inactive:
             if user_.active:
                 log.info(f'Deactivating inactive user {user_.username}')
-            user_.active = False
+            user_.deactivate()
 
     client = LDAPClient(ldap_server, ldap_username, ldap_password)
     client.try_configuration()

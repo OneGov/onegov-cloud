@@ -369,7 +369,7 @@ def fetch_users(
         for user_ in inactive:
             if user_.active:
                 log.info(f'Deactivating inactive user {user_.username}')
-            user_.active = False
+            user_.deactivate()
             att: CourseAttendee | None = user_.attendee  # type:ignore
             if att:
                 att.active = False
