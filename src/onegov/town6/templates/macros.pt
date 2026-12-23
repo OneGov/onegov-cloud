@@ -3532,10 +3532,13 @@
                 </div>
             </li>
         </ul>
-
-        <div>
-            <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
-        </div>
+        <input type="submit" value="Apply Filters" class="button" style="margin-right: 1rem" i18n:attributes="value" />
+        <input type="submit" form="filter-reset-form" value="Reset" class="button hollow" i18n:attributes="value" tal:condition="python: any(field.data for field in filter_form)" />
+    </form>
+    <form id="filter-reset-form" action="${request.path_url}" method="GET" tal:condition="python: any(field.data for field in filter_form)">
+        <tal:b tal:repeat="param request.GET.items()">
+            <input type="hidden" name="${param[0]}" value="${param[1]}" tal:condition="param[0] not in filter_form and param[0] not in ('page', 'keywords')">
+        </tal:b>
     </form>
 </metal:filter_form>
 
