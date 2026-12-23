@@ -2008,6 +2008,7 @@ def test_userprofile_carpooling_disabled(
     profile = parent.get('/userprofile')
     assert profile.form['show_contact_data_to_others'].checked is consent
     assert profile.form['place'].value == 'New Place'
+    assert profile.form['organisation'].value == 'Parent Organisation'
 
 
 def test_userprofile_additional_fields(
@@ -2068,7 +2069,6 @@ def test_userprofile_additional_fields(
 
     profile = parent.get('/userprofile')
     assert 'weitere_angaben_allergien' not in profile.form.fields
-    assert profile.form['organisation'].value == 'Parent Organisation'
 
 
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
