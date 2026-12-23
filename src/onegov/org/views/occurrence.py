@@ -100,11 +100,9 @@ def view_occurrence(
         self.event.description or '').replace('\n', Markup('<br>'))
     session = request.session
     ticket = TicketCollection(session).by_handler_id(self.event.id.hex)
-    framed = request.GET.get('framed')
 
     return {
         'description': description,
-        'framed': framed,
         'filter_names': request.app.org.event_filter_names,
         'organizer': self.event.organizer,
         'organizer_email': self.event.organizer_email,

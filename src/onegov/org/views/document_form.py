@@ -85,11 +85,7 @@ def handle_new_document_form_page(
         Link(_('New Document Form'), request.link(self, name='new'))
     ]
     layout.edit_mode = True
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.class_link(FormCollection),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.class_link(FormCollection)
 
     return {
         'layout': layout,
@@ -128,11 +124,7 @@ def handle_edit_document_form_page(
         Link(_('Edit'), request.link(self, name='edit')),
     ]
     layout.edit_mode = True
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.class_link(FormCollection),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.class_link(FormCollection)
 
     return {
         'layout': layout,

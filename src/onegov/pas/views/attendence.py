@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 from sqlalchemy import false
 
-from onegov.core.elements import BackLink, Confirm, Intercooler, Link
+from onegov.core.elements import Confirm, Intercooler, Link
 from onegov.core.security import Private
 from onegov.core.security import Secret
 from onegov.core.templates import render_template
@@ -837,9 +837,6 @@ def edit_plenary_bulk_attendence(
         Link(_('Edit session'), '#')
     ]
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(
-        attrs={'class': 'cancel-link'},
-    )
     layout.editmode_links.append(
         Link(
             text=_('Delete'),
@@ -1005,9 +1002,6 @@ def edit_commission_bulk_attendence(
         Link(_('Edit session'), '#')
     ]
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(
-        attrs={'class': 'cancel-link'},
-    )
     if request.is_admin:
         layout.editmode_links.append(
             Link(
