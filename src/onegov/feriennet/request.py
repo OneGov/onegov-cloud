@@ -39,6 +39,18 @@ class FeriennetRequest(TownRequest[AppT]):
         return self.is_admin
 
     @cached_property
+    def available_accesses(self) -> tuple[str, ...]:
+        """ Organisers only have private access to a few select models, so
+        unlike editors in other applications, they may not list everything.
+
+        """
+
+        if self.is_organiser_only:
+            return ('member', 'mtan', 'public')
+
+        return super().available_accesses
+
+    @cached_property
     def is_admin(self) -> bool:
         """ True if the current user is an admin. """
 

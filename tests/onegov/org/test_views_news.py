@@ -63,7 +63,8 @@ def test_news(client: Client) -> None:
     assert "We have a new homepage" in page.text
     assert "It is very good" in page.text
     assert "It is lots of fun" not in page.text
-    assert "/news?filter_tags=fun" in page.text
+    assert page.pyquery(
+        '.filter-panel input[name="filter_tags"][value="fun"]')
 
     # Test RSS Feed
     page = client.get('/news?format=rss')

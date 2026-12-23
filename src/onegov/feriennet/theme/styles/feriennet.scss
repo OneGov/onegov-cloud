@@ -1168,6 +1168,55 @@ $booking-left-margin: 1.6rem;
     margin-bottom: 0;
 }
 
+/*
+    Activity filter forms (desktop dropdowns and mobile off-canvas)
+*/
+form.activity-filters {
+    li.accordion-item {
+        display: initial;
+        align-items: initial;
+        margin-bottom: 0;
+    }
+
+    .filter-panel ul {
+        list-style: none;
+        margin: 0 0 .75rem;
+        padding: 0;
+
+        li:not(.checkbox-actions) {
+            display: inline-block;
+            font-size: .875rem;
+            padding: 0;
+            margin: 0 4px 8px 0;
+
+            input[type="checkbox"], input[type="radio"] {
+                display: none;
+
+                & + label {
+                    @include rounded-corners;
+                    @include label;
+                    background: $smoke;
+                    transition: all linear 200ms;
+                    border: 1px solid $smoke;
+                    color: $body-font-color;
+                    padding: .7rem;
+                    display: inline-block;
+                    font-size: .8rem;
+                    line-height: .8rem;
+                    white-space: normal;
+                    margin: 0;
+                }
+
+                &:checked + label, & + label:hover {
+                    @include primary-color-background;
+                    background: $primary-color;
+                    border: 1px solid $primary-color;
+                }
+            }
+        }
+    }
+}
+
 .legend-panel {
     .legend {
         margin-left: 1.6em;
@@ -3308,5 +3357,33 @@ $booking-left-margin: 1.6rem;
         &.not-enough {
             background: $orange-pastel;
         }
+    }
+}
+
+.field-definition {
+    #formcode-snippet-date-and-time,
+    #formcode-snippet-date,
+    #formcode-snippet-time,
+    #formcode-snippet-files,
+    #formcode-snippet-image,
+    #formcode-snippet-document,
+    #formcode-snippet-extended,
+    #formcode-snippet-iban,
+    #formcode-snippet-swiss-social-security-number,
+    #formcode-snippet-swiss-business-identifier,
+    #formcode-snippet-swiss-vat-number,
+    #formcode-snippet-markdown,
+    #formcode-snippet-documents--multiple-upload,
+    #formcode-snippet-percentage,
+    #formcode-snippet-amount-with-price,
+    #formcode-snippet-animal-identification-number--microchip-nr--,
+    #formcode-snippet-password,
+    #formcode-snippet-subfields-depending-on-choice,
+    #formcode-snippet-website,
+    #formcode-snippet-video-link,
+    #formcode-snippet-comment,
+    #formcode-snippet-example-comment
+     {
+        display: none;
     }
 }

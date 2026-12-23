@@ -611,6 +611,16 @@ def test_directory_visibility(client: Client) -> None:
     assert anon.get('/directories/clubs/soccer-club', status=403)
 
     page = client.get('/directories/clubs/soccer-club').click("Bearbeiten")
+    page.form['access'] = 'member'
+    page.form.submit()
+
+    supporter = client.spawn()
+    supporter.login_supporter()
+    assert "Soccer" in supporter.get('/directories/clubs')
+    assert "Soccer" in supporter.get('/directories/clubs/soccer-club')
+    assert "Soccer" not in anon.get('/directories/clubs')
+
+    page = client.get('/directories/clubs/soccer-club').click("Bearbeiten")
     page.form['access'] = 'public'
     page.form.submit()
 
@@ -733,17 +743,20 @@ def test_bug_semicolons_in_choices_with_filters(client: Client) -> None:
     page = client.get('/directories/choices')
     assert 'B (1)' in page
 
-    # Get the url with the filter
-    url = page.pyquery('.blank-label > a')[0].attrib['href']
-    assert {
-        link.attrib.get('rel') for link in page.pyquery('.blank-label > a')
-    } == {'nofollow'}
-    page = client.get(url)
-    assert 'Choices' in page
-
     # Test that ordering is as defined by form and not alphabetically
-    tags = page.pyquery('ul.tags a')
-    assert [t.text for t in tags] == [f'{test_label} (1)', 'B (1)', 'C (1)']
+    labels = page.pyquery('.filter-panel input[name="choice"] + label')
+    assert [label.text for label in labels] == [
+        'Alle', f'{test_label} (1)', 'B (1)', 'C (1)'
+    ]
+
+    # Filter using the GET form
+    filter_form = page.form_within('.filter-panel')
+    filter_form['choice'] = test_label
+    page = filter_form.submit()
+    assert 'Choices' in page
+    assert page.pyquery(
+        '.filter-panel input[name="choice"]:checked'
+    )[0].attrib['value'] == test_label
 
 
 def test_directory_export(client: Client) -> None:
@@ -801,16 +814,17 @@ def test_directory_export(client: Client) -> None:
     assert events is not None
     export_page = client.get('/directories/events/+export')
 
-    # Does not find A (1) link by its text otherwise
-    filtered_url = export_page.pyquery(
-        '.filter-panel a:first-of-type')[0].attrib['href']
+    filter_form = export_page.form_within('.filter-panel')
+    filter_form['category'] = ['A']
+    export_page = filter_form.submit()
+    assert export_page.request.path.endswith('/+export')
+    assert 'Einträge im Export: 1' in export_page
 
-    export_page = client.get(filtered_url)
-    export_page.form['file_format'] = 'csv'
-    export_view = export_page.form.submit()
+    export_form = export_page.forms['main-form']
+    export_form['file_format'] = 'csv'
+    export_view = export_form.submit()
     export_view_url = export_view.headers['location']
-    assert URL(export_page.request.url).query_param('keywords') == \
-           (URL(export_view_url).query_param('keywords') or None)
+    assert URL(export_view_url).query_param('keywords') == 'category:A'
 
     resp = export_view.follow()
     filename = extract_filename_from_response(resp)

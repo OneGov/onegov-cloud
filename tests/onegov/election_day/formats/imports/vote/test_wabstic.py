@@ -401,6 +401,68 @@ def test_import_wabstic_vote_expats(session: Session) -> None:
                 assert result is None
 
 
+def test_import_wabstic_vote_expats_hint(session: Session) -> None:
+    session.add(
+        Vote(title='vote', domain='federation', date=date(2017, 2, 12))
+    )
+    session.flush()
+    vote = session.query(Vote).one()
+    vote.has_expats = True
+    principal = Canton(canton='sg')
+
+    def gemeinde_line(entity_id: str) -> str:
+        return ','.join((
+            'Eidg', '0', '0',
+            entity_id,  # BfsNrGemeinde
+            '2000',  # Sperrung
+            '100',  # Stimmberechtigte
+            '0',  # StmUngueltig
+            '1',  # StmLeer
+            '', '', '', '', '', '', '', '', '',
+        ))
+
+    gemeinde_header = ','.join((
+        'Art', 'SortWahlkreis', 'SortGeschaeft', 'BfsNrGemeinde', 'Sperrung',
+        'Stimmberechtigte', 'StmUngueltig', 'StmLeer', 'StmHGJa', 'StmHGNein',
+        'StmHGOhneAw', 'StmN1Ja', 'StmN1Nein', 'StmN1OhneAw', 'StmN2Ja',
+        'StmN2Nein', 'StmN2OhneAw',
+    ))
+
+    # unlisted id above threshold stays unknown (not folded); one deduped hint
+    errors = import_vote_wabstic(
+        vote, principal, '0', '0',
+        BytesIO((
+            '\n'.join((
+                ','.join((
+                    'Art', 'SortWahlkreis', 'SortGeschaeft',
+                    'Ausmittlungsstand', 'AnzGdePendent'
+                )),
+                ','.join(('Eidg', '0', '0', '0', '1')),
+            ))
+        ).encode('utf-8')),
+        'text/plain',
+        BytesIO((
+            '\n'.join((
+                gemeinde_header,
+                gemeinde_line('9170'),
+                gemeinde_line('12345'),
+                gemeinde_line('12345'),
+            ))
+        ).encode('utf-8')),
+        'text/plain'
+    )
+
+    messages = [
+        e.error.interpolate()  # type: ignore[attr-defined]
+        for e in errors
+    ]
+
+    # one report-hint, deduped across both 12345 lines
+    report_hints = [m for m in messages if 'please report it to us' in m]
+    assert len(report_hints) == 1
+    assert '12345' in report_hints[0]
+
+
 def test_import_wabstic_vote_temporary_results(session: Session) -> None:
     session.add(
         Vote(title='vote', domain='federation', date=date(2017, 2, 12))

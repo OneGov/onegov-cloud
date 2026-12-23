@@ -2601,6 +2601,30 @@
     </form>
 </metal:inline_search>
 
+<metal:filter_form define-macro="filter_form">
+    <form action="${request.path_url}" method="GET">
+        <h2 i18n:translate>Filters</h2>
+        <tal:b tal:repeat="param request.GET.items()">
+            <input type="hidden" name="${param[0]}" value="${param[1]}"
+                   tal:condition="param[0] not in filter_form and param[0] not in ('page', 'keywords')">
+        </tal:b>
+        <ul class="accordion" data-accordion data-options="multi_expand:${'true' if filter_form.requires_multi_expand else 'false'};">
+            <li class="accordion-navigation" tal:repeat="field filter_form">
+                <a href="#filter-panel-${field.id}">
+                    <span class="h5">${field.label.text}</span>
+                </a>
+                <div id="filter-panel-${field.id}" class="content${' active' if field.data else ''}">
+                    ${field()}
+                </div>
+            </li>
+        </ul>
+
+        <div>
+            <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
+        </div>
+    </form>
+</metal:filter_form>
+
 <metal:directory_search define-macro="directory_search">
     <?python request.include('inline-search') ?>
     <form id="inline-search" class="searchbox" action="${action}" method="GET">

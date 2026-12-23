@@ -1,3 +1,5 @@
+import json
+
 from babel import Locale
 from decimal import Decimal
 from decimal import ROUND_HALF_UP
@@ -15,6 +17,7 @@ from onegov.swissvotes.collections import SwissVoteCollection
 from onegov.swissvotes.collections import TranslatablePageCollection
 from onegov.swissvotes.models import TranslatablePageMove
 from onegov.user import Auth
+from urllib.parse import urlsplit
 
 
 from typing import Any
@@ -39,10 +42,35 @@ class DefaultLayout(ChameleonLayout):
         self.request.include('frameworks')
         self.request.include('chosen')
         self.request.include('common')
-        if 'swissvotes.ch' in request.url:
-            self.request.include('stats')
 
         self.pages = TranslatablePageCollection(self.request.session)
+
+    @cached_property
+    def plausible_script_url(self) -> str | None:
+        host = urlsplit(self.request.application_url).hostname or ''
+        if host != 'swissvotes.ch' and not host.endswith('.swissvotes.ch'):
+            return None
+
+        origin = 'https://analytics.seantis.ch'
+        script = f'{origin}/js/pa-2Go5KhORR-V_DF_pF0jIA.js'
+        self.request.content_security_policy.script_src.add(script)
+        self.request.content_security_policy.connect_src.add(origin)
+        return script
+
+    @cached_property
+    def plausible_init_options(self) -> Markup:
+        # NOTE: fileExtensions replaces Plausible's default list, so we
+        #       repeat the defaults and add SAV and DTA
+        file_extensions = [
+            'pdf', 'xlsx', 'docx', 'txt', 'rtf', 'csv', 'exe', 'key', 'pps',
+            'ppt', 'pptx', '7z', 'pkg', 'rar', 'gz', 'zip', 'avi', 'mov',
+            'mp4', 'mpeg', 'wmv', 'midi', 'mp3', 'wav', 'wma', 'dmg',
+            'sav', 'dta'
+        ]
+        return Markup(json.dumps({  # nosec: B704
+            'outboundLinks': True,
+            'fileDownloads': {'fileExtensions': file_extensions},
+        }))
 
     @property
     def on_homepage(self) -> bool:

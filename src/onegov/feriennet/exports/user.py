@@ -7,6 +7,7 @@ from onegov.user import UserCollection, User
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.form.parser.core import ParsedField
     from collections.abc import Iterator
     from sqlalchemy.orm import Query, Session
 
@@ -36,8 +37,14 @@ class UserExport(FeriennetExport):
         session: Session
     ) -> Iterator[Iterator[tuple[str, Any]]]:
 
+        additional_fields = self.additional_userprofile_fields(session)
         for user in self.query(session):
-            yield ((k, v) for k, v in self.fields(user))
+            yield ((k, v) for k, v in self.fields(user, additional_fields))
 
-    def fields(self, user: User) -> Iterator[tuple[str, Any]]:
-        yield from self.user_fields(user)
+    def fields(
+        self,
+        user: User,
+        additional_fields: tuple[ParsedField, ...] = ()
+    ) -> Iterator[tuple[str, Any]]:
+        yield from self.user_fields(
+            user, additional_fields=additional_fields)

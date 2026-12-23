@@ -45,6 +45,24 @@ def get_vacation_activities(
     filter: dict[str, list[str]] | None = None
 ) -> VacationActivityCollection:
 
+    get_keywords: dict[str, list[str]] = {
+        param: values
+        for param in request.GET
+        # the filter form uses the keys of the filter as parameters
+        if param in ActivityFilter.__slots__
+        if param != 'volunteers'
+        if (values := [v for v in request.GET.getall(param) if v])
+    }
+    if not filter:
+        filter = get_keywords
+    else:
+        # merge the two dict of lists
+        for keyword, values in get_keywords.items():
+            for value in filter.get(keyword, ()):
+                if value not in values:
+                    values.append(value)
+        filter |= get_keywords
+
     filter_obj = ActivityFilter(**filter) if filter else ActivityFilter()
 
     if not request.is_organiser:

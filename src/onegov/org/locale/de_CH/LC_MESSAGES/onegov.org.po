@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-12-01 13:26+0100\n"
+"POT-Creation-Date: 2026-12-17 10:59+0100\n"
 "PO-Revision-Date: 2026-08-14 12:33+0200\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: German\n"
@@ -168,6 +168,8 @@ msgstr "Abgeschlossen"
 msgid "Archived"
 msgstr "Archiviert"
 
+#.
+#. allows unselecting the filter again
 msgid "All"
 msgstr "Alle"
 
@@ -221,8 +223,8 @@ msgstr "Täglicher Newsletter ${time}"
 msgid "${org} OneGov Cloud Status"
 msgstr "${org} OneGov Cloud Status"
 
-#.
 #. get the resource titles and ids
+#.
 msgid "General"
 msgstr "Allgemein"
 
@@ -236,12 +238,6 @@ msgstr "Erinnerung: Ihre Reservation für ${resource}"
 
 msgid "Reminder: your upcoming reservations"
 msgstr "Erinnerung: Ihre bevorstehenden Reservationen"
-
-msgid "Your Chat has been turned into a ticket"
-msgstr "Aus ihrem Chat wurde ein Ticket erstellt"
-
-msgid "New ticket"
-msgstr "Neues Ticket"
 
 msgid "Activate/deactivate modules"
 msgstr "Module aktivieren/deaktivieren"
@@ -1181,6 +1177,33 @@ msgstr "Hinzufügen"
 msgid "Remove"
 msgstr "Entfernen"
 
+msgid "Tag"
+msgstr "Schlagwort"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgid "This weekend"
+msgstr "Dieses Wochenende"
+
+msgid "This week"
+msgstr "Diese Woche"
+
+msgid "This month"
+msgstr "Diesen Monat"
+
+msgid "Past events"
+msgstr "Vergangene Veranstaltungen"
+
+msgid "Custom date range"
+msgstr "Benutzerdefinierter Zeitraum"
+
 msgid "Clear"
 msgstr "Löschen"
 
@@ -1625,6 +1648,12 @@ msgstr "Ziel"
 msgid "Invalid destination selected"
 msgstr "Ungültiger Zielort gewählt"
 
+msgid "Hashtags"
+msgstr "Hashtags"
+
+msgid "Years"
+msgstr "Jahre"
+
 msgid "Gender"
 msgstr "Geschlecht"
 
@@ -1704,6 +1733,18 @@ msgstr "Interessensbindung"
 msgid "Category"
 msgstr "Kategorie"
 
+msgid "State"
+msgstr "Status"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Political Party"
+msgstr "Partei"
+
 msgid "Parliamentary group"
 msgstr "Fraktion"
 
@@ -1773,9 +1814,6 @@ msgstr "Geboren"
 msgid "Profession"
 msgstr "Beruf"
 
-msgid "Political Party"
-msgstr "Partei"
-
 msgid "Parliamentary Group"
 msgstr "Fraktion"
 
@@ -1821,9 +1859,6 @@ msgstr "Status"
 msgid "Submission/publication date"
 msgstr "Einreichungs-/Publikationsdatum"
 
-msgid "Brief minutes"
-msgstr "Kurzprotokoll"
-
 msgid "Parliamentary Group(s)"
 msgstr "Fraktion(en)"
 
@@ -1833,8 +1868,11 @@ msgstr "Keine aktiven Fraktionen"
 msgid "Participations"
 msgstr "Verfasser / Beteiligte"
 
-msgid "Tag"
-msgstr "Schlagwort"
+msgid "Business Type"
+msgstr "Geschäftsart"
+
+msgid "Year"
+msgstr "Jahr"
 
 msgid "Starting at"
 msgstr "Von"
@@ -3155,6 +3193,13 @@ msgid "Duration from audit trail entry creation until deleted automatically"
 msgstr ""
 "Dauer vom Erstellen eines Audit-Trail-Eintrags bis zum automatischen Löschen"
 
+msgid ""
+"The audit trail records changes to content and users, including who made "
+"them and when."
+msgstr ""
+"Der Audit Trail erfasst Änderungen an Inhalten und Benutzern, inklusive wer "
+"sie wann vorgenommen hat."
+
 msgid "Firebase adminsdk credentials (JSON)"
 msgstr "Firebase adminsdk Zugangsdaten (JSON)"
 
@@ -3327,8 +3372,8 @@ msgstr "Kurzer Name um den Textbaustein zu identifizieren"
 msgid "Your note about this ticket"
 msgstr "Ihre Notiz zu dem Ticket"
 
-msgid "Attachment"
-msgstr "Anhang"
+msgid "Attachments"
+msgstr "Anhänge"
 
 msgid "Message"
 msgstr "Nachricht"
@@ -3362,6 +3407,9 @@ msgid "You can send a copy of the message to one or more recipients"
 msgstr ""
 "Sie können eine Kopie der Nachricht an einen oder mehrere Empfänger senden"
 
+msgid "Attachment"
+msgstr "Anhang"
+
 msgid "Email"
 msgstr "E-Mail"
 
@@ -3382,15 +3430,6 @@ msgstr "Supporter"
 
 msgid "Member"
 msgstr "Mitglied"
-
-msgid "State"
-msgstr "Status"
-
-msgid "Active"
-msgstr "Aktiv"
-
-msgid "Inactive"
-msgstr "Inaktiv"
 
 msgid "Yubikey"
 msgstr "YubiKey"
@@ -4177,9 +4216,6 @@ msgstr "Fotoalbum"
 msgid "In future"
 msgstr "In Zukunft"
 
-msgid "This month"
-msgstr "Diesen Monat"
-
 msgid "Last month"
 msgstr "Letzter Monat"
 
@@ -4523,9 +4559,6 @@ msgstr "Eintrag abweisen"
 msgid "Do you really want to reject this entry?"
 msgstr "Möchten Sie diesen Eintrag wirklich abweisen?"
 
-msgid "Chats"
-msgstr "Chats"
-
 msgid "Volunteer"
 msgstr "Hilfsperson"
 
@@ -4671,9 +4704,6 @@ msgstr "Die Publikation \"${title}\" ist abgelaufen."
 #, python-format
 msgid "This document certifies the publication \"${title}\" as follows."
 msgstr "Dieses Dokument bescheinigt die Publikation \"${title}\" wie folgt."
-
-msgid "Attachments"
-msgstr "Anhänge"
 
 msgid "Size"
 msgstr "Grösse"
@@ -5138,6 +5168,16 @@ msgstr "Direkt zu ..."
 msgid "User manual"
 msgstr "Benutzerhandbuch"
 
+msgid ""
+"Data minimisation isn't set up yet. To keep personal data minimal, please "
+"review your"
+msgstr ""
+"Die Datensparsamkeit ist noch nicht eingerichtet. Um personenbezogene Daten "
+"möglichst gering zu halten, überprüfen Sie bitte Ihre"
+
+msgid "Data retention settings"
+msgstr "Einstellungen zur Datensparsamkeit"
+
 msgid "Back to the homepage"
 msgstr "Zurück zur Startseite"
 
@@ -5282,9 +5322,6 @@ msgstr "Listen-Vorschau"
 msgid "Additional Information"
 msgstr "Zusätzliche Informationen"
 
-msgid "Location"
-msgstr "Ort"
-
 msgid "Date and time"
 msgstr "Datum und Zeit"
 
@@ -5293,9 +5330,6 @@ msgstr "Wiederholungen"
 
 msgid "No events found."
 msgstr "Keine Veranstaltungen gefunden."
-
-msgid "Past events"
-msgstr "Vergangene Veranstaltungen"
 
 msgid "Filter by date"
 msgstr "Nach Datum filtern"
@@ -5513,6 +5547,9 @@ msgstr "Noch keine Eingaben."
 
 msgid "Number of participants"
 msgstr "Anzahl Teilnehmer"
+
+msgid "Apply Filters"
+msgstr "Filter anwenden"
 
 msgid "Hello!"
 msgstr "Guten Tag"
@@ -6016,16 +6053,6 @@ msgstr "Ticket ansehen"
 msgid "Your request has been reopened"
 msgstr "Ihre Anfrage wurde wieder eröffnet"
 
-msgid ""
-"Your chat has been turned into a ticket. We will take care of your request "
-"and get back to you as soon as new information is available."
-msgstr ""
-"Ihr Chat wurde in ein Ticket umgewandelt. Wir werden uns um Ihre Anfrage "
-"kümmern und uns bei Ihnen melden, sobald neue Informationen verfügbar sind."
-
-msgid "Below you can see your chat conversation:"
-msgstr "Nachfolgend sehen Sie Ihre Chat-Konversation:"
-
 msgid "This is what happend on the ${org} website over the past week:"
 msgstr ""
 "Folgendes ist während der letzten Woche auf der ${org} Webseite geschehen:"
@@ -6317,9 +6344,6 @@ msgstr "Elektronische Visitenkarte (vCard)"
 
 msgid "No publications"
 msgstr "Keine Publikationen"
-
-msgid "Years"
-msgstr "Jahre"
 
 msgid ""
 "You can search through the content of all listed files by using the search "
@@ -6939,6 +6963,9 @@ msgstr ""
 "Start/Ende existieren und dass sie über diese Daten hinaus in den "
 "angegebenen Intervallen verlängert werden."
 
+msgid "Availability period not found"
+msgstr "Verfügbarkeitszeitraum nicht gefunden"
+
 #, python-format
 msgid ""
 "Availability period updated. ${deleted} allocations removed, ${updated} "
@@ -6947,9 +6974,6 @@ msgstr ""
 "Verfügbarkeitszeitraum aktualisiert. ${deleted} Verfügbarkeiten entfernt, $"
 "{updated} Verfügbarkeiten angepasst und ${created} neue Verfügbarkeiten "
 "erstellt."
-
-msgid "Availability period not found"
-msgstr "Verfügbarkeitszeitraum nicht gefunden"
 
 msgid "Edit availabilty period"
 msgstr "Verfügbarkeitszeitraum bearbeiten"
@@ -7331,6 +7355,9 @@ msgstr "Neues Dokumentenformular"
 msgid "Edit Document Form"
 msgstr "Dokumentenformular bearbeiten"
 
+msgid "Invalid clipboard content"
+msgstr "Ungültiger Inhalt in der Zwischenablage"
+
 msgid "News Settings"
 msgstr "News Einstellungen"
 
@@ -7398,6 +7425,9 @@ msgstr "Veranstaltung hinzufügen"
 
 msgid "Your request has been registered"
 msgstr "Ihre Anfrage wurde erfasst"
+
+msgid "New ticket"
+msgstr "Neues Ticket"
 
 msgid "Your request could not be accepted automatically!"
 msgstr "Ihre Anfrage konnte nicht automatisch verarbeitet werden!"
@@ -7691,9 +7721,6 @@ msgstr "Ein neuer Newsletter wurde hinzugefügt"
 msgid "New Newsletter"
 msgstr "Neuer Newsletter"
 
-msgid "Invalid clipboard content"
-msgstr "Ungültiger Inhalt in der Zwischenablage"
-
 msgid "Newsletter pasted successfully"
 msgstr "Newsletter erfolgreich eingefügt"
 
@@ -7746,18 +7773,6 @@ msgid "The same format as the export (XLSX) can be used for the import."
 msgstr ""
 "Für den Import kann das gleiche Format wie für den Export (XLSX) verwendet "
 "werden."
-
-msgid "Today"
-msgstr "Heute"
-
-msgid "Tomorrow"
-msgstr "Morgen"
-
-msgid "This weekend"
-msgstr "Dieses Wochenende"
-
-msgid "This week"
-msgstr "Diese Woche"
 
 msgid "Event Export"
 msgstr "Veranstaltungs-Export"
@@ -8118,8 +8133,8 @@ msgstr ""
 "Ihre Stornierungsanfrage wurde eingereicht. Sie werden benachrichtigt, "
 "sobald sie bearbeitet wurde."
 
-#. We adjust the wording for users that do not know what a ticket is
 #.
+#. We adjust the wording for users that do not know what a ticket is
 msgid "Request Status"
 msgstr "Status Anfrage"
 
@@ -8700,17 +8715,25 @@ msgstr "Ein Konto wurde für Sie erstellt"
 msgid "The user was created successfully"
 msgstr "Der Benutzer wurde erfolgreich erstellt"
 
-msgid "Data minimisation isn't set up yet. To keep personal data minimal, please review your"
-msgstr "Die Datensparsamkeit ist noch nicht eingerichtet. Um personenbezogene Daten möglichst gering zu halten, überprüfen Sie bitte Ihre"
-
-msgid "Data retention settings"
-msgstr "Einstellungen zur Datensparsamkeit"
-
-msgid "The audit trail records changes to content and users, including who made them and when."
-msgstr "Der Audit Trail erfasst Änderungen an Inhalten und Benutzern, inklusive wer sie wann vorgenommen hat."
-
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Bitte geben Sie ihre E-Mail Adresse ein um fortzufahren"
+
+#~ msgid "Your Chat has been turned into a ticket"
+#~ msgstr "Aus ihrem Chat wurde ein Ticket erstellt"
+
+#~ msgid "Chats"
+#~ msgstr "Chats"
+
+#~ msgid ""
+#~ "Your chat has been turned into a ticket. We will take care of your "
+#~ "request and get back to you as soon as new information is available."
+#~ msgstr ""
+#~ "Ihr Chat wurde in ein Ticket umgewandelt. Wir werden uns um Ihre Anfrage "
+#~ "kümmern und uns bei Ihnen melden, sobald neue Informationen verfügbar "
+#~ "sind."
+
+#~ msgid "Below you can see your chat conversation:"
+#~ msgstr "Nachfolgend sehen Sie Ihre Chat-Konversation:"
 
 #~ msgid ""
 #~ "The contact information is displayed in the sidebar without field names."

@@ -2605,42 +2605,6 @@ h2.ticket-group-subtitle {
     }
 }
 
-.news-years {
-    list-style: none;
-    margin-left: 0;
-    padding: 0;
-
-    li {
-        display: inline;
-
-        + li::before {
-            content: '/';
-        }
-
-        &.active {
-            font-weight: bold;
-        }
-    }
-}
-
-.news-tags {
-    list-style: none;
-    margin-left: 0;
-    padding: 0;
-
-    li {
-        display: inline;
-
-        ::before {
-            content: '#';
-        }
-
-        &.active {
-            font-weight: bold;
-        }
-    }
-}
-
 .all-news {
     font-size: .875rem;
     font-weight: 500;
@@ -5307,6 +5271,62 @@ ul.recipients {
 
     .filters ul + ul {
         margin-top: .5rem;
+    }
+
+    form .accordion {
+        margin-bottom: 1em;
+    }
+
+    form li.accordion-navigation {
+        display: initial;
+        align-items: initial;
+        margin-bottom: 0;
+
+        > a {
+            display: block !important;
+
+            .h5 {
+                font-size: 1rem;
+            }
+        }
+
+        .content {
+            padding: .25rem .25rem .5rem .5rem !important;
+            margin: 0;
+            border: 1px solid #cbcccc;
+            border-top-width: 0;
+
+            ul {
+                margin: 0;
+            }
+        }
+
+        .content li:not(.checkbox-actions) {
+            display: inline-block;
+            font-size: .875rem;
+            padding: 0;
+            margin: 0 4px 0 0;
+
+            input[type="checkbox"], input[type="radio"] {
+                display: none;
+
+                & + label {
+                    @include label($bg: $white);
+                    border: 1px solid #cbcccc;
+                    padding: .7rem;
+                    display: inline-block;
+                    font-size: .8rem;
+                    line-height: .8rem;
+                    white-space: normal;
+                    margin: 0;
+                }
+
+                &:checked + label, & + label:hover {
+                    @include primary-color-background;
+                    border: 1px solid $primary-color;
+                }
+            }
+        }
     }
 }
 

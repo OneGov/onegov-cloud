@@ -791,7 +791,7 @@ def edit_plenary_bulk_attendence(
                     'layout': AttendenceCollectionLayout(self, request),
                     'title': _('Edit bulk: plenary session'),
                     'form': form,
-                    'form_width': 'large'
+                    'form_width': 'full'
                 }
 
         data = form.get_useful_data()
@@ -866,7 +866,7 @@ def edit_plenary_bulk_attendence(
         'layout': layout,
         'title': _('Edit bulk: plenary session'),
         'form': form,
-        'form_width': 'large'
+        'form_width': 'full'
     }
 
 

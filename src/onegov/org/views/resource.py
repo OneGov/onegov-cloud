@@ -1092,14 +1092,15 @@ def view_resources_json(
         # NOTE: Only logged in users can see occupancy
         return {}
 
-    filter_occupancy = is_occupancy and request.has_role('member')
+    filter_occupancy = is_occupancy and not request.is_manager
 
     def transform(resource: Resource) -> JSON_ro | None:
         # NOTE: Exclude resources where members are not allowed to see
-        #       the occupancy
+        #       the occupancy. This includes supporters, since they only
+        #       need the occupancy of the resource in their ticket.
         if (
             filter_occupancy
-            and not getattr(self, 'occupancy_is_visible_to_members', False)
+            and not getattr(resource, 'occupancy_is_visible_to_members', False)
         ):
             return None
 
@@ -1515,9 +1516,10 @@ def get_date_range(
 
 
 def assert_visible_by_members(self: Resource, request: OrgRequest) -> None:
-    # for members check if they're actually allowed to see this
+    # managers and supporters can always see this, for everyone else we
+    # check if they're actually allowed to see this
     if (
-        request.has_role('member')
+        not (request.is_manager or request.is_supporter)
         and not getattr(self, 'occupancy_is_visible_to_members', False)
     ):
         raise exc.HTTPForbidden()
