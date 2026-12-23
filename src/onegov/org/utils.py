@@ -334,6 +334,8 @@ def render_time_range(start: datetime | time, end: datetime | time) -> str:
 
 def complete_url(url: str | None) -> str | None:
     # fixes erroneous data retrospectively
+    if not url or not url.strip():
+        return None
     if url == 'https://' or url == 'https://keine':
         return None
     if url is None or url.startswith(('http://', 'https://', '/')):
