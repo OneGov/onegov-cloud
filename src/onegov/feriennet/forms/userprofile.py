@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.feriennet.request import FeriennetRequest
     from onegov.user import User
+    from onegov.form.parser import ParsedForm
 
 
 class UserProfileForm(Form):
@@ -25,7 +26,7 @@ class UserProfileForm(Form):
 
     request: FeriennetRequest
 
-    extra_fields = (
+    extra_fields: tuple[str, ...] = (
         'salutation',
         'organisation',
         'address',
@@ -277,3 +278,31 @@ class UserProfileForm(Form):
 
                 default = getattr(self, key).default
                 getattr(self, key).data = modeldata.get(key, default)
+
+
+def userprofile_form_class(parsed: ParsedForm) -> type[UserProfileForm]:
+    """ Returns the feriennet userprofile form extended by the fields
+    of the given parsed form. The values of the additional fields are
+    stored in the user's data like the other extra fields.
+
+    """
+    form_class = parsed.form_class(UserProfileForm)
+    form_class.extra_fields = (
+        *UserProfileForm.extra_fields,
+        *(field.id for field in parsed.flattened_fields)
+    )
+    return form_class
+
+
+def get_userprofile_form_class(
+    model: object,
+    request: FeriennetRequest
+) -> type[UserProfileForm]:
+    """ Returns the userprofile form including the additional fields
+    configured in the feriennet settings.
+
+    """
+    parsed = request.app.additional_userprofile_fields
+    if parsed is None:
+        return UserProfileForm
+    return userprofile_form_class(parsed)

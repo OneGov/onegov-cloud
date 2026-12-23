@@ -12,7 +12,8 @@ from onegov.feriennet.exports.const import ROLES
 from onegov.feriennet.exports.const import SALUTATIONS
 from onegov.feriennet.exports.const import STATES
 from onegov.feriennet.utils import decode_name, tos_accepted_periods
-from onegov.org.models import Export
+from onegov.form.parser import ParsedForm
+from onegov.org.models import Export, Organisation
 from turbohtml import unescape
 
 
@@ -22,7 +23,9 @@ if TYPE_CHECKING:
     from onegov.activity.models import (
         Activity, ActivityInvoiceItem, Attendee, Booking,
         Occasion, OccasionNeed, Volunteer)
+    from onegov.form.parser.core import ParsedField
     from onegov.user import User
+    from sqlalchemy.orm import Session
     from uuid import UUID
 
 SPACES = re.compile(r'[ ]+')
@@ -96,6 +99,20 @@ def html_to_text(html_text: str | None) -> str:
 
 
 class FeriennetExport(Export):
+
+    def additional_userprofile_fields(
+        self,
+        session: Session
+    ) -> tuple[ParsedField, ...]:
+        """ Returns the additional userprofile fields defined in the
+        feriennet settings, to be passed to :meth:`user_fields`.
+
+        """
+        org = session.query(Organisation).first()
+        definition = org and org.meta.get('additional_userprofile_fields_json')
+        if not definition:
+            return ()
+        return ParsedForm.model_validate(definition).flattened_fields
 
     def activity_fields(
         self,
@@ -179,7 +196,8 @@ class FeriennetExport(Export):
     def user_fields(
         self,
         user: User,
-        period_id: UUID | None = None
+        period_id: UUID | None = None,
+        additional_fields: Iterable[ParsedField] = ()
     ) -> Iterator[tuple[str, Any]]:
         user_data = user.data or {}
         salutation = user_data.get('salutation')
@@ -220,6 +238,12 @@ class FeriennetExport(Export):
         )
         yield _('User Allow contact for carpooling'), user_data.get(
             'show_contact_data_to_others', False)
+
+        for field in additional_fields:
+            yield (
+                _('User ${field}', mapping={'field': field.human_id}),
+                user_data.get(field.id, '')
+            )
 
     def invoice_item_fields(
         self,

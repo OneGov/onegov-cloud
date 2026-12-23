@@ -2011,6 +2011,66 @@ def test_userprofile_carpooling_disabled(
     assert profile.form['organisation'].value == 'Parent Organisation'
 
 
+def test_userprofile_additional_fields(
+    client: Client,
+    scenario: Scenario
+) -> None:
+
+    user = scenario.add_user(username='parent@example.org', role='member')
+    scenario.session.flush()
+    user_id = user.id
+    scenario.commit()
+
+    client.login_admin()
+
+    # existing userprofile fields are reserved
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = 'Phone = ___'
+    page = settings.form.submit()
+    assert 'ist ein reservierter Name' in page
+
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = (
+        '# Weitere Angaben\n'
+        'Allergien = ___\n'
+        'T-Shirt Grösse *=\n'
+        '    ( ) S\n'
+        '    ( ) M\n'
+    )
+    settings.form.submit().follow()
+    assert 'Allergien = ___' in client.get(
+        '/feriennet-settings').form['definition'].value
+
+    parent = client.spawn()
+    parent.login('parent@example.org', 'hunter2')
+    profile = parent.get('/userprofile')
+    assert 'Weitere Angaben' in profile
+    profile.form['weitere_angaben_allergien'] = 'Nüsse'
+    profile.form['weitere_angaben_t_shirt_grosse'] = 'M'
+    profile.form.submit()
+
+    profile = parent.get('/userprofile')
+    assert profile.form['weitere_angaben_allergien'].value == 'Nüsse'
+    assert profile.form['weitere_angaben_t_shirt_grosse'].value == 'M'
+
+    # admins see the additional fields as well
+    profile = client.get(f'/benutzer/{user_id}/edit')
+    assert profile.form['weitere_angaben_allergien'].value == 'Nüsse'
+    profile.form['weitere_angaben_allergien'] = 'Keine'
+    profile.form.submit()
+
+    profile = parent.get('/userprofile')
+    assert profile.form['weitere_angaben_allergien'].value == 'Keine'
+
+    # removing the definition removes the fields again
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = ''
+    settings.form.submit().follow()
+
+    profile = parent.get('/userprofile')
+    assert 'weitere_angaben_allergien' not in profile.form.fields
+
+
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
     scenario.add_period()
     scenario.add_activity(title="Learn How to Program")
