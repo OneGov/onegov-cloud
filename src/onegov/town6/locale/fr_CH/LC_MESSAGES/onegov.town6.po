@@ -3003,6 +3003,12 @@ msgstr "Vue d'ensemble des notifications push"
 msgid "New Note"
 msgstr "Nouveau commentaire"
 
+msgid "Show ${count} result"
+msgstr "Afficher ${count} résultat"
+
+msgid "Show ${count} results"
+msgstr "Afficher ${count} résultats"
+
 #~ msgid "Chats"
 #~ msgstr "Chats"
 

@@ -121,7 +121,7 @@ def get_base_tools(request: FsiRequest) -> Iterator[Link | LinkGroup]:
                             links=links)
 
         if reservation_count:
-            css = 'alert open-tickets'
+            css = 'count-alert open-tickets'
         else:
             css = 'no-tickets'
 

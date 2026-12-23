@@ -2991,6 +2991,12 @@ msgstr "Panoramica delle notifiche push"
 msgid "New Note"
 msgstr "Nuova nota"
 
+msgid "Show ${count} result"
+msgstr "Mostra ${count} risultato"
+
+msgid "Show ${count} results"
+msgstr "Mostra ${count} risultati"
+
 #~ msgid "Chats"
 #~ msgstr "Chat"
 

@@ -457,7 +457,7 @@ def test_multi_checkbox_field_disabled() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'input disabled' in field()
+    assert '<input class="form-check-input" disabled' in field()
 
 
 def test_ordered_multi_checkbox_field() -> None:
@@ -495,7 +495,7 @@ def test_html_field() -> None:
     field = field.bind(form, 'html')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="editor"' in field()
+    assert 'class="editor form-control"' in field()
     assert field.validate(form)
 
     field.data = '<script>alert(0)</script>'
@@ -691,7 +691,9 @@ def test_honeypot_field() -> None:
     field.meta.request = Bunch(include=lambda x: None)
     field.data = ''
 
-    assert 'class="lazy-wolves"' in field()
+    rendered = field()
+    assert 'class="form-control lazy-wolves"' in rendered
+    assert 'class="form-control" class="lazy-wolves"' not in rendered
     assert field.validate(form)
 
     field.data = 'me-a-stupid-bot'
@@ -707,7 +709,7 @@ def test_css_field() -> None:
     field = field.bind(form, 'css')  # type: ignore[attr-defined]
     field.data = ''
 
-    assert '<textarea id="css" name="css">' in field()
+    assert '<textarea class="form-control" id="css" name="css">' in field()
     assert field.validate(form)
 
     field.data = '* { x'

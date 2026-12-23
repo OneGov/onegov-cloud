@@ -151,7 +151,7 @@ def get_global_tools(
                 ticket_count = request.app.ticket_count
             screen_count = ticket_count.open or ticket_count.pending
             if screen_count:
-                css = ticket_count.open and 'alert' or 'info'
+                css = ticket_count.open and 'count-alert' or 'info'
             else:
                 css = 'no-tickets'
 
@@ -180,7 +180,9 @@ def get_global_tools(
                             {'handler': 'ALL', 'state': 'open'}
                         ),
                         attrs={
-                            'class': ('with-count', 'alert', 'open-tickets'),
+                            'class': (
+                                'with-count', 'count-alert', 'open-tickets'
+                            ),
                             'data-count': str(ticket_count.open)
                         }
                     ),
