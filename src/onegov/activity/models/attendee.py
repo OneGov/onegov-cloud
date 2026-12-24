@@ -15,7 +15,7 @@ from translationstring import TranslationString
 from uuid import uuid4, UUID
 
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     import uuid
     from onegov.user import User
@@ -99,6 +99,10 @@ class Attendee(Base, TimestampMixin, ORMSearchable):
 
     #: the maximum number of bookings the attendee wishes to get in each period
     limit: Mapped[int | None]
+
+    #: values of the additional attendee fields, which are defined in the
+    #: settings of the application using onegov.activity (e.g. feriennet)
+    data: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
     #: access the user linked to this booking
     user: Mapped[User] = relationship()

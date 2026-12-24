@@ -11,6 +11,7 @@ from onegov.feriennet import _
 from onegov.feriennet import FeriennetApp
 from onegov.feriennet.collections.billing import BookingInvoiceBridge
 from onegov.feriennet.forms import AttendeeSignupForm
+from onegov.feriennet.forms import get_attendee_signup_form_class
 from onegov.feriennet.forms import OccasionForm
 from onegov.feriennet.forms import OccasionNeedForm
 from onegov.feriennet.layout import OccasionFormLayout
@@ -198,7 +199,7 @@ def reinstate_occasion(self: Occasion, request: FeriennetRequest) -> None:
 
 @FeriennetApp.form(
     model=Occasion,
-    form=AttendeeSignupForm,
+    form=get_attendee_signup_form_class,
     permission=Personal,
     name='book',
     template='enroll_form.pt')
@@ -242,7 +243,8 @@ def book_occasion(
                 place=form.place.data if form.differing_address.data else None,
                 political_municipality=form.political_municipality.data if
                 form.political_municipality and form.differing_address.data
-                else None
+                else None,
+                data=form.additional_data
             )
         else:
             existing_attendee = attendees.by_id(form.attendee.data)

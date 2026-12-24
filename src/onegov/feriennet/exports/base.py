@@ -100,16 +100,16 @@ def html_to_text(html_text: str | None) -> str:
 
 class FeriennetExport(Export):
 
-    def additional_userprofile_fields(
+    def additional_attendee_fields(
         self,
         session: Session
     ) -> tuple[ParsedField, ...]:
-        """ Returns the additional userprofile fields defined in the
-        feriennet settings, to be passed to :meth:`user_fields`.
+        """ Returns the additional attendee fields defined in the
+        feriennet settings, to be passed to :meth:`attendee_fields`.
 
         """
         org = session.query(Organisation).first()
-        definition = org and org.meta.get('additional_userprofile_fields_json')
+        definition = org and org.meta.get('additional_attendee_fields_json')
         if not definition:
             return ()
         return ParsedForm.model_validate(definition).flattened_fields
@@ -141,7 +141,8 @@ class FeriennetExport(Export):
 
     def attendee_fields(
         self,
-        attendee: Attendee
+        attendee: Attendee,
+        additional_fields: Iterable[ParsedField] = ()
     ) -> Iterator[tuple[str, Any]]:
 
         first_name, last_name = decode_name(attendee.name)
@@ -153,6 +154,13 @@ class FeriennetExport(Export):
         yield _('Attendee Notes'), attendee.notes
         yield _('Attendee SwissPass ID'), attendee.swisspass or ''
         yield _('Attendee Booking-Limit'), attendee.limit or ''
+
+        attendee_data = attendee.data or {}
+        for field in additional_fields:
+            yield (
+                _('Attendee ${field}', mapping={'field': field.human_id}),
+                attendee_data.get(field.id, '')
+            )
 
     def occasion_fields(
         self,
@@ -196,8 +204,7 @@ class FeriennetExport(Export):
     def user_fields(
         self,
         user: User,
-        period_id: UUID | None = None,
-        additional_fields: Iterable[ParsedField] = ()
+        period_id: UUID | None = None
     ) -> Iterator[tuple[str, Any]]:
         user_data = user.data or {}
         salutation = user_data.get('salutation')
@@ -238,12 +245,6 @@ class FeriennetExport(Export):
         )
         yield _('User Allow contact for carpooling'), user_data.get(
             'show_contact_data_to_others', False)
-
-        for field in additional_fields:
-            yield (
-                _('User ${field}', mapping={'field': field.human_id}),
-                user_data.get(field.id, '')
-            )
 
     def invoice_item_fields(
         self,
