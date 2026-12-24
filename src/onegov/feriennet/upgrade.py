@@ -279,3 +279,17 @@ def disable_carpooling_for_existing_instances(
 
     if 'carpooling_enabled' not in org.meta:
         org.meta['carpooling_enabled'] = False
+
+
+@upgrade_task('Move additional userprofile fields to attendees')
+def move_additional_userprofile_fields_to_attendees(
+    context: UpgradeContext
+) -> None:
+    org = context.session.query(Organisation).first()
+
+    if org is None:
+        return
+
+    definition = org.meta.pop('additional_userprofile_fields_json', None)
+    if definition and 'additional_attendee_fields_json' not in org.meta:
+        org.meta['additional_attendee_fields_json'] = definition

@@ -1,7 +1,6 @@
 from onegov.core.security import Personal
 from onegov.feriennet import FeriennetApp
 from onegov.feriennet.forms import UserProfileForm
-from onegov.feriennet.forms import get_userprofile_form_class
 from onegov.org.models import Organisation
 from onegov.town6.views.userprofile import town_handle_user_profile
 
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
 
 @FeriennetApp.form(
     model=Organisation, name='userprofile', template='userprofile.pt',
-    permission=Personal, form=get_userprofile_form_class)
+    permission=Personal, form=UserProfileForm)
 def handle_custom_user_profile(
     self: Organisation,
     request: FeriennetRequest,

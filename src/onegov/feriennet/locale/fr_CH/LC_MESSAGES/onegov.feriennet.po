@@ -305,8 +305,8 @@ msgid "User Allow contact for carpooling"
 msgstr "Utilisateur·trice autorise contact pour covoiturage"
 
 #, python-format
-msgid "User ${field}"
-msgstr "${field} utilisateur·trice"
+msgid "Attendee ${field}"
+msgstr "${field} participant·e"
 
 msgid "Invoice Item Group"
 msgstr "Participants·es facture"
@@ -3291,8 +3291,8 @@ msgstr "Profil d'utilisateur·trice"
 msgid "Require the political municipality on registration"
 msgstr "Exiger de la municipalité politique qu'elle s'inscrive"
 
-msgid "Definition for extra fields in userprofile"
-msgstr "Définition de champs supplémentaires dans le profil d'utilisateur·trice"
+msgid "Definition for extra fields of attendees"
+msgstr "Définition de champs supplémentaires pour les participant·e·s"
 
 msgid ""
 "You can use the plus button to add new fields and then rename them as you "
