@@ -199,7 +199,8 @@ def view_survey_results(
         Link(
             text=_('Export'),
             url=request.link(self, name='export'),
-            attrs={'class': 'export-link'}
+            attrs={'class': 'export-link'},
+            icon='download'
         ),
         Link(
             text=_('Delete Submissions'),
@@ -220,7 +221,8 @@ def view_survey_results(
                 Intercooler(
                     request_method='DELETE',
                     redirect_after=request.link(self)
-                ))
+                )),
+            icon='trash-2'
             )]
 
     return {

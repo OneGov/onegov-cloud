@@ -98,6 +98,7 @@ def view_settings(
                 'name': metadata.name,
                 'setting': metadata.setting,
                 'icon': metadata.icon,
+                'lucide_icon': metadata.lucide_icon,
                 'order': metadata.order,
             }
             if metadata.category is not None:
@@ -225,7 +226,8 @@ def handle_generic_settings(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.return_to_url(settings_url),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
     request.include('fontpreview')
 
@@ -250,7 +252,7 @@ def handle_generic_settings(
     model=Organisation, name='organisation-settings', template='form.pt',
     permission=Secret, form=OrganisationProfileSettingsForm,
     setting=_('Organisation Profile'),
-    icon='fa-building', order=0, category='General')
+    icon='fa-building', lucide_icon='building-2', order=0, category='General')
 def handle_organisation_settings(
     self: Organisation,
     request: OrgRequest,
@@ -264,7 +266,7 @@ def handle_organisation_settings(
 @OrgApp.setting_form(
     model=Organisation, name='ticket-settings', template='form.pt',
     permission=Secret, form=OrgTicketSettingsForm,
-    setting=_('Tickets'), order=10, icon='fa-ticket'
+    setting=_('Tickets'), order=10, icon='fa-ticket', lucide_icon='ticket'
 )
 def handle_ticket_settings(
     self: Organisation,
@@ -280,7 +282,7 @@ def handle_ticket_settings(
 @OrgApp.setting_form(
     model=Organisation, name='homepage-settings', template='form.pt',
     permission=Secret, form=HomepageSettingsForm, setting=_('Homepage'),
-    icon='fa-home', order=20)
+    icon='fa-home', lucide_icon='house', order=20)
 def handle_homepage_settings(
     self: Organisation,
     request: OrgRequest,
@@ -293,7 +295,7 @@ def handle_homepage_settings(
 @OrgApp.setting_form(
     model=Organisation, name='appearance-settings', template='form.pt',
     permission=Secret, form=AppearanceSettingsForm, setting=_('Appearance'),
-    icon='fa-eye', order=30)
+    icon='fa-eye', lucide_icon='palette', order=30)
 def handle_appearance_settings(
     self: Organisation,
     request: OrgRequest,
@@ -307,7 +309,7 @@ def handle_appearance_settings(
 @OrgApp.setting_form(
     model=Organisation, name='header-settings', template='form.pt',
     permission=Secret, form=HeaderSettingsForm, setting=_('Header'),
-    icon='fa-window-maximize', order=40)
+    icon='fa-window-maximize', lucide_icon='panel-top', order=40)
 def handle_header_settings(
     self: Organisation,
     request: OrgRequest,
@@ -321,7 +323,7 @@ def handle_header_settings(
 @OrgApp.setting_form(
     model=Organisation, name='footer-settings', template='form.pt',
     permission=Secret, form=FooterSettingsForm, setting=_('Footer'),
-    icon='fa-window-minimize', order=50)
+    icon='fa-window-minimize', lucide_icon='panel-bottom', order=50)
 def handle_footer_settings(
     self: Organisation,
     request: OrgRequest,
@@ -334,7 +336,7 @@ def handle_footer_settings(
 @OrgApp.setting_form(
     model=Organisation, name='vat-settings', template='form.pt',
     permission=Secret, form=VATSettingsForm, setting=_('Prices'),
-    icon='fa-money', order=60)
+    icon='fa-money', lucide_icon='receipt', order=60)
 def handle_vat_settings(
         self: Organisation,
         request: OrgRequest,
@@ -350,7 +352,7 @@ def handle_vat_settings(
     model=Organisation, name='data-retention-settings',
     template='form.pt', permission=Secret,
     form=DataRetentionPolicyForm, setting=_('Data Retention Policy'),
-    icon='far fa-trash', order=70,
+    icon='far fa-trash', lucide_icon='trash-2', order=70,
 )
 def handle_ticket_data_deletion_settings(
     self: Organisation,
@@ -390,7 +392,7 @@ def dismiss_data_retention_note(
 @OrgApp.setting_form(
     model=Organisation, name='access-settings', template='form.pt',
     permission=Secret, form=AccessSettingsForm, setting=_('Access (mTAN)'),
-    icon='fa-lock', order=80)
+    icon='fa-lock', lucide_icon='lock', order=80)
 def handle_access_settings(
     self: Organisation,
     request: OrgRequest,
@@ -404,7 +406,7 @@ def handle_access_settings(
 @OrgApp.setting_form(
     model=Organisation, name='link-settings', template='form.pt',
     permission=Secret, form=LinksSettingsForm, setting=_('Links'),
-    icon=' fa-link', order=90)
+    icon=' fa-link', lucide_icon='link', order=90)
 def handle_links_settings(
     self: Organisation,
     request: OrgRequest,
@@ -417,7 +419,7 @@ def handle_links_settings(
 @OrgApp.setting_form(
     model=Organisation, name='map-settings', template='form.pt',
     permission=Secret, form=MapSettingsForm, setting=_('Map'),
-    icon='fa-map-marker', order=100)
+    icon='fa-map-marker', lucide_icon='map-pin', order=100)
 def handle_map_settings(
     self: Organisation,
     request: OrgRequest,
@@ -430,7 +432,7 @@ def handle_map_settings(
 @OrgApp.setting_form(
     model=Organisation, name='analytics-settings', template='form.pt',
     permission=Secret, form=AnalyticsSettingsForm, setting=_('Analytics'),
-    icon='fa-line-chart ', order=110)
+    icon='fa-line-chart ', lucide_icon='chart-column', order=110)
 def handle_analytics_settings(
     self: Organisation,
     request: OrgRequest,
@@ -447,7 +449,7 @@ def handle_analytics_settings(
     model=Organisation, name='module-activation-settings', template='form.pt',
     permission=Secret, form=ModuleActivationSettingsForm,
     setting=_('Optional modules'), order=0,
-    icon='far fa-th-large',
+    icon='far fa-th-large', lucide_icon='toggle-right',
     category=_('Modules')
 )
 def handle_module_activation_settings(
@@ -465,6 +467,7 @@ def handle_module_activation_settings(
     model=Organisation, name='newsletter-settings', template='form.pt',
     permission=Secret, form=NewsletterSettingsForm,
     setting=_('Newsletter'), order=10, icon='far fa-paper-plane',
+    lucide_icon='mail',
     category=_('Modules')
 )
 def handle_newsletter_settings(
@@ -481,7 +484,8 @@ def handle_newsletter_settings(
 @OrgApp.setting_form(
     model=Organisation, name='resource-settings', template='form.pt',
     permission=Secret, form=ResourceSettingsForm, setting=_('Resources'),
-    icon='fa-building', order=20, category=_('Modules')
+    icon='fa-building',
+    lucide_icon='calendar-check', order=20, category=_('Modules')
 )
 def handle_resource_settings(
     self: Organisation,
@@ -495,7 +499,7 @@ def handle_resource_settings(
 @OrgApp.setting_form(
     model=Organisation, name='people-settings', template='form.pt',
     permission=Secret, form=PeopleSettingsForm, setting=_('People directory'),
-    icon='fa-users', order=30,
+    icon='fa-users', lucide_icon='users', order=30,
 )
 def handle_people_settings(
     self: Organisation,
@@ -512,7 +516,7 @@ def handle_people_settings(
 @OrgApp.setting_form(
     model=Organisation, name='event-settings', template='form.pt',
     permission=Secret, form=EventSettingsForm, setting=_('Events'),
-    icon='fa-calendar', order=40)
+    icon='fa-calendar', lucide_icon='calendar', order=40)
 def handle_event_settings(
     self: Organisation,
     request: OrgRequest,
@@ -525,7 +529,8 @@ def handle_event_settings(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.return_to_url(request.link(self, name='settings')),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
     layout.include_code_editor()
     request.include('fontpreview')
@@ -653,7 +658,7 @@ def handle_event_settings(
 @OrgApp.setting_form(
     model=Organisation, name='chat-settings', template='form.pt',
     permission=Secret, form=Form, setting=_('Chat'),
-    icon='fa-window-maximize', order=50)
+    icon='fa-window-maximize', lucide_icon='messages-square', order=50)
 def handle_chat_settings(
     self: Organisation,
     request: OrgRequest,
@@ -668,7 +673,8 @@ def handle_chat_settings(
 @OrgApp.setting_form(
     model=Organisation, name='gever-credentials', template='form.pt',
     permission=Secret, form=GeverSettingsForm, setting='Gever API',
-    icon='fa-key', order=30, category=_('Advanced Settings'))
+    icon='fa-key',
+    lucide_icon='key-round', order=30, category=_('Advanced Settings'))
 def handle_gever_settings(
     self: Organisation,
     request: OrgRequest,
@@ -681,7 +687,8 @@ def handle_gever_settings(
 @OrgApp.setting_form(
     model=Organisation, name='kaba-settings', template='form.pt',
     permission=Secret, form=KabaSettingsForm, setting='dormakaba API',
-    icon='fa-key', order=40, category=_('Advanced Settings'))
+    icon='fa-key',
+    lucide_icon='key-round', order=40, category=_('Advanced Settings'))
 def handle_kaba_settings(
     self: Organisation,
     request: OrgRequest,
@@ -695,7 +702,7 @@ def handle_kaba_settings(
 @OrgApp.setting_form(
     model=Organisation, name='holiday-settings', template='form.pt',
     permission=Secret, form=HolidaySettingsForm, setting=_('Holidays'),
-    icon='fa-calendar-o', order=-500)
+    icon='fa-calendar-o', lucide_icon='calendar-off', order=-500)
 def handle_holiday_settings(
     self: Organisation,
     request: OrgRequest,
@@ -782,7 +789,7 @@ def preview_link_settings(
 @OrgApp.setting_form(
     model=Organisation, name='migrate-links', template='form.pt',
     permission=Secret, form=LinkMigrationForm, setting=_('Link Migration'),
-    icon='fa fa-random', order=-400)
+    icon='fa fa-random', lucide_icon='arrow-left-right', order=-400)
 def handle_migrate_links(
     self: Organisation,
     request: OrgRequest,
@@ -866,7 +873,8 @@ def handle_link_health_check(
 @OrgApp.setting_form(
     model=Organisation, name='api-keys', template='api_keys.pt',
     permission=Secret, form=OneGovApiSettingsForm, setting=_('OneGov API'),
-    icon='fa-key', order=10, category=_('Advanced Settings'))
+    icon='fa-key',
+    lucide_icon='key-round', order=10, category=_('Advanced Settings'))
 def handle_api_keys(
     self: Organisation,
     request: OrgRequest,

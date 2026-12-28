@@ -33,7 +33,8 @@ def get_modules(request: TownRequest) -> LinkGroup:
             Link(
                 _('RIS Settings'),
                 request.link(request.app.org, 'ris-overview'),
-                attrs={'class': 'ris-settings'}
+                attrs={'class': 'ris-settings'},
+                icon='landmark'
             ),
         )
     modules.links = links

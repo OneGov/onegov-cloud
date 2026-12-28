@@ -9,7 +9,7 @@
                     <a href="${shortcut.link}">
                         <div class="card">
                             <div class="card-section">
-                                <i class="fas ${shortcut.icon}" aria-hidden="true"></i>
+                                <i tal:condition="shortcut.lucide_icon|nothing" class="fs-xl" data-lucide="${shortcut.lucide_icon}" aria-hidden="true"></i><i tal:condition="not: shortcut.lucide_icon|nothing" class="fas fs-xl ${shortcut.icon}" aria-hidden="true"></i>
                                 <span>
                                     ${shortcut.title}
                                 </span>

@@ -78,6 +78,7 @@ if TYPE_CHECKING:
         title: str
         order: int
         icon: str
+        lucide_icon: str | None
         category: str
 
     class BoardletConfig(TypedDict):
@@ -95,6 +96,8 @@ class SettingViewMeta:
     icon: str
     order: int
     category: str | None
+    # the Lucide icon used by Bootstrap based apps instead of `icon`
+    lucide_icon: str | None = None
 
 
 class SettingViewMetaAction(Action):
@@ -111,12 +114,14 @@ class SettingViewMetaAction(Action):
         icon: str | None,
         order: int,
         category: str | None,
+        lucide_icon: str | None = None,
     ) -> None:
         self.model = model
         self.name = name
         self.form = form
         self.setting = setting
         self.icon = icon
+        self.lucide_icon = lucide_icon
         self.order = order
         self.category = category
 
@@ -142,6 +147,7 @@ class SettingViewMetaAction(Action):
             form=self.form,
             setting=self.setting,
             icon=self.icon,
+            lucide_icon=self.lucide_icon,
             order=self.order,
             category=self.category,
         )
@@ -157,6 +163,7 @@ class SettingViewAction(Composite):
         form: FormFactory[RequestT],
         setting: str | None = None,
         icon: str | None = None,
+        lucide_icon: str | None = None,
         order: int = 0,
         category: str | None = None,
         listed: bool = True,
@@ -182,6 +189,7 @@ class SettingViewAction(Composite):
         self.form = form
         self.setting = setting
         self.icon = icon
+        self.lucide_icon = lucide_icon
         self.order = order
         self.category = category
         self.listed = listed
@@ -215,6 +223,7 @@ class SettingViewAction(Composite):
             form=self.form,
             setting=self.setting if self.listed else None,
             icon=self.icon if self.listed else None,
+            lucide_icon=self.lucide_icon if self.listed else None,
             order=self.order,
             category=self.category,
         ), obj

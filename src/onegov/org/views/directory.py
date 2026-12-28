@@ -448,7 +448,8 @@ def view_directory(
     if request.is_manager:
         layout.editbar_links.append(
             Link(_('Recipients'), request.link(self, '+recipients'),
-                 attrs={'class': 'manage-subscribers'}))
+                 attrs={'class': 'manage-subscribers'},
+                 icon='users'))
 
     new_recipient_link = request.class_link(
         ExtendedDirectoryEntryCollection, {

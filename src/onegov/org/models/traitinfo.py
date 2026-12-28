@@ -306,5 +306,6 @@ class TraitInfo:
                 yield IFrameLink(
                     text=_('iFrame'),
                     url=request.link(self),
-                    attrs={'class': 'new-iframe'}
+                    attrs={'class': 'new-iframe'},
+                    icon='app-window'
                 )

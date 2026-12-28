@@ -497,7 +497,8 @@ class FormSubmissionHandler(Handler):
                             request.link(self.ticket, 'confirm-registration')
                         ),
                         attrs={'class': 'accept-link'},
-                        traits=confirmation_traits
+                        traits=confirmation_traits,
+                        icon='check'
                     )
                 )
                 extra.append(
@@ -512,7 +513,8 @@ class FormSubmissionHandler(Handler):
                                 request_method='POST',
                                 redirect_after=request.url
                             ),
-                        )
+                        ),
+                        icon='circle-x'
                     )
                 )
 
@@ -539,14 +541,16 @@ class FormSubmissionHandler(Handler):
                                 request_method='POST',
                                 redirect_after=request.url
                             ),
-                        )
+                        ),
+                        icon='ban'
                     )
                 )
             extra.append(
                 Link(
                     text=_('Registration Window'),
                     url=request.link(self.ticket, 'window'),
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 )
             )
 
@@ -558,7 +562,8 @@ class FormSubmissionHandler(Handler):
                 Link(
                     text=_('Edit submission'),
                     url=edit_url,
-                    attrs={'class': 'edit-link'}
+                    attrs={'class': 'edit-link'},
+                    icon='pencil'
                 )
             )
 
@@ -1054,7 +1059,8 @@ class ReservationHandler(Handler):
                     request_method='GET',
                     redirect_after=request.url
                 )
-            )
+            ),
+            icon='circle-x'
         ))
 
         if reservation.is_adjustable and (
@@ -1069,7 +1075,8 @@ class ReservationHandler(Handler):
             links.append(Link(
                 text=_('Adjust'),
                 url=url,
-                attrs={'class': 'edit-link'}
+                attrs={'class': 'edit-link'},
+                icon='pencil'
             ))
 
         return links
@@ -1108,6 +1115,7 @@ class ReservationHandler(Handler):
                     request_method='GET', redirect_after=request.url
                 ),
             ),
+            icon='check',
         )]
 
     def get_occupancy_url(
@@ -1160,7 +1168,8 @@ class ReservationHandler(Handler):
                 Link(
                     text=_('Accept all reservations'),
                     url=request.link(self.ticket, 'accept-reservation'),
-                    attrs={'class': 'accept-link'}
+                    attrs={'class': 'accept-link'},
+                    icon='check'
                 )
             )
 
@@ -1226,7 +1235,8 @@ class ReservationHandler(Handler):
                     text=_('Accept all with message'),
                     url=request.link(
                         self.ticket, 'accept-reservation-with-message'),
-                    attrs={'class': 'accept-link'}
+                    attrs={'class': 'accept-link'},
+                    icon='check'
                 )
             )
 
@@ -1245,7 +1255,8 @@ class ReservationHandler(Handler):
                     request_method='GET',
                     redirect_after=request.url
                 )
-            )
+            ),
+            icon='circle-x'
         ))
 
         advanced_links.append(Link(
@@ -1257,7 +1268,8 @@ class ReservationHandler(Handler):
         advanced_links.append(Link(
             text=_('Add reservation'),
             url=request.link(self.ticket, 'add-reservation'),
-            attrs={'class': 'new-reservation'}
+            attrs={'class': 'new-reservation'},
+            icon='calendar-plus'
         ))
 
         links.append(LinkGroup(
@@ -1382,6 +1394,7 @@ class EventSubmissionHandler(Handler):
                 text=_('Accept event'),
                 url=request.link(self.ticket, 'publish-event'),
                 attrs={'class': 'accept-link'},
+                icon='check',
             ))
 
         advanced_links = [
@@ -1409,7 +1422,8 @@ class EventSubmissionHandler(Handler):
                             request_method='DELETE',
                             redirect_after=request.link(self.ticket)
                         )
-                    )
+                    ),
+                    icon='circle-x'
                 )
             )
 
@@ -1431,7 +1445,8 @@ class EventSubmissionHandler(Handler):
                             request_method='POST',
                             redirect_after=request.link(self.ticket)
                         )
-                    )
+                    ),
+                    icon='undo-2'
                 )
             )
 
@@ -1440,7 +1455,8 @@ class EventSubmissionHandler(Handler):
                 Link(
                     text=_('Re-publish event'),
                     url=request.link(self.ticket, 'publish-event'),
-                    attrs={'class': 'accept-link'}
+                    attrs={'class': 'accept-link'},
+                    icon='check'
                 )
             )
 
@@ -1672,7 +1688,8 @@ class DirectoryEntryHandler(Handler):
                             request_method='POST',
                             redirect_after=request.url
                         ),
-                    )
+                    ),
+                    icon='check'
                 )
             )
 
@@ -1686,6 +1703,7 @@ class DirectoryEntryHandler(Handler):
                         'name': self.ticket.handler_data['entry_name']
                     }),
                     attrs={'class': 'view-link'},
+                    icon='eye',
                 )
             )
 
@@ -1712,6 +1730,7 @@ class DirectoryEntryHandler(Handler):
                         )
                     ),
                     attrs={'class': 'undo-link', 'title': tooltip},
+                    icon='undo-2',
                     traits=(
                         Intercooler(
                             request_method='POST',
@@ -1773,7 +1792,8 @@ class DirectoryEntryHandler(Handler):
                         request_method='POST',
                         redirect_after=request.url
                     )
-                )
+                ),
+                icon='circle-x'
             ))
 
         links.append(LinkGroup(
@@ -1943,7 +1963,8 @@ class VolunteerHandler(Handler):
                         request_method='GET',
                         redirect_after=request.url
                     )
-                )
+                ),
+                icon='mail'
             ))
 
         return links

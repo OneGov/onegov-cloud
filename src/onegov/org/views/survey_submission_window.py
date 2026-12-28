@@ -117,7 +117,8 @@ def view_submission_window_results(
             url=append_query_param(
                 request.link(self.survey, name='export'),
                 'submission_window_id', self.id.hex),
-            attrs={'class': 'export-link'}
+            attrs={'class': 'export-link'},
+            icon='download'
         )]
 
     q = request.session.query(SurveySubmission)

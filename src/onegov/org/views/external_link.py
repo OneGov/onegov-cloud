@@ -49,8 +49,9 @@ def handle_new_external_link(
     layout.edit_mode = True
     target = self.supported_collections.get(self.type) if self.type else None
     layout.editmode_links[1] = Link(
-        _('Cancel'), request.class_link(target), attrs={'class': 'cancel-link'}
-    ) if target else BackLink(attrs={'class': 'cancel-link'})
+        _('Cancel'), request.class_link(target),
+        attrs={'class': 'cancel-link'}, icon='x'
+    ) if target else BackLink(attrs={'class': 'cancel-link'}, icon='x')
     layout.breadcrumbs.append(
         Link(_('New external form'), '#'),
     )

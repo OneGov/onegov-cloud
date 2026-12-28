@@ -215,7 +215,8 @@ def view_registration_window(
             Link(
                 text=_('Edit'),
                 url=edit_url,
-                attrs={'class': 'edit-link'}
+                attrs={'class': 'edit-link'},
+                icon='pencil'
             )
         ]
         if registrations:
@@ -230,7 +231,8 @@ def view_registration_window(
                 Link(
                     text=_('Email attendees'),
                     url=send_url,
-                    attrs={'class': 'manage-recipients'}
+                    attrs={'class': 'manage-recipients'},
+                    icon='mail'
                 )
             )
             editbar_links.append(
@@ -253,7 +255,8 @@ def view_registration_window(
                             request_method='POST',
                             redirect_after=redirect_after_cancel
                         )
-                    )
+                    ),
+                    icon='ban'
                 ),
             )
         editbar_links.append(
@@ -282,7 +285,8 @@ def view_registration_window(
                           'Cancel the registration window first.'),
                         _('Cancel')
                     )
-                )
+                ),
+                icon='trash-2'
             )
         )
     else:
