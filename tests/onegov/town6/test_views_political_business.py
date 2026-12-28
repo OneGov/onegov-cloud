@@ -10,6 +10,7 @@ from onegov.org.models.political_business import (
 )
 from sedate import utcnow
 from transaction import commit
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from typing import TYPE_CHECKING
@@ -91,27 +92,35 @@ def test_political_businesses_filter_form(client_with_fts: Client) -> None:
     filter_form = page.form_within('.filter-panel')
     assert filter_form['q'].value == 'Business'
 
-    # no reset button is shown when no filter is active
+    # no reset link is shown when no filter is active
     page = client.get('/political-businesses')
-    assert not page.pyquery('#filter-reset-form')
+    assert not page.pyquery('.filter-panel a.button.hollow')
 
-    # the reset button clears the filters but keeps the search term
+    # the reset link clears the filters and pagination, but keeps the search
+    # term and any other non-filter query params
     page = client.get(
-        '/political-businesses?q=Business&types=motion&years=2024')
+        '/political-businesses?q=Business&types=motion&years=2024&page=0&xyz=42')
     assert 'Motion Business' in page
     assert 'Postulate Business' not in page
-    reset_form = page.forms['filter-reset-form']
-    assert reset_form.method == 'GET'
-    assert 'types' not in reset_form.fields
-    assert 'years' not in reset_form.fields
-    assert reset_form['q'].value == 'Business'
-    page = reset_form.submit()
+    reset_url = page.pyquery('.filter-panel a.button.hollow')[0].get('href')
+    assert 'q=Business' in reset_url
+    assert 'xyz=42' in reset_url
+    assert 'types' not in reset_url
+    assert 'years' not in reset_url
+    assert 'page' not in reset_url
+    reset = urlparse(reset_url)
+    page = client.get(f'{reset.path}?{reset.query}')
     assert 'Motion Business' in page
     assert 'Postulate Business' in page
     assert 'q=Business' in page.request.url
+    assert 'xyz=42' in page.request.url
     assert 'types' not in page.request.url
+    assert 'years' not in page.request.url
+    assert 'page' not in page.request.url
     assert not page.pyquery(
         '.filter-panel input[name="types"][value="motion"]:checked')
+    # the surviving search term and xyz are not filters, so no reset link shown
+    assert not page.pyquery('.filter-panel a.button.hollow')
 
 
 @pytest.mark.parametrize('access', ['public', 'secret', 'private', 'member'])

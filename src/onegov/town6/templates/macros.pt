@@ -3515,7 +3515,11 @@
 </metal:inline_search>
 
 <metal:filter_form define-macro="filter_form">
-    <form action="${request.path_url}" method="GET">
+    <form action="${request.path_url}" method="GET"
+          tal:define="urlencode import:urllib.parse.urlencode;
+                      filters_active python: any(k in filter_form for k in request.GET);
+                      reset_params python: [i for i in request.GET.items() if i[0] not in filter_form and i[0] not in ('page', 'keywords')];
+                      reset_url python: request.path_url + ('?' + urlencode(reset_params) if reset_params else '')">
         <h3 i18n:translate>Filters</h3>
         <tal:b tal:repeat="param request.GET.items()">
             <input type="hidden" name="${param[0]}" value="${param[1]}"
@@ -3532,12 +3536,7 @@
             </li>
         </ul>
         <input type="submit" value="Apply Filters" class="button" style="margin-right: 1rem" i18n:attributes="value" />
-        <input type="submit" form="filter-reset-form" value="Reset" class="button hollow" i18n:attributes="value" tal:condition="python: any(field.data for field in filter_form)" />
-    </form>
-    <form id="filter-reset-form" action="${request.path_url}" method="GET" tal:condition="python: any(field.data for field in filter_form)">
-        <tal:b tal:repeat="param request.GET.items()">
-            <input type="hidden" name="${param[0]}" value="${param[1]}" tal:condition="param[0] not in filter_form and param[0] not in ('page', 'keywords')">
-        </tal:b>
+        <a href="${reset_url}" class="button hollow" tal:condition="filters_active" i18n:translate>Reset</a>
     </form>
 </metal:filter_form>
 
