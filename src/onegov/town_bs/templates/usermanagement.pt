@@ -1,0 +1,96 @@
+<div metal:use-macro="layout.base" i18n:domain="onegov.town_bs" tal:define="narrow_page True">
+    <tal:b metal:fill-slot="title">
+        ${title}
+    </tal:b>
+    <tal:b metal:fill-slot="content">
+
+        <div class="user-filters">
+            <metal:b use-macro="layout.macros['search_field']" />
+
+            <div class="border-bottom border-light-subtle d-flex flex-wrap gap-md align-items-center justify-content-between pb-xl px-sm mb-xl">
+                <div class="filter-active">
+                    <metal:b use-macro="layout.macros['filter_buttons']" tal:define="links filters['active']">
+                        <metal:b fill-slot="label"><tal:b i18n:translate>State</tal:b>:</metal:b>
+                    </metal:b>
+                </div>
+
+                <ul class="list-unstyled list-horizontal">
+                    <metal:b use-macro="layout.macros['filter_dropdown']" tal:condition="filters['role']|nothing" tal:define="links filters['role']; button_class 'filter-role'">
+                        <metal:b fill-slot="label"><tal:b i18n:translate>Role</tal:b></metal:b>
+                    </metal:b>
+
+                    <metal:b use-macro="layout.macros['filter_dropdown']" tal:condition="filters['tag']|nothing" tal:define="links filters['tag']; button_class 'filter-tags'">
+                        <metal:b fill-slot="label"><tal:b i18n:translate>Tags</tal:b></metal:b>
+                    </metal:b>
+
+                    <metal:b use-macro="layout.macros['filter_dropdown']" tal:condition="filters['source']|nothing" tal:define="links filters['source']; button_class 'filter-source'">
+                        <metal:b fill-slot="label"><tal:b i18n:translate>Source</tal:b></metal:b>
+                    </metal:b>
+                </ul>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="usermanagement table table-hover align-middle" tal:define="enable_yubikey request.app.enable_yubikey; enable_mtan request.app.mtan_second_factor_enabled">
+                <tal:b repeat="role roles">
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <tal:b metal:use-macro="layout.macros['role-plural']" />
+                                (${len(users.get(role, []))})
+                            </th>
+                            <th scope="col"></th>
+                            <th scope="col" tal:condition="enable_yubikey" i18n:translate>
+                                Yubikey
+                            </th>
+                            <th scope="col" tal:condition="enable_mtan" i18n:translate>
+                                mTAN
+                            </th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody tal:condition="users.get(role)">
+                        <tr tal:repeat="user users[role]" class="${user.active and 'user-active' or 'user-inactive'}">
+                            <td>
+                                <tal:b condition="user.active">
+                                    <i data-lucide="user" class="me-xs" aria-hidden="true" title="Active" i18n:attributes="title"></i>
+                                </tal:b>
+                                <tal:b condition="not:user.active">
+                                    <i data-lucide="ban" class="me-xs" aria-hidden="true" title="Inactive" i18n:attributes="title"></i>
+                                </tal:b>
+                                <span>${user.username}</span>
+                            </td>
+
+                            <td>${user.realname}</td>
+
+                            <tal:b define="serial user.yubikey_serial" condition="enable_yubikey">
+                                <td tal:condition="serial">
+                                    <span class="yubikey text-nowrap">
+                                        <i data-lucide="key-round" class="me-xs" aria-hidden="true"></i>
+                                        ${serial}
+                                    </span>
+                                </td>
+                                <td tal:condition="not:serial"></td>
+                            </tal:b>
+
+                            <tal:b define="phone_number user.mtan_phone_number" condition="enable_mtan">
+                                <td tal:condition="phone_number">
+                                    <span class="yubikey text-nowrap">
+                                        <i data-lucide="smartphone" class="me-xs" aria-hidden="true"></i>
+                                        ${phone_number}
+                                    </span>
+                                </td>
+                                <td tal:condition="not:phone_number"></td>
+                            </tal:b>
+
+                            <td class="text-links text-end">
+                                <a href="${request.link(user)}" i18n:translate>View</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </tal:b>
+            </table>
+        </div>
+
+    </tal:b>
+</div>

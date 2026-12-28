@@ -169,7 +169,7 @@ def get_personal_tools(
             if unpaid:
                 attributes = {
                     'data-count': str(unpaid),
-                    'class': {'with-count', 'alert', 'invoices-count'}
+                    'class': {'with-count', 'count-alert', 'invoices-count'}
                 }
             else:
                 attributes = {

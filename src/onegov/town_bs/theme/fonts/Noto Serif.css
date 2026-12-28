@@ -1,0 +1,17 @@
+/* Generated from the font files in onegov/town_bs/static/fonts */
+
+@font-face {
+    font-family: 'Noto Serif';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../static/fonts/Noto_Serif/NotoSerif-VariableFont_wdth,wght.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: 'Noto Serif';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../static/fonts/Noto_Serif/NotoSerif-Italic-VariableFont_wdth,wght.ttf") format("truetype");
+}

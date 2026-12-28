@@ -47,6 +47,7 @@ class PolicyAreaWidget(Select):
         **kwargs: object
     ) -> Markup:
 
+        kwargs.pop('class', None)
         kwargs['class_'] = 'policy-selector'
         kwargs['data-tree'] = dumps(field.tree)
         placeholder = _('Select Some Options')
