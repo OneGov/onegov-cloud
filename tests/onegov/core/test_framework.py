@@ -1458,8 +1458,10 @@ def test_generic_redirect(redis_url: str) -> None:
 def test_generic_redirect_non_latin1_location(redis_url: str) -> None:
     # a decoded char above U+00FF in the Location header crashes gunicorn (500)
     import re
+
     import more.transaction
     import more.webassets
+
     import onegov.core
 
     morepath.scan(more.transaction)
