@@ -1489,7 +1489,8 @@ def test_generic_redirect_non_latin1_location(redis_url: str) -> None:
         '/aktuelles/flyer/@@download/file/Steuererkla%CC%88rung.pdf',
         status=302
     )
-    location = response.location  # type: ignore[attr-defined]
+    location = response.location
+    assert location is not None
     assert '\u0308' not in location
     assert location.endswith(
         '/news/flyer/@@download/file/Steuererkla%CC%88rung.pdf'
@@ -1502,7 +1503,8 @@ def test_generic_redirect_non_latin1_location(redis_url: str) -> None:
         '/aktuelles/flyer/@@download/file/Erkl%C3%A4rung.pdf',
         status=302
     )
-    location = response.location  # type: ignore[attr-defined]
+    location = response.location
+    assert location is not None
     assert '\u00e4' not in location
     assert location.endswith(
         '/news/flyer/@@download/file/Erkl%C3%A4rung.pdf'
