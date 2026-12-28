@@ -32,6 +32,18 @@ if TYPE_CHECKING:
     from wtforms.fields.choices import SelectFieldBase
 
 
+def merge_classes(kwargs: dict[str, Any], *classes: str) -> None:
+    """ Appends the given classes to the class attribute in kwargs.
+
+    WTForms passes the class as ``class`` (its ``render_field`` cleans
+    ``class_``), while callers may still use ``class_``. Both are merged
+    into ``class_``, so we never render two class attributes.
+
+    """
+    existing = (kwargs.pop('class', ''), kwargs.pop('class_', ''))
+    kwargs['class_'] = ' '.join(c for c in (*existing, *classes) if c)
+
+
 def _attrs(**kwargs: Any) -> str:
     """ Renders html attributes with a leading space, or nothing at all. """
     params = html_params(**kwargs)
@@ -140,7 +152,7 @@ class CoordinateWidget(TextInput):
     """
 
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        kwargs['class_'] = (kwargs.get('class_', '') + ' coordinate').strip()
+        merge_classes(kwargs, 'coordinate')
         return super().__call__(field, **kwargs)
 
 
@@ -547,9 +559,7 @@ class IconWidget(TextInput):
 class ChosenSelectWidget(Select):
 
     def __call__(self, field: SelectFieldBase, **kwargs: Any) -> Markup:
-        kwargs['class_'] = '{} chosen-select'.format(
-            kwargs.get('class_', '')
-        ).strip()
+        merge_classes(kwargs, 'chosen-select')
         if self.multiple:
             placeholder = _('Select Some Options')
         else:
@@ -566,9 +576,7 @@ class TreeSelectWidget(Select):
     def __call__(self, field: SelectFieldBase, **kwargs: Any) -> Markup:
         field.meta.request.include('treeselect')
 
-        kwargs['class_'] = '{} treeselect'.format(
-            kwargs.get('class_', '')
-        ).strip()
+        merge_classes(kwargs, 'treeselect')
         if self.multiple:
             placeholder = _('Select Some Options')
         else:
@@ -648,13 +656,7 @@ class HoneyPotWidget(TextInput):
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
         field.meta.request.include('lazy-wolves')
 
-        classes = [
-            kwargs.pop('class_', ''),
-            kwargs.pop('class', ''),
-            'lazy-wolves'
-        ]
-
-        kwargs['class_'] = ' '.join(filter(None, classes)).strip()
+        merge_classes(kwargs, 'lazy-wolves')
         return super().__call__(field, **kwargs)
 
 
@@ -758,9 +760,7 @@ class TypeAheadInput(TextInput):
     ) -> Markup:
         field.meta.request.include('typeahead-standalone')
 
-        kwargs['class_'] = (
-            kwargs.get('class_', '') + ' typeahead-standalone-field'
-        ).strip()
+        merge_classes(kwargs, 'typeahead-standalone-field')
         kwargs['data-url'] = (
             field.url(field.meta) if callable(field.url) else field.url
         )

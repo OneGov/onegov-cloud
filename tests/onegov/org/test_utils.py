@@ -16,12 +16,12 @@ if TYPE_CHECKING:
 def test_annotate_html() -> None:
     html = Markup("<p><img/></p><p></p>")
     assert utils.annotate_html(html) == (
-        '<p class="has-img"><img class="lazyload-alt"></p><p></p>'
+        '<p class="has-img"><img class="lazyload-alt img-fluid"></p><p></p>'
     )
 
     html = Markup("<p class='x'><img/></p><p></p>")
     assert utils.annotate_html(html) == (
-        '<p class="x has-img"><img class="lazyload-alt"></p><p></p>'
+        '<p class="x has-img"><img class="lazyload-alt img-fluid"></p><p></p>'
     )
 
     html = Markup("<strong></strong>")

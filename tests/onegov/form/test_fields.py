@@ -643,7 +643,9 @@ def test_chosen_select_field() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="chosen-select"' in field()
+    html = field()
+    assert html.count('class=') == 1
+    assert 'chosen-select"' in html
     assert 'data-no_results_text="No results match"' in field()
     assert 'data-placeholder="Select an Option"' in field()
 
@@ -654,7 +656,9 @@ def test_chosen_select_multiple_field() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="chosen-select"' in field()
+    html = field()
+    assert html.count('class=') == 1
+    assert 'chosen-select"' in html
     assert 'data-no_results_text="No results match"' in field()
     assert 'data-placeholder="Select Some Options"' in field()
 
