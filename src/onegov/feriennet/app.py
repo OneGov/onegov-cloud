@@ -134,8 +134,8 @@ class FeriennetApp(TownApp):
         return self.org.meta.get('carpooling_enabled', False)
 
     @request_cached
-    def additional_userprofile_fields(self) -> ParsedForm | None:
-        definition = self.org.meta.get('additional_userprofile_fields_json')
+    def additional_attendee_fields(self) -> ParsedForm | None:
+        definition = self.org.meta.get('additional_attendee_fields_json')
         if definition:
             return ParsedForm.model_validate(definition)
         return None
@@ -292,7 +292,7 @@ def get_require_complete_userprofile() -> bool:
 @FeriennetApp.setting(section='org', name='is_complete_userprofile')
 def get_is_complete_userprofile_handler(
 ) -> Callable[[FeriennetRequest, str], bool]:
-    from onegov.feriennet.forms import get_userprofile_form_class
+    from onegov.feriennet.forms import UserProfileForm
 
     def is_complete_userprofile(
         request: FeriennetRequest,
@@ -303,7 +303,7 @@ def get_is_complete_userprofile_handler(
         user = user or UserCollection(
             request.session).by_username(username)
 
-        form = get_userprofile_form_class(user, request)()
+        form = UserProfileForm()
         form.request = request
         form.model = user
         form.on_request()

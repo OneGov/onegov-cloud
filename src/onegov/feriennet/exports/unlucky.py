@@ -10,8 +10,8 @@ from sqlalchemy import and_, not_
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
-    from onegov.form.parser.core import ParsedField
     from collections.abc import Iterator
+    from onegov.form.parser.core import ParsedField
     from onegov.activity.models import BookingPeriod, BookingPeriodMeta
     from sqlalchemy.orm import Query, Session
 
@@ -59,10 +59,10 @@ class UnluckyExport(FeriennetExport):
         period: BookingPeriod | BookingPeriodMeta
     ) -> Iterator[Iterator[tuple[str, Any]]]:
 
-        additional_fields = self.additional_userprofile_fields(session)
-        for user in self.query(session, period):
+        additional_fields = self.additional_attendee_fields(session)
+        for attendee in self.query(session, period):
             yield ((k, v) for k, v in self.fields(
-                period, user, additional_fields))
+                period, attendee, additional_fields))
 
     def fields(
         self,
@@ -70,6 +70,5 @@ class UnluckyExport(FeriennetExport):
         attendee: Attendee,
         additional_fields: tuple[ParsedField, ...] = ()
     ) -> Iterator[tuple[str, Any]]:
-        yield from self.attendee_fields(attendee)
-        yield from self.user_fields(
-            attendee.user, period.id, additional_fields)
+        yield from self.attendee_fields(attendee, additional_fields)
+        yield from self.user_fields(attendee.user, period.id)

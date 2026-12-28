@@ -13,6 +13,8 @@ For wildcard paths (e.g. /old-pages/my-page to /new-pages/my-page)::
         to = '/new-pages
 
 """
+from urllib.parse import quote
+
 from onegov.core import Framework
 from onegov.core.security import Public
 
@@ -36,4 +38,6 @@ class Redirect:
 
 @Framework.view(model=Redirect, permission=Public)
 def view_redirect(self: Redirect, request: CoreRequest) -> Response:
-    return request.redirect(self.to)
+    # re-encode: morepath decoded the absorbed path, and chars above U+00FF
+    # (e.g. NFD umlauts) fail gunicorn's Location header validation (500)
+    return request.redirect(quote(self.to, safe="/:@!$&'()*+,;=~"))

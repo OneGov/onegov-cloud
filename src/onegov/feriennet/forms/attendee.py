@@ -1,3 +1,4 @@
+from copy import copy
 from functools import cached_property
 from onegov.activity import Attendee, AttendeeCollection
 from onegov.activity import Booking, BookingCollection
@@ -21,12 +22,14 @@ from wtforms.fields import RadioField
 from wtforms.fields import SelectChoice
 from wtforms.fields import StringField
 from wtforms.fields import TextAreaField
+from wtforms.fields.core import UnboundField
 from wtforms.validators import InputRequired, NumberRange
 
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.feriennet.request import FeriennetRequest
+    from onegov.form.parser import ParsedForm
     from onegov.user import User
 
 
@@ -34,9 +37,23 @@ class AttendeeBase(Form):
 
     request: FeriennetRequest
 
+    #: the ids of the additional fields defined in the feriennet settings,
+    #: their values are stored in the data of the attendee
+    additional_fields: tuple[str, ...] = ()
+
     if TYPE_CHECKING:
         first_name: StringField
         last_name: StringField
+
+    @property
+    def additional_data(self) -> dict[str, Any]:
+        data = {}
+        for field_id in self.additional_fields:
+            if field_id in self:
+                value = self[field_id].data
+                data[field_id] = value.strip() if isinstance(
+                    value, str) else value
+        return data
 
     @property
     def name(self) -> str:
@@ -49,8 +66,12 @@ class AttendeeBase(Form):
         self.first_name.data, self.last_name.data = decode_name(value)
 
     def populate_obj(self, model: Attendee) -> None:  # type:ignore[override]
-        super().populate_obj(model)
+        super().populate_obj(model, exclude=self.additional_fields)
         model.name = self.name
+
+        if self.additional_fields:
+            # assign a new dict, so values of removed fields are kept
+            model.data = {**(model.data or {}), **self.additional_data}
 
         # Update name changes on invoice items of current period
         if self.request.app.active_period is not None:
@@ -67,6 +88,11 @@ class AttendeeBase(Form):
     def process_obj(self, model: Attendee) -> None:  # type:ignore[override]
         super().process_obj(model)
         self.name = model.name
+
+        data = model.data or {}
+        for field_id in self.additional_fields:
+            if field_id in self and field_id in data:
+                self[field_id].data = data[field_id]
 
     @cached_property
     def username(self) -> str | None:
@@ -616,6 +642,80 @@ class AttendeeSignupForm(AttendeeBase):
                 ))
                 return False
         return True
+
+
+def attendee_form_class(parsed: ParsedForm) -> type[AttendeeForm]:
+    """ Returns the attendee form extended by the fields of the given
+    parsed form.
+
+    """
+    form_class = parsed.form_class(AttendeeForm)
+    form_class.additional_fields = tuple(
+        field.id for field in parsed.flattened_fields)
+    return form_class
+
+
+def attendee_signup_form_class(
+    parsed: ParsedForm
+) -> type[AttendeeSignupForm]:
+    """ Returns the attendee signup form extended by the fields of the
+    given parsed form. The additional fields are only shown when a new
+    attendee is added.
+
+    """
+    form_class = parsed.form_class(AttendeeSignupForm)
+
+    # the generated form class is cached, so we only adjust it once
+    if form_class.additional_fields:
+        return form_class
+
+    field_ids = tuple(field.id for field in parsed.flattened_fields)
+    for field_id in field_ids:
+        unbound = getattr(form_class, field_id)
+        depends_on = unbound.kwargs.get('depends_on') or ()
+        unbound.kwargs['depends_on'] = ('attendee', 'other', *depends_on)
+
+    # keep the administrative fields at the end of the form, by re-creating
+    # them after the additional fields (fields are ordered by creation)
+    for name in ('ignore_age', 'accept_tos', 'group_code'):
+        clone = copy(getattr(AttendeeSignupForm, name))
+        # the kwargs are consumed when the form is instantiated, so they
+        # must not be shared with the field of the base class
+        clone.kwargs = dict(clone.kwargs)
+        UnboundField.creation_counter += 1
+        clone.creation_counter = UnboundField.creation_counter
+        setattr(form_class, name, clone)
+
+    form_class.additional_fields = field_ids
+    return form_class
+
+
+def get_attendee_form_class(
+    model: object,
+    request: FeriennetRequest
+) -> type[AttendeeForm]:
+    """ Returns the attendee form including the additional fields
+    configured in the feriennet settings.
+
+    """
+    parsed = request.app.additional_attendee_fields
+    if parsed is None:
+        return AttendeeForm
+    return attendee_form_class(parsed)
+
+
+def get_attendee_signup_form_class(
+    model: object,
+    request: FeriennetRequest
+) -> type[AttendeeSignupForm]:
+    """ Returns the attendee signup form including the additional fields
+    configured in the feriennet settings.
+
+    """
+    parsed = request.app.additional_attendee_fields
+    if parsed is None:
+        return AttendeeSignupForm
+    return attendee_signup_form_class(parsed)
 
 
 class AttendeeLimitForm(Form):

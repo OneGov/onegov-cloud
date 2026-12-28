@@ -3,7 +3,7 @@ from onegov.core.security import Secret
 from onegov.feriennet import _
 from onegov.feriennet.app import FeriennetApp
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
-from onegov.feriennet.forms import UserProfileForm
+from onegov.feriennet.forms import AttendeeForm, AttendeeSignupForm
 from onegov.feriennet.qrbill import beneficiary_to_creditor
 from onegov.feriennet.qrbill import qr_iban
 from onegov.feriennet.qrbill import swiss_iban
@@ -13,7 +13,6 @@ from onegov.form import Form
 from onegov.form.fields import MultiCheckboxField, PanelField, FormcodeField
 from onegov.form.parser import ParsedForm
 from onegov.form.validators import Stdnum
-from onegov.org.forms import ManageUserForm
 from onegov.org.forms.fields import HtmlField
 from onegov.org.models import Organisation
 from onegov.org.views.settings import handle_generic_settings
@@ -40,14 +39,14 @@ if TYPE_CHECKING:
     from webob import Response
 
 
-# the additional userprofile fields must not clash with the existing fields
-# of the userprofile form (or the user management form)
-RESERVED_USERPROFILE_FIELDS = frozenset({
+# the additional attendee fields must not clash with the existing fields
+# of the attendee forms
+RESERVED_ATTENDEE_FIELDS = frozenset({
     name
-    for form_class in (UserProfileForm, ManageUserForm)
+    for form_class in (AttendeeForm, AttendeeSignupForm)
     for name in dir(form_class)
     if isinstance(getattr(form_class, name), UnboundField)
-} | {'name', 'extra_fields'})
+} | {'name', 'additional_fields', 'additional_data'})
 
 
 class FeriennetSettingsForm(Form):
@@ -102,24 +101,24 @@ class FeriennetSettingsForm(Form):
 
     show_political_municipality = BooleanField(
         label=_('Require the political municipality on registration'),
-        fieldset=_('Userprofile'))
-
-    additional_userprofile_fields = FormcodeField(
-        label=_('Definition for extra fields in userprofile'),
-        description=_(
-            'You can use the plus button to add new fields and then rename '
-            'them as you need.'),
-        name='definition',
-        fieldset=_('Userprofile'),
-        require_email_field=False,
-        reserved_fields=RESERVED_USERPROFILE_FIELDS,
-        validators=[Optional()],
-    )
+        fieldset=_('Political Municipality'))
 
     require_swisspass = BooleanField(
         label=_('Require a SwissPass ID of attendees'),
         fieldset=_('Attendees'),
         default=False
+    )
+
+    additional_attendee_fields = FormcodeField(
+        label=_('Definition for extra fields of attendees'),
+        description=_(
+            'You can use the plus button to add new fields and then rename '
+            'them as you need.'),
+        name='definition',
+        fieldset=_('Attendees'),
+        require_email_field=False,
+        reserved_fields=RESERVED_ATTENDEE_FIELDS,
+        validators=[Optional()],
     )
 
     cancellation_conditions = HtmlField(
@@ -368,8 +367,8 @@ class FeriennetSettingsForm(Form):
 
             self[attr].data = value
 
-        definition = obj.meta.get('additional_userprofile_fields_json')
-        self.additional_userprofile_fields.data = (
+        definition = obj.meta.get('additional_attendee_fields_json')
+        self.additional_attendee_fields.data = (
             ParsedForm.model_validate(definition) if definition else None
         )
 
@@ -400,10 +399,10 @@ class FeriennetSettingsForm(Form):
         )
 
         super().populate_obj(
-            obj, exclude=(*attributes, 'additional_userprofile_fields'))
+            obj, exclude=(*attributes, 'additional_attendee_fields'))
 
-        parsed = self.additional_userprofile_fields.data
-        obj.meta['additional_userprofile_fields_json'] = (
+        parsed = self.additional_attendee_fields.data
+        obj.meta['additional_attendee_fields_json'] = (
             parsed.model_dump(mode='json') if parsed else None
         )
 
