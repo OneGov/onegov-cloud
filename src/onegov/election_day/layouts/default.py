@@ -1,5 +1,4 @@
 from babel import Locale
-from datetime import datetime
 from functools import cached_property
 from itertools import groupby
 from onegov.core.i18n import SiteLocale
@@ -24,6 +23,7 @@ from typing import NamedTuple
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from datetime import datetime
     from onegov.election_day.app import ElectionDayApp
     from onegov.election_day.models import ArchivedResult
     from onegov.election_day.models import Canton
