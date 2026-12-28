@@ -498,11 +498,11 @@ def handle_edit_event(
 
     layout = layout or EventLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
-    layout.editbar_links = []
-    cancel_url = request.return_to_url(
+    layout.cancel_url = (
         request.link(view_ticket) if view_ticket is not None
         else request.link(self)
     )
+    layout.edit_mode = True
 
     callout = None
     if self.source:
@@ -517,9 +517,7 @@ def handle_edit_event(
         'form': form,
         'form_width': 'large',
         'callout': callout,
-        'cancel': cancel_url,
-        'hide_cancel': True,
-        'button_text': _('Save'),
+        'framed_controls': True,
     }
 
 

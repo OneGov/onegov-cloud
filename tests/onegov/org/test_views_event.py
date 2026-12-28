@@ -1353,7 +1353,7 @@ def test_event_edit_cancel_returns_to_origin(client: Client) -> None:
     origin = occurrence.request.url
 
     edit = occurrence.click('Bearbeiten')
-    cancel_href = edit.pyquery('a.cancel-button').attr('href')
+    cancel_href = edit.pyquery('a.cancel-link').attr('href')
     assert cancel_href == origin
 
 
