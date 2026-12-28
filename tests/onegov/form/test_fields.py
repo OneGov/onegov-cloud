@@ -457,7 +457,7 @@ def test_multi_checkbox_field_disabled() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'input disabled' in field()
+    assert '<input class="form-check-input" disabled' in field()
 
 
 def test_ordered_multi_checkbox_field() -> None:
@@ -495,7 +495,7 @@ def test_html_field() -> None:
     field = field.bind(form, 'html')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="editor"' in field()
+    assert 'class="editor form-control"' in field()
     assert field.validate(form)
 
     field.data = '<script>alert(0)</script>'
@@ -643,7 +643,9 @@ def test_chosen_select_field() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="chosen-select"' in field()
+    html = field()
+    assert html.count('class=') == 1
+    assert 'chosen-select"' in html
     assert 'data-no_results_text="No results match"' in field()
     assert 'data-placeholder="Select an Option"' in field()
 
@@ -654,7 +656,9 @@ def test_chosen_select_multiple_field() -> None:
     field = field.bind(form, 'choice')  # type: ignore[attr-defined]
 
     field.data = ''
-    assert 'class="chosen-select"' in field()
+    html = field()
+    assert html.count('class=') == 1
+    assert 'chosen-select"' in html
     assert 'data-no_results_text="No results match"' in field()
     assert 'data-placeholder="Select Some Options"' in field()
 
@@ -709,7 +713,7 @@ def test_css_field() -> None:
     field = field.bind(form, 'css')  # type: ignore[attr-defined]
     field.data = ''
 
-    assert '<textarea id="css" name="css">' in field()
+    assert '<textarea class="form-control" id="css" name="css">' in field()
     assert field.validate(form)
 
     field.data = '* { x'

@@ -498,6 +498,23 @@ def test_show_uploaded_file(client: Client) -> None:
     assert file_response.text == 'foobar'
 
     assert file_response.cache_control.private
+
+    # supporters can access the file as well
+    supporter = client.spawn()
+    supporter.login_supporter()
+    supporter_response = supporter.get(ticket_page.request.url).click(
+        'test.txt', index=0)
+    assert supporter_response.text == 'foobar'
+    assert supporter_response.cache_control.private
+
+    # members and anonymous users can't
+    member = client.spawn()
+    member.login_member()
+    member_page = member.get(ticket_page.request.url)
+    assert 'test.txt' in member_page
+    assert '/storage/' not in member_page
+    member.get(file_response.request.url, status=404)
+    client.spawn().get(file_response.request.url, status=404)
     assert file_response.cache_control.no_cache
     assert not file_response.cache_control.public
 

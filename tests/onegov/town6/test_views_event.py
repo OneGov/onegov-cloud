@@ -1,5 +1,6 @@
 import babel
 import os
+import pytest
 import transaction
 
 from datetime import date, timedelta
@@ -288,12 +289,11 @@ def test_hide_event_submission_option(client: Client) -> None:
 
 
 def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
-    """ Filters route through an intercooler ``filters`` sub-view that bounces
-    non-XHR requests to the bare collection, so bots can't crawl the filter
-    url explosion. """
+    """ Filters are a GET form instead of links, so crawlers can't follow
+    the url explosion of all the possible filter combinations. """
 
-    # enable keyword filters (the ``filter-periods`` group) in addition to
-    # tags and ranges, and assign one to an event so it renders
+    # enable keyword filters in addition to tags and ranges, and assign
+    # one to an event so it renders
     client.login_admin()
     settings = client.get('/event-settings')
     settings.form['event_filter_type'] = 'tags_and_filters'
@@ -310,34 +310,26 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
 
     page = client.get('/events')
 
-    # filter link: the filter url lives only in ic-get-from (intercooler);
-    # the href never exposes it, so crawlers can't follow the url explosion
-    anchors = page.pyquery(
-        '.occurrences-filter-tags a, '
-        '.occurrences-filter-ranges a, '
-        '.occurrences-filter-locations a, '
-        '.filter-periods a'
-    )
-    assert page.pyquery('.filter-periods a')  # keyword filters rendered
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert anchor.attrib['href'] == '#'
-        assert '/events/filters?' in url
+    # there are no filter links that could be followed
+    assert not page.pyquery(
+        '.filter-panel a[href*="?"], .filter-panel a[ic-get-from]')
 
-        # non-XHR (bot / no JavaScript): bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/events')
+    # the old intercooler sub-view is gone
+    client.get('/events/filters', status=404)
 
-        # XHR: filtered content + clean pushed url
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
-        assert '/events/filters' not in response.headers['X-IC-PushURL']
-        filtered = {e.text for e in response.pyquery('.occurrence h5')}
-        unfiltered = {
-            e.text for e in client.get('/events').pyquery('.occurrence h5')}
-        # the filtered content is a subset of the full list
-        assert filtered <= unfiltered
+    filter_form = page.form_within('.filter-panel')
+    assert filter_form.method == 'GET'
+    assert 'kategorie' in filter_form.fields  # keyword filters rendered
+    filter_form['kategorie'] = ['Sport']
+    filtered_page = filter_form.submit()
+    assert 'kategorie=Sport' in filtered_page.request.url
+    assert filtered_page.pyquery(
+        '.filter-panel input[name="kategorie"][value="Sport"]:checked')
+
+    filtered = {e.text for e in filtered_page.pyquery('.occurrence h5')}
+    unfiltered = {e.text for e in page.pyquery('.occurrence h5')}
+    assert filtered
+    assert filtered < unfiltered
 
 
 def test_view_occurrences_event_documents(client: Client) -> None:
@@ -421,3 +413,46 @@ def test_view_occurrences_event_information(client: Client) -> None:
     page = client.get('/events')
     assert 'My bold Header' in page.pyquery('.event-header').text()
     assert 'My bold Footer' in page.pyquery('.event-footer').text()
+
+
+@pytest.mark.parametrize('framed', [False, True])
+def test_event_edit_on_review_can_be_saved(
+    client: Client, framed: bool
+) -> None:
+    # OGC-3735: editing on the review step must be finishable framed or not,
+    # so the controls live in the form, not the iframe-hidden header edit bar
+    form_page = client.get('/events').click("Veranstaltung erfassen")
+    start_date = date.today() + timedelta(days=1)
+
+    form_page.form['email'] = "test@example.org"
+    form_page.form['title'] = "My Event"
+    form_page.form['description'] = "My event is an event."
+    form_page.form['location'] = "Location"
+    form_page.form['organizer'] = "The Organizer"
+    form_page.form['start_date'] = start_date.isoformat()
+    form_page.form['start_time'] = "18:00"
+    form_page.form['end_time'] = "22:00"
+    form_page.form['end_date'] = start_date.isoformat()
+    form_page.form['repeat'] = 'without'
+
+    # creating lands on the review step, which links to the edit view
+    review_page = form_page.form.submit().follow()
+    edit_url = (
+        review_page.pyquery('a:contains("Bearbeiten")')[0].attrib)['href']
+    if framed:
+        sep = '&' if '?' in edit_url else '?'
+        edit_url = f'{edit_url}{sep}framed=true'
+    edit_page = client.get(edit_url)
+
+    # save and abort live in the form, never in the (iframe-hidden) header
+    assert edit_page.pyquery('#main-form input[type="submit"]')
+    assert edit_page.pyquery('#main-form a.cancel-button')
+    # the header edit bar is cleared entirely, so its controls can't be the
+    # only way to finish the edit (the regression this guards against)
+    assert not edit_page.pyquery('.edit-bar-container')
+    assert not edit_page.pyquery('.edit-bar')
+
+    # and submitting it saves
+    edit_page.form['title'] = "My edited Event"
+    review_page = edit_page.form.submit().follow()
+    assert "My edited Event" in review_page

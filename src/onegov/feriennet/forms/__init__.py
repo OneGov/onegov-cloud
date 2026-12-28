@@ -1,7 +1,11 @@
+from onegov.feriennet.forms.activity import VacationActivityFilterForm
 from onegov.feriennet.forms.activity import VacationActivityForm
+from onegov.feriennet.forms.activity import VolunteerActivityFilterForm
 from onegov.feriennet.forms.attendee import AttendeeForm
 from onegov.feriennet.forms.attendee import AttendeeLimitForm
 from onegov.feriennet.forms.attendee import AttendeeSignupForm
+from onegov.feriennet.forms.attendee import get_attendee_form_class
+from onegov.feriennet.forms.attendee import get_attendee_signup_form_class
 from onegov.feriennet.forms.bank_statement import BankStatementImportForm
 from onegov.feriennet.forms.billing import BillingForm
 from onegov.feriennet.forms.billing import ManualBookingForm
@@ -36,6 +40,10 @@ __all__ = [
     'PeriodForm',
     'PeriodSelectForm',
     'UserProfileForm',
+    'VacationActivityFilterForm',
     'VacationActivityForm',
+    'VolunteerActivityFilterForm',
     'VolunteerForm',
+    'get_attendee_form_class',
+    'get_attendee_signup_form_class',
 ]

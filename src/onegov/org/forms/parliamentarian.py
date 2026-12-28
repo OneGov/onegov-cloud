@@ -1,5 +1,10 @@
 import json
 
+from functools import cached_property
+from onegov.core.converters import bool_decode
+from onegov.form import Form
+from onegov.form.fields import MultiCheckboxField
+
 from onegov.form.fields import PhoneNumberField
 from onegov.form.fields import TranslatedSelectField
 from onegov.form.fields import UploadField
@@ -27,6 +32,8 @@ from wtforms.validators import URL
 
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
+    from onegov.org.models import RISParliamentarianCollection
+    from onegov.org.request import OrgRequest
     from onegov.parliament.models.parliamentarian import Parliamentarian
 
 
@@ -254,3 +261,43 @@ class ParliamentarianForm(NamedFileForm):
             for value in json.loads(text).get('values', [])
             if value['interest_tie'] and value['category']
         ]
+
+
+def coerce_bool(value: object) -> bool:
+    """ Accepts both the booleans passed in as data and their URL encoding
+    ('1' and '0') used as choice values. """
+
+    if isinstance(value, str):
+        return bool_decode(value)
+    return bool(value)
+
+
+class ParliamentarianFilterForm(Form):
+
+    model: RISParliamentarianCollection
+    request: OrgRequest
+
+    active = MultiCheckboxField(
+        label=_('State'),
+        choices=(
+            SelectChoice('1', _('Active')),
+            SelectChoice('0', _('Inactive')),
+        ),
+        coerce=coerce_bool
+    )
+
+    party = MultiCheckboxField(
+        label=_('Political Party'),
+        choices=lambda form, field: [
+            SelectChoice(party)
+            for party in form.model.party_values()
+        ]
+    )
+
+    @cached_property
+    def requires_multi_expand(self) -> bool:
+        return sum(1 for field in self if field.data) > 1
+
+    def on_request(self) -> None:
+        if not self.party.choices:
+            self.delete_field('party')

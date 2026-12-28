@@ -367,7 +367,9 @@ class HoneyPotFormExtension[T: Form](FormExtension[T], name='honeypot'):
     def create(self) -> type[T]:
 
         class HoneyPotForm(self.form_class):  # type:ignore
-            duplicate_of = HoneyPotField()
+            duplicate_of = HoneyPotField(
+                render_kw={'autocomplete': 'lazy-wolves'}
+            )
 
             def on_request(self) -> None:
                 # This is not an optimal solution defining this on a form

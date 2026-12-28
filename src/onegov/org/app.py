@@ -18,6 +18,7 @@ from onegov.core.i18n import default_locale_negotiator
 from onegov.core.orm.cache import orm_cached, request_cached
 from onegov.core.templates import PageTemplate, render_template
 from onegov.core.widgets import transform_structure
+from onegov.event.audit import register_event_auditing
 from onegov.file import DepotApp
 from onegov.form import FormApp
 from onegov.gis import MapboxApp
@@ -114,6 +115,7 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
         super().configure_application(**cfg)
         register_page_auditing()
         register_user_auditing()
+        register_event_auditing()
         self.known_schemas = set()
 
         if self.has_database_connection:

@@ -7,11 +7,13 @@ from dateutil import rrule
 from dateutil.parser import parse
 from dateutil.rrule import rrulestr
 from itertools import chain
+from operator import itemgetter
 
 from onegov.core.csv import convert_excel_to_csv
 from onegov.core.csv import CSVFile
 from onegov.event.collections import EventCollection, OccurrenceCollection
 from onegov.event.models import EventFile
+from onegov.form import merge_forms
 from onegov.form import Form
 from onegov.form.fields import MultiCheckboxField
 from onegov.form.fields import TimeField
@@ -27,6 +29,7 @@ from onegov.form.validators import (
 )
 from onegov.gis import CoordinatesField
 from onegov.org import _
+from onegov.org.forms.util import coerce_first_value
 from onegov.org.utils import complete_url
 from onegov.ticket import TicketCollection
 from operator import attrgetter
@@ -50,6 +53,7 @@ if TYPE_CHECKING:
     from onegov.core.csv import DefaultRow
     from onegov.event.models import Event, Occurrence
     from onegov.org.request import OrgRequest
+    from wtforms import Field
 
 
 TAGS = [
@@ -517,6 +521,147 @@ class EventForm(Form):
                 } for ix, d in enumerate(dates)
             ]
         })
+
+
+def tags_filter_choices(
+    form: EventFilterForm,
+    field: MultiCheckboxField
+) -> list[SelectChoice]:
+    self = form.model
+    request = form.request
+    custom_tags = bool(request.app.custom_event_tags)
+    used_tags = sorted((
+        (tag, (tag if custom_tags else request.translate(_(tag))))
+        for tag in self.used_tags
+    ), key=itemgetter(1))
+    return [
+        SelectChoice(tag, f'{translation} ({count})')
+        for tag, translation in used_tags
+        if (count := self.tag_counts[tag])
+    ]
+
+
+class EventFilterForm(Form):
+
+    model: OccurrenceCollection
+    request: OrgRequest
+    _filter_keywords: tuple[str, ...] = ()
+
+    tags = MultiCheckboxField(
+        label=_('Tag'),
+        choices=tags_filter_choices
+    )
+
+    locations = MultiCheckboxField(
+        label=_('Location'),
+        choices=lambda form, field: [
+            SelectChoice(location)
+            for location in sorted(form.request.app.org.event_locations)
+        ]
+    )
+
+    range = RadioField(
+        label=_('Date'),
+        choices=(
+            SelectChoice('', _('All')),
+            SelectChoice('today', _('Today')),
+            SelectChoice('tomorrow', _('Tomorrow')),
+            SelectChoice('weekend', _('This weekend')),
+            SelectChoice('week', _('This week')),
+            SelectChoice('month', _('This month')),
+            SelectChoice('past', _('Past events')),
+            SelectChoice('custom', _('Custom date range'))
+        ),
+        coerce=lambda v: v if v else None,
+        default=None
+    )
+
+    start = DateField(
+        label=_('From'),
+        depends_on=('range', 'custom'),
+        render_kw={'data-disable-unfulfilled': 'true'}
+    )
+
+    end = DateField(
+        label=_('Until'),
+        depends_on=('range', 'custom'),
+        render_kw={'data-disable-unfulfilled': 'true'}
+    )
+
+    @cached_property
+    def filter_keyword_fields(self) -> list[Field]:
+        return [
+            self[keyword]
+            for keyword in self._filter_keywords
+            if keyword in self
+        ]
+
+    @cached_property
+    def requires_multi_expand(self) -> bool:
+        return sum(
+         1
+         for field in self
+         if field.data
+         if field.id not in ('start', 'end')
+        ) > 1
+
+    @classmethod
+    def with_keyword_filters(
+        cls,
+        model: OccurrenceCollection
+    ) -> type[EventFilterForm]:
+        if not model.event_filter_fields:
+            return cls
+
+        all_counts = model.keyword_counts()
+        if not all_counts:
+            return cls
+
+        radio_fields = {
+            f.id
+            for f in model.event_filter_fields
+            if f.type == 'radio'
+        }
+
+        fields = {
+            keyword: (
+                RadioField(
+                    label=title,
+                    choices=[SelectChoice('', _('All')), *choices],
+                    coerce=coerce_first_value,
+                    default=''
+                )
+                if keyword in radio_fields
+                else MultiCheckboxField(label=title, choices=choices)
+            )
+            for keyword, title, values in model.available_filters()
+            if (counts := all_counts.get(keyword))
+            if (choices := [
+                SelectChoice(value, f'{value} ({count})')
+                for value in values
+                if (count := counts.get(value, 0))
+            ])
+        }
+        if not fields:
+            return cls
+
+        form_cls = type('KeywordsForm', (Form, ), fields)
+        form_cls._filter_keywords = tuple(fields)  # type: ignore[attr-defined]
+        return merge_forms(form_cls, cls)
+
+    def on_request(self) -> None:
+        if self.start.data and self.end.data and not self.range.data:
+            self.range.data = 'custom'
+
+        if (
+            self.request.app.org.event_filter_type
+            not in ('tags', 'tags_and_filters')
+            or not self.tags.choices
+        ):
+            self.delete_field('tags')
+
+        if not self.locations.choices:
+            self.delete_field('locations')
 
 
 class EventImportForm(Form):

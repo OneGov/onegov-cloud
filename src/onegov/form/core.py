@@ -176,6 +176,11 @@ class Form(BaseForm):
             render_kw: dict[str, Any]  # type:ignore
         ) -> Markup:
 
+            # HACK: Make sure choices callbacks get invoked before
+            #       field.render_kw gets accessed, so these callbacks
+            #       can modify them if they want
+            getattr(field, 'choices', None)
+
             field_render_kw = field.render_kw or {}
             existing = field_render_kw.get(
                 'class_', field_render_kw.get('class', ''))
@@ -192,14 +197,9 @@ class Form(BaseForm):
             else:
                 base = 'form-control'
 
-            render_kw['class_'] = ' '.join(
-                filter(None, [existing, extra, base])
-            )
-
-            # HACK: Make sure choices callbacks get invoked before
-            #       field.render_kw gets accessed, so these callbacks
-            #       can modify them if they want
-            getattr(field, 'choices', None)
+            classes = ' '.join(filter(None, [existing, extra, base]))
+            if classes:
+                render_kw['class_'] = classes
 
             return super().render_field(field, render_kw)
 

@@ -157,9 +157,10 @@ def test_parliamentarians(client: Client) -> None:
         assert ('Keine Filterergebnisse gefunden oder noch keine '
                 'Parlamentarier erfasst') in page
 
-        # filter keywords
-        for keyword in ['Aktiv', 'Inaktiv', 'Partei']:
+        # filter keywords, the party filter is hidden without any parties
+        for keyword in ['Aktiv', 'Inaktiv']:
             assert keyword in page
+        assert 'Partei' not in page
 
         # add parliamentarian
         new = client.get('/parliamentarians/new')
@@ -277,6 +278,17 @@ def test_parliamentarians(client: Client) -> None:
         assert 'Die Moderne' in page
         assert 'Man Old' in page
         assert 'Old Party' in page
+        assert page.pyquery(
+            '.filter-panel input[name="active"][value="1"]:checked')
+
+        # the filters are a GET form
+        filter_form = page.form_within('.filter-panel')
+        assert filter_form.method == 'GET'
+        filter_form['party'] = ['Old Party']
+        filtered = filter_form.submit()
+        assert 'party=Old+Party' in filtered.request.url
+        assert 'Comedian Laugh' not in filtered
+        assert 'Man Old' in filtered
         page = client.get('/parliamentarians?active=0')
         assert 'Comedian Laugh' not in page
         assert 'Man Old' not in page

@@ -1,6 +1,7 @@
 from onegov.core.elements import Link
 from onegov.core.security import Public, Private
 from onegov.newsletter.collection import RecipientCollection
+from onegov.org.forms import ParliamentarianFilterForm
 from onegov.org.forms import ParliamentarianForm
 from onegov.org.forms import ParliamentarianRoleForm
 from onegov.org.forms.commission_role import ParliamentarianCommissionRoleForm
@@ -258,7 +259,23 @@ def ris_view_parliamentarians(
 ) -> RenderData | Response:
 
     layout = RISParliamentarianCollectionLayout(self, request)
-    return view_parliamentarians(self, request, layout)
+    filter_form = request.get_form(
+        ParliamentarianFilterForm,
+        model=self,
+        data={
+            'active': list(self.active),
+            'party': list(self.party),
+        },
+        csrf_support=False,
+        use_post=False
+    )
+    return {
+        'add_link': request.link(self, name='new'),
+        'filter_form': filter_form,
+        'layout': layout,
+        'parliamentarians': self.query().all(),
+        'title': layout.title,
+    }
 
 
 @TownApp.form(

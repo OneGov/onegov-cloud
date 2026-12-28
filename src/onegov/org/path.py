@@ -25,6 +25,7 @@ from onegov.event import OccurrenceCollection
 from onegov.event.collections.occurrences import DateRange
 from onegov.file import File
 from onegov.file.integration import get_file
+from onegov.form import as_internal_id
 from onegov.form import CompleteFormSubmission
 from onegov.form import FormCollection
 from onegov.form import FormDefinition
@@ -420,7 +421,7 @@ def get_file_for_org(
     )
 
     if obj.type in protected_filetypes and not public_ticket_attachment:
-        if not request.has_role('editor', 'admin'):
+        if not (request.is_manager or request.is_supporter):
             obj = None
         else:
             @request.after
@@ -845,12 +846,33 @@ def get_occurrences(
     else:
         search_widget = None
 
-    role = getattr(request.identity, 'role', 'anonymous')
-    available_accesses = {
-        'admin': (),  # can see everything
-        'editor': (),  # can see everything
-        'member': ('member', 'mtan', 'public')
-    }.get(role, ('mtan', 'public'))
+    get_keywords = {
+        param: values
+        for param in request.GET
+        if param not in {
+            # reserved URL parameters
+            'page',
+            'range',
+            'start',
+            'end',
+            'tags',
+            'filter_keywords',
+            'locations',
+            'search',
+            'search_query'
+        }
+        if (values := [v for v in request.GET.getall(param) if v])
+    }
+    if not filter_keywords:
+        filter_keywords = get_keywords
+    else:
+        # merge the two dict of lists
+        for keyword, values in get_keywords.items():
+            for value in filter_keywords.get(keyword, ()):
+                if value not in values:
+                    values.append(value)
+        filter_keywords |= get_keywords
+
     return OccurrenceCollection(
         app.session(),
         page=page,
@@ -861,7 +883,7 @@ def get_occurrences(
         tags=tags,
         filter_keywords=filter_keywords,
         locations=locations,
-        available_accesses=available_accesses,
+        available_accesses=request.available_accesses,
         search_widget=search_widget,
     )
 
@@ -1243,6 +1265,36 @@ def get_directory_entries(
 
     if not published_only and not request.is_manager:
         published_only = True
+
+    valid_keywords = {
+        as_internal_id(keyword)
+        for keyword in directory.configuration.keywords or ()
+    }
+    get_keywords = {
+        param: values
+        for param in request.GET
+        if param in valid_keywords
+        if param not in {
+            # reserved URL parameters
+            'page',
+            'keywords',
+            'search',
+            'search_query',
+            'published_only',
+            'past_only',
+            'upcoming_only',
+        }
+        if (values := [v for v in request.GET.getall(param) if v])
+    }
+    if not keywords:
+        keywords = get_keywords
+    else:
+        # merge the two dict of lists
+        for keyword, values in get_keywords.items():
+            for value in keywords.get(keyword, ()):
+                if value not in values:
+                    values.append(value)
+        keywords |= get_keywords
 
     collection = ExtendedDirectoryEntryCollection(
         directory=directory,

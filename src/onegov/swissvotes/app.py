@@ -129,10 +129,8 @@ def get_i18n_default_locale() -> str:
 def swissvotes_content_security_policy() -> ContentSecurityPolicy:
     policy = default_content_security_policy()
     policy.connect_src.add(SELF)
-    policy.connect_src.add('https://stats.seantis.ch')
     policy.connect_src.add('https://mstdn.social')
     policy.img_src.add('https://www.emuseum.ch')
-    policy.script_src.add('https://stats.seantis.ch')
     policy.script_src.add(' https://unibe.us16.list-manage.com')
     return policy
 
@@ -205,8 +203,3 @@ def get_common_asset() -> Iterator[str]:
 def get_mastodon_asset() -> Iterator[str]:
     yield 'mastodon-timeline.js'
     yield 'mastodon-timeline.css'
-
-
-@SwissvotesApp.webasset('stats')
-def get_stats_asset() -> Iterator[str]:
-    yield 'stats.js'

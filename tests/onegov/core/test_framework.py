@@ -1453,3 +1453,63 @@ def test_generic_redirect(redis_url: str) -> None:
     assert client.get('/bar', status=302).location.endswith('/foo')  # type: ignore[union-attr]
     assert client.get('/barr', status=404)
     assert client.get('/bar/foo', status=302).location.endswith('/foo/foo')  # type: ignore[union-attr]
+
+
+def test_generic_redirect_non_latin1_location(redis_url: str) -> None:
+    # a decoded char above U+00FF in the Location header crashes gunicorn (500)
+    import re
+
+    import more.transaction
+    import more.webassets
+
+    import onegov.core
+
+    morepath.scan(more.transaction)
+    morepath.scan(more.webassets)
+    morepath.scan(onegov.core)
+
+    class App(Framework):
+        pass
+
+    @App.path(path='/aktuelles', absorb=True)
+    class AktuellesRedirect(Redirect):
+        to = '/news'
+
+    App.commit()
+
+    app = App()
+    app.namespace = 'test'
+    app.configure_application(identity_secure=False, redis_url=redis_url)
+    app.set_application_id('test/test')
+
+    client = Client(app)
+
+    header_value_re = r'[ \t\x21-\x7e\x80-\xff]*'  # gunicorn's HEADER_VALUE_RE
+
+    # NFD umlaut: decodes to 'Steuererkla' + U+0308, above U+00FF
+    response = client.get(
+        '/aktuelles/flyer/@@download/file/Steuererkla%CC%88rung.pdf',
+        status=302
+    )
+    location = response.location
+    assert location is not None
+    assert '\u0308' not in location
+    assert location.endswith(
+        '/news/flyer/@@download/file/Steuererkla%CC%88rung.pdf'
+    )
+    assert re.fullmatch(header_value_re, location)
+    assert location.isascii()
+
+    # NFC umlaut: U+00E4, within latin1 but still re-encoded to ASCII
+    response = client.get(
+        '/aktuelles/flyer/@@download/file/Erkl%C3%A4rung.pdf',
+        status=302
+    )
+    location = response.location
+    assert location is not None
+    assert '\u00e4' not in location
+    assert location.endswith(
+        '/news/flyer/@@download/file/Erkl%C3%A4rung.pdf'
+    )
+    assert re.fullmatch(header_value_re, location)
+    assert location.isascii()

@@ -418,7 +418,7 @@ def test_view_translator(client: Client) -> None:
     assert 'Wirtschaft' in values['Fachkenntnisse nach Berufssparte']
     assert 'Religion' in values['Fachkenntnisse nach Berufssparte']
     assert values['Fachkenntnisse nach Dolmetscherart'] == (
-        'Konsektutivdolmetschen')
+        'Konsekutivdolmetschen')
     assert values['Geburtsdatum'] == '01.01.2019'
     assert values['Geschlecht'] == 'Weiblich'
     assert values['IBAN'] == 'CH5604835012345678009'
@@ -1213,7 +1213,7 @@ def test_view_translator_mutation(
         'Arabic, French, German, Italian'
     ) in page
     assert (
-        'Fachkenntnisse nach Dolmetscherart: Konsektutivdolmetschen, '
+        'Fachkenntnisse nach Dolmetscherart: Konsekutivdolmetschen, '
         'Verhandlungsdolmetschen'
     ) in page
     assert (
@@ -1338,7 +1338,7 @@ def test_view_translator_mutation(
         'Arabic, French, German, Italian'
     ) in page
     assert (
-        'Fachkenntnisse nach Dolmetscherart: Konsektutivdolmetschen, '
+        'Fachkenntnisse nach Dolmetscherart: Konsekutivdolmetschen, '
         'Verhandlungsdolmetschen'
     ) in page
     assert (
@@ -1414,7 +1414,7 @@ def test_view_translator_mutation(
     assert 'French' in page
     assert 'German' in page
     assert 'Italian' in page
-    assert 'Konsektutivdolmetschen' in page
+    assert 'Konsekutivdolmetschen' in page
     assert 'Verhandlungsdolmetschen' in page
     assert 'Wirtschaft' in page
     assert 'Kunst und Freizeit' in page
@@ -1838,7 +1838,7 @@ def test_view_accreditation(
         assert 'Wirtschaft' in page
         assert 'Kunst und Freizeit' in page
         assert 'Psychologie' in page
-        assert 'Konsektutivdolmetschen' in page
+        assert 'Konsekutivdolmetschen' in page
         assert 'Verhandlungsdolmetschen' in page
         assert 'Some ref' in page
         assert '"admission-course-completed">Nein' in page
@@ -2075,7 +2075,7 @@ def test_view_accreditation_errors(
     assert 'Wirtschaft' in page
     assert 'Kunst und Freizeit' in page
     assert 'Psychologie' in page
-    assert 'Konsektutivdolmetschen' in page
+    assert 'Konsekutivdolmetschen' in page
     assert 'Verhandlungsdolmetschen' in page
     assert 'Some ref' in page
     assert '"admission-course-completed">Nein' in page

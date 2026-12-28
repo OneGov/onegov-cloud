@@ -10,6 +10,8 @@ from webtest import TestApp as Client
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.core.request import CoreRequest
+    from onegov.core.security.permissions import Intent
+    from onegov.core.types import JSON_ro
     from webob import Response
 
 
@@ -25,6 +27,11 @@ def spawn_basic_permissions_app(redis_url: str) -> Framework:
     def get_root() -> Root:
         return Root()
 
+    @App.setting(section='roles', name='supporter')
+    def get_supporter_role() -> set[type[Intent]]:
+        # a custom role without access to private models
+        return {Public, Personal}
+
     @App.path(path='/hidden')
     class HiddenFromPublic:
         access = 'private'
@@ -32,6 +39,10 @@ def spawn_basic_permissions_app(redis_url: str) -> Framework:
     @App.view(model=Root, name='public', permission=Public)
     def public_view(self: Root, request: CoreRequest) -> str:
         return 'public'
+
+    @App.json(model=Root, name='accesses', permission=Public)
+    def accesses_view(self: Root, request: CoreRequest) -> JSON_ro:
+        return request.available_accesses
 
     @App.view(model=Root, name='private', permission=Private)
     def private_view(self: Root, request: CoreRequest) -> str:
@@ -219,6 +230,54 @@ def test_member_published_access(redis_url: str) -> None:
     assert client.get('/unpublished', expect_errors=True).status_code == 403
     assert client.get(
         '/unpublished-members', expect_errors=True).status_code == 403
+
+
+def test_custom_role_published_access(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+    client.post('/login', {
+        'userid': 'supporter',
+        'uid': '1',
+        'groupid': 'supporters',
+        'role': 'supporter'
+    })
+
+    assert client.get('/published').text == 'published'
+    assert client.get('/members').text == 'members'
+    assert client.get('/hidden', expect_errors=True).status_code == 403
+    assert client.get('/unpublished', expect_errors=True).status_code == 403
+    assert client.get(
+        '/unpublished-members', expect_errors=True).status_code == 403
+
+
+def test_available_accesses(redis_url: str) -> None:
+    client = Client(spawn_basic_permissions_app(redis_url))
+    assert client.get('/accesses').json == ['mtan', 'public']
+
+    client.post(
+        '/login',
+        {'userid': 'member', 'uid': '1', 'groupid': 'group', 'role': 'member'}
+    )
+    assert client.get('/accesses').json == ['member', 'mtan', 'public']
+
+    client.post('/login', {
+        'userid': 'supporter',
+        'uid': '1',
+        'groupid': 'group',
+        'role': 'supporter'
+    })
+    assert client.get('/accesses').json == ['member', 'mtan', 'public']
+
+    client.post(
+        '/login',
+        {'userid': 'editor', 'uid': '1', 'groupid': 'group', 'role': 'editor'}
+    )
+    assert client.get('/accesses').json == []
+
+    client.post(
+        '/login',
+        {'userid': 'admin', 'uid': '1', 'groupid': 'group', 'role': 'admin'}
+    )
+    assert client.get('/accesses').json == []
 
 
 def test_editor_published_access(redis_url: str) -> None:

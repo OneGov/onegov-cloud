@@ -3606,6 +3606,8 @@ def test_occupancy_view_member_access(client: Client) -> None:
     client.login_member()
     occupancy = client.get('/resource/test/occupancy', expect_errors=True)
     assert occupancy.status_code == 403
+    assert 'occupancy-link' not in client.get('/resource/test')
+    assert client.get('/resources/json?view=occupancy').json == {}
 
     # but if we explicitly enable it on the resource
     client.login_admin()
@@ -3617,6 +3619,19 @@ def test_occupancy_view_member_access(client: Client) -> None:
     client.login_member()
     occupancy = client.get('/resource/test/occupancy')
     assert occupancy.status_code == 200
+    assert 'occupancy-link' in client.get('/resource/test')
+
+    # and only this resource is listed in the resource switcher
+    resources = client.get('/resources/json?view=occupancy').json
+    assert [
+        resource['name'] for group in resources.values() for resource in group
+    ] == ['test']
+
+    # the same is true for supporters
+    client.login_supporter()
+    assert 'occupancy-link' in client.get('/resource/test')
+    assert client.get('/resources/json?view=occupancy').json == resources
+    client.login_member()
 
     occupancy = client.get('/resource/test/occupancy-json')
     assert occupancy.status_code == 200
@@ -3624,6 +3639,26 @@ def test_occupancy_view_member_access(client: Client) -> None:
         '/resource/test/occupancy-stats?start=2015-08-28&end=2015-08-29'
     )
     assert occupancy.status_code == 200
+
+    # if the resource is private they lose access again
+    client.login_admin()
+    edit = client.get('/resource/test/edit')
+    edit.form['access'] = 'private'
+    edit.form.submit().maybe_follow()
+
+    client.login_member()
+    client.get('/resource/test/occupancy', status=403)
+
+    # supporters need the occupancy to process reservation tickets, so they
+    # can access it either way, but not the private resource itself
+    client.login_supporter()
+    client.get('/resource/test', status=403)
+    client.get('/resource/test/occupancy', status=200)
+    client.get('/resource/test/occupancy-json', status=200)
+    client.get(
+        '/resource/test/occupancy-stats?start=2015-08-28&end=2015-08-29',
+        status=200
+    )
 
 
 @freeze_time('2015-08-28', tick=True)

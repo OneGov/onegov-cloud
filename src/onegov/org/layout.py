@@ -2663,7 +2663,7 @@ class ResourceLayout(DefaultLayout):
                     right_side=False
                 )
             ]
-        elif self.request.has_role('member'):
+        elif self.request.has_role('member', 'supporter'):
             if getattr(self.model, 'occupancy_is_visible_to_members', False):
                 return [
                     Link(

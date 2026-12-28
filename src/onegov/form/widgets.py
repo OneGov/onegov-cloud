@@ -32,6 +32,24 @@ if TYPE_CHECKING:
     from wtforms.fields.choices import SelectFieldBase
 
 
+def merge_classes(kwargs: dict[str, Any], *classes: str) -> None:
+    """ Appends the given classes to the class attribute in kwargs.
+
+    WTForms passes the class as ``class`` (its ``render_field`` cleans
+    ``class_``), while callers may still use ``class_``. Both are merged
+    into ``class_``, so we never render two class attributes.
+
+    """
+    existing = (kwargs.pop('class', ''), kwargs.pop('class_', ''))
+    kwargs['class_'] = ' '.join(c for c in (*existing, *classes) if c)
+
+
+def _attrs(**kwargs: Any) -> str:
+    """ Renders html attributes with a leading space, or nothing at all. """
+    params = html_params(**kwargs)
+    return f' {params}' if params else ''
+
+
 class OrderedListWidget(ListWidget):
     """ Extends the default list widget with automated ordering using the
     translated text of each element.
@@ -62,62 +80,55 @@ class OrderedListWidget(ListWidget):
         return super().__call__(FakeField(), **kwargs)  # type:ignore[arg-type]
 
 
-class MultiCheckboxWidget(ListWidget):
-    """ Render choices as Bootstrap-style checkboxes. """
+class FormCheckListWidget(ListWidget):
+    """ Renders choices as a list with the label behind each input.
+
+    Keeps the ``<ul><li>`` structure of WTForms' list widget, which the
+    Foundation themes (e.g. the filter pills in town6) and multicheckbox.js
+    rely on, and adds the Bootstrap ``form-check`` classes for the new
+    design.
+
+    """
 
     def __init__(self, html_tag: Literal['ul', 'ol'] = 'ul'):
         super().__init__(html_tag=html_tag, prefix_label=False)
 
+    def subfields(self, field: Field) -> Iterable[Field]:
+        return cast('Iterable[Field]', field)
+
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        if hasattr(field.meta, 'request'):
-            field.meta.request.include('multicheckbox')
-
-        options = []
-        for subfield in cast('Iterable[Field]', field):
-            input_html = subfield()
-            label_html = subfield.label()
-            options.append(
-                '<div class="form-check">'
-                f'{input_html}'
-                f'{label_html}'
-                '</div>'
-            )
-
+        kwargs.setdefault('id', field.id)
+        items = ''.join(
+            f'<li class="form-check">{subfield()} '
+            f'{subfield.label(class_="form-check-label")}</li>'
+            for subfield in self.subfields(field)
+        )
         return Markup(  # nosec: B704
-            f'<div {html_params(**kwargs)}>' + ''.join(options) + '</div>'
+            f'<{self.html_tag}{_attrs(**kwargs)}>{items}</{self.html_tag}>'
         )
 
 
-class RadioWidget(ListWidget):
-    """Render choices as Bootstrap-style radio buttons using div wrappers."""
-
-    def __init__(self) -> None:
-        super().__init__(html_tag='ul', prefix_label=False)
-
-    def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        options = []
-        for subfield in cast('Iterable[Field]', field):
-            input_html = subfield()
-            label_html = subfield.label()
-            options.append(
-                '<div class="form-check">'
-                f'{input_html}'
-                f'{label_html}'
-                '</div>'
-            )
-
-        return Markup(  # nosec: B704
-            f'<div {html_params(**kwargs)}>' + ''.join(options) + '</div>'
-        )
-
-
-class OrderedMultiCheckboxWidget(MultiCheckboxWidget, OrderedListWidget):
-    """ The sorted list widget with the label behind the checkbox. """
+class MultiCheckboxWidget(FormCheckListWidget):
+    """ Renders choices as checkboxes with the label behind each one. """
 
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
         if hasattr(field.meta, 'request'):
             field.meta.request.include('multicheckbox')
         return super().__call__(field, **kwargs)
+
+
+class RadioWidget(FormCheckListWidget):
+    """ Renders choices as radio buttons with the label behind each one. """
+
+
+class OrderedMultiCheckboxWidget(MultiCheckboxWidget, OrderedListWidget):
+    """ The sorted list widget with the label behind the checkbox. """
+
+    def subfields(self, field: Field) -> Iterable[Field]:
+        return sorted(
+            cast('Iterable[Field]', field),
+            key=lambda f: field.gettext(f.label.text)
+        )
 
 
 class CoordinateWidget(TextInput):
@@ -130,7 +141,7 @@ class CoordinateWidget(TextInput):
     """
 
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        kwargs['class_'] = (kwargs.get('class_', '') + ' coordinate').strip()
+        merge_classes(kwargs, 'coordinate')
         return super().__call__(field, **kwargs)
 
 
@@ -537,9 +548,7 @@ class IconWidget(TextInput):
 class ChosenSelectWidget(Select):
 
     def __call__(self, field: SelectFieldBase, **kwargs: Any) -> Markup:
-        kwargs['class_'] = '{} chosen-select'.format(
-            kwargs.get('class_', '')
-        ).strip()
+        merge_classes(kwargs, 'chosen-select')
         if self.multiple:
             placeholder = _('Select Some Options')
         else:
@@ -556,9 +565,7 @@ class TreeSelectWidget(Select):
     def __call__(self, field: SelectFieldBase, **kwargs: Any) -> Markup:
         field.meta.request.include('treeselect')
 
-        kwargs['class_'] = '{} treeselect'.format(
-            kwargs.get('class_', '')
-        ).strip()
+        merge_classes(kwargs, 'treeselect')
         if self.multiple:
             placeholder = _('Select Some Options')
         else:
@@ -638,13 +645,7 @@ class HoneyPotWidget(TextInput):
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
         field.meta.request.include('lazy-wolves')
 
-        classes = [
-            kwargs.pop('class_', ''),
-            kwargs.pop('class', ''),
-            'lazy-wolves'
-        ]
-
-        kwargs['class_'] = ' '.join(filter(None, classes)).strip()
+        merge_classes(kwargs, 'lazy-wolves')
         return super().__call__(field, **kwargs)
 
 
@@ -748,9 +749,7 @@ class TypeAheadInput(TextInput):
     ) -> Markup:
         field.meta.request.include('typeahead-standalone')
 
-        kwargs['class_'] = (
-            kwargs.get('class_', '') + ' typeahead-standalone-field'
-        ).strip()
+        merge_classes(kwargs, 'typeahead-standalone-field')
         kwargs['data-url'] = (
             field.url(field.meta) if callable(field.url) else field.url
         )

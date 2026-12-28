@@ -25,7 +25,9 @@ def authenticate(request: CoreRequest) -> ApiKey:
         try:
             auth = try_get_encoded_token(request)
             data = jwt_decode(request, auth)
-        except jwt.ExpiredSignatureError as exception:
+        except jwt.InvalidTokenError as exception:
+            # Covers expired, malformed and otherwise invalid tokens, all
+            # of which are client errors and should result in a 401.
             raise HTTPUnauthorized() from exception
 
     api_key = request.session.get(ApiKey, data['id'])

@@ -1,4 +1,3 @@
-import copy
 from uuid import UUID
 
 import sedate
@@ -11,18 +10,18 @@ from onegov.activity import Booking
 from onegov.activity import Occasion
 from onegov.activity import OccasionCollection
 from onegov.activity import BookingPeriod
-from onegov.activity.models import ACTIVITY_STATES, DAYS
 
 from onegov.core.elements import Link, Confirm, Intercooler
 from onegov.core.security import Personal
 from onegov.core.security import Private
 from onegov.core.security import Public
 from onegov.core.security import Secret
-from onegov.core.utils import normalize_for_url
 from onegov.feriennet import _
 from onegov.feriennet import FeriennetApp
 from onegov.feriennet.collections import VacationActivityCollection
+from onegov.feriennet.forms import VacationActivityFilterForm
 from onegov.feriennet.forms import VacationActivityForm
+from onegov.feriennet.forms import VolunteerActivityFilterForm
 from onegov.feriennet.layout import VacationActivityCollectionLayout
 from onegov.feriennet.layout import VacationActivityFormLayout
 from onegov.feriennet.layout import VacationActivityLayout
@@ -35,7 +34,6 @@ from onegov.feriennet.utils import (activity_ages, activity_min_cost,
 from onegov.org.mail import send_ticket_mail
 from onegov.org.models import TicketMessage
 from onegov.ticket import TicketCollection
-from purl import URL
 from re import search
 from sedate import dtrange, overlaps
 from sqlalchemy.orm import contains_eager
@@ -44,9 +42,9 @@ from sqlalchemy.orm import undefer
 from webob import exc
 
 
-from typing import Literal, TYPE_CHECKING
+from typing import cast, Any, TYPE_CHECKING
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
     from onegov.activity.models import OccasionDate
     from onegov.activity.models.occasion_need import OccasionNeed
     from onegov.core.types import JSON_ro, RenderData
@@ -54,25 +52,6 @@ if TYPE_CHECKING:
     from onegov.ticket import Ticket
     from sqlalchemy.orm import Session
     from webob import Response
-
-
-ACTIVITY_STATE_TRANSLATIONS = {
-    'preview': _('Preview'),
-    'proposed': _('Proposed'),
-    'accepted': _('Published'),  # users like the term 'Published' better
-    'archived': _('Archived')
-}
-
-
-WEEKDAYS = (
-    _('Mo'),
-    _('Tu'),
-    _('We'),
-    _('Th'),
-    _('Fr'),
-    _('Sa'),
-    _('Su')
-)
 
 
 def get_activity_form_class(
@@ -120,285 +99,6 @@ def occasions_by_period(
     )
 
 
-def filter_link(
-    text: str,
-    active: bool,
-    url: str,
-    rounded: bool = False
-) -> Link:
-    return Link(text=text, active=active, url=url,
-                rounded=rounded, attrs={
-        'ic-get-from': url,
-        'rel': 'nofollow'
-    })
-
-
-def filter_timelines(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> list[Link]:
-
-    links = [
-        filter_link(
-            text=request.translate(_('Elapsed')),
-            active='past' in activity.filter.timelines,
-            url=request.link(activity.for_filter(timeline='past'))
-        ),
-        filter_link(
-            text=request.translate(_('Now')),
-            active='now' in activity.filter.timelines,
-            url=request.link(activity.for_filter(timeline='now'))
-        ),
-        filter_link(
-            text=request.translate(_('Scheduled')),
-            active='future' in activity.filter.timelines,
-            url=request.link(activity.for_filter(timeline='future'))
-        ),
-    ]
-
-    if request.is_organiser:
-        links.insert(0, filter_link(
-            text=request.translate(_('Without')),
-            active='undated' in activity.filter.timelines,
-            url=request.link(activity.for_filter(timeline='undated'))
-        ))
-
-    return links
-
-
-def filter_tags(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> list[Link]:
-
-    links = [
-        filter_link(
-            text=request.translate(_(tag)),
-            active=tag in activity.filter.tags,
-            url=request.link(activity.for_filter(tag=tag)),
-        ) for tag in activity.used_tags
-    ]
-    links.sort(key=lambda l: l.text)  # type:ignore
-
-    return links
-
-
-def filter_durations(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    return tuple(
-        filter_link(
-            text=request.translate(text),
-            active=duration in activity.filter.durations,
-            url=request.link(activity.for_filter(duration=duration))
-        ) for text, duration in (
-            (_('Half day'), DAYS.half),
-            (_('Full day'), DAYS.full),
-            (_('Multiple days'), DAYS.many),
-        )
-    )
-
-
-def filter_ages(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    ages = activity.available_ages()
-
-    if not ages:
-        return ()
-
-    def age_filters() -> Iterator[tuple[str, tuple[int, int]]]:
-        for age in range(*ages):
-            if age < 16:
-                yield str(age), (age, age)
-            else:
-                yield '16+', (16, 99)
-                break
-
-    return tuple(
-        filter_link(
-            text=request.translate(text),
-            active=activity.filter.contains_age_range(age_range),
-            url=request.link(activity.for_filter(age_range=age_range))
-        ) for text, age_range in age_filters()
-    )
-
-
-def filter_price_range(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    return tuple(
-        filter_link(
-            text=request.translate(text),
-            active=activity.filter.contains_price_range(price_range),
-            url=request.link(activity.for_filter(price_range=price_range))
-        ) for text, price_range in (
-            (_('Free of Charge'), (0, 0)),
-            (_('Up to 25 CHF'), (0, 25)),
-            (_('Up to 50 CHF'), (1, 50)),
-            (_('Up to 100 CHF'), (1, 100)),
-            (_('More than 100 CHF'), (101, 100000)),
-        )
-    )
-
-
-def filter_weeks(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    # FIXME: format_date should be available on the request, so we don't
-    #        need to create dummy layouts in order to use it.
-    layout = VacationActivityCollectionLayout(activity, request)
-
-    return tuple(
-        filter_link(
-            text='{} - {}'.format(
-                layout.format_date(daterange[0], 'date'),
-                layout.format_date(daterange[1], 'date')
-            ),
-            active=daterange in activity.filter.dateranges,
-            url=request.link(activity.for_filter(daterange=daterange))
-        ) for nth, daterange in enumerate(
-            activity.available_weeks(request.app.active_period),
-            start=1
-        )
-    )
-
-
-def filter_weekdays(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    return tuple(
-        filter_link(
-            text=WEEKDAYS[weekday],
-            active=weekday in activity.filter.weekdays,
-            url=request.link(activity.for_filter(weekday=weekday))
-        ) for weekday in range(7)
-    )
-
-
-def filter_available(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    # NOTE: We're helping out mypy's inference here, since it won't
-    #       infer the second tuple element as a literal
-    availabilities: tuple[
-        tuple[str, Literal['none', 'few', 'many']],
-        ...
-    ] = (
-        (_('None'), 'none'),
-        (_('Few'), 'few'),
-        (_('Many'), 'many'),
-    )
-    return tuple(
-        filter_link(
-            text=request.translate(text),
-            active=available in activity.filter.available,
-            url=request.link(activity.for_filter(available=available))
-        ) for text, available in availabilities
-    )
-
-
-def filter_municipalities(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> list[Link]:
-
-    links = [
-        filter_link(
-            text=municipality,
-            active=municipality in activity.filter.municipalities,
-            url=request.link(activity.for_filter(municipality=municipality))
-        ) for municipality in activity.used_municipalities
-    ]
-
-    links.sort(key=lambda l: normalize_for_url(l.text))  # type:ignore
-
-    return links
-
-
-def filter_periods(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> list[Link]:
-
-    links = [
-        filter_link(
-            text=period.title,
-            active=period.id in activity.filter.period_ids,
-            url=request.link(activity.for_filter(period_id=period.id))
-        ) for period in request.app.periods if period
-    ]
-    links.sort(key=lambda l: l.text)  # type:ignore
-
-    return links
-
-
-def filter_own(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    assert request.current_username is not None
-    return (
-        filter_link(
-            text=request.translate(_('Own')),
-            active=request.current_username in activity.filter.owners,
-            url=request.link(
-                activity.for_filter(owner=request.current_username))
-        ),
-    )
-
-
-def filter_states(
-    activity: VacationActivityCollection,
-    request: FeriennetRequest
-) -> tuple[Link, ...]:
-
-    return tuple(
-        filter_link(
-            text=ACTIVITY_STATE_TRANSLATIONS[state],
-            active=state in activity.filter.states,
-            url=request.link(activity.for_filter(state=state))
-        ) for state in ACTIVITY_STATES
-    )
-
-
-def is_filtered(filters: dict[str, tuple[str, Sequence[Link]]]) -> bool:
-    for links in filters.values():
-        for link in links[1]:
-            if link.active:
-                return True
-
-    return False
-
-
-def count_active(filter: tuple[str, Sequence[Link]]) -> int:
-    return sum(1 for link in filter[1] if link.active)
-
-
-def adjust_filter_path(
-    filters: dict[str, tuple[str, Sequence[Link]]],
-    suffix: str
-) -> None:
-
-    for links in filters.values():
-        for link in links[1]:
-            link.attrs['href'] = link.attrs['ic-get-from'] = URL(
-                link.attrs['href']).add_path_segment(suffix).as_string()
-
-
 def exclude_filtered_dates(
     activities: VacationActivityCollection,
     dates: Iterable[OccasionDate]
@@ -444,44 +144,20 @@ def view_activities(
     show_activities = bool(active_period or request.is_organiser)
     layout = VacationActivityCollectionLayout(self, request)
 
-    filters: dict[str, tuple[str, Sequence[Link]]] = {}
-
-    if show_activities:
-        filters['timelines'] = (_('Occasion'), filter_timelines(self, request))
-        filters['tags'] = (_('Tags'), filter_tags(self, request))
-        filters['durations'] = (_('Duration'), filter_durations(self, request))
-        filters['ages'] = (_('Age'), filter_ages(self, request))
-        filters['price_range'] = (_('Price'),
-                                  filter_price_range(self, request))
-
-        if active_period:
-            filters['weeks'] = (_('Weeks'), filter_weeks(self, request))
-
-        filters['weekdays'] = (_('Weekdays'), filter_weekdays(self, request))
-        filters['available'] = (_('Free Spots'),
-                                filter_available(self, request))
-        filters['municipalities'] = (_('Municipalities'),
-                                     filter_municipalities(self, request))
-
-        if request.is_organiser:
-            if request.app.periods:
-                filters['periods'] = (_('Periods'),
-                                      filter_periods(self, request))
-
-            filters['own'] = (_('Advanced'), filter_own(self, request))
-            filters['states'] = (_('State'), filter_states(self, request))
-
-    filters = {k: v for k, v in filters.items() if v}
-    mobile_filters = {k: v for k, v in copy.deepcopy(filters).items() if v}
+    request.include('apply-filters')
+    filter_form = request.get_form(
+        VacationActivityFilterForm,
+        model=self,
+        data=cast('dict[str, Any]', self.filter.keywords),
+        csrf_support=False,
+        use_post=False
+    )
 
     all_sponsors = layout.app.banners(request)
     main_sponsor = all_sponsors[0]
     sponsors = all_sponsors[1:len(all_sponsors)]
 
     activities = list(self.batch) if show_activities else []
-    active_filter = request.params.get('active-filter', None)
-    adjust_filter_path(filters, suffix='filters')
-    adjust_filter_path(mobile_filters, suffix='filters')
 
     return {
         'activities': activities,
@@ -490,11 +166,7 @@ def view_activities(
         'random': random,
         'layout': layout,
         'title': _('Activities'),
-        'count_active': count_active,
-        'filters': filters,
-        'mobile_filters': mobile_filters,
-        'active_filter': active_filter,
-        'filtered': is_filtered(filters),
+        'filter_form': filter_form if show_activities else None,
         'period': active_period,
         'current_location': request.link(
             self.by_page_range((0, self.pages[-1]))),
@@ -502,68 +174,6 @@ def view_activities(
         'activity_min_cost': activity_min_cost,
         'activity_spots': activity_spots
 }
-
-
-@FeriennetApp.html(
-    model=VacationActivityCollection,
-    template='activity-filters.pt',
-    permission=Public,
-    name='filters')
-def view_activity_filters(
-    self: VacationActivityCollection,
-    request: FeriennetRequest
-) -> RenderData | Response:
-
-    if not request.is_xhr:
-        return request.redirect(request.class_link(VacationActivityCollection))
-
-    active_period = request.app.active_period
-    show_activities = bool(active_period or request.is_organiser)
-    layout = VacationActivityCollectionLayout(self, request)
-
-    filters: dict[str, tuple[str, Sequence[Link]]] = {}
-
-    if show_activities:
-        filters['timelines'] = (_('Occasion'), filter_timelines(self,
-                                                                request))
-        filters['tags'] = (_('Tags'), filter_tags(self, request))
-        filters['durations'] = (_('Duration'), filter_durations(self,
-                                                                request))
-        filters['ages'] = (_('Age'), filter_ages(self, request))
-        filters['price_range'] = (_('Price'), filter_price_range(self,
-                                                                 request))
-
-        if active_period:
-            filters['weeks'] = (_('Weeks'), filter_weeks(self, request))
-
-        filters['weekdays'] = (_('Weekdays'), filter_weekdays(self, request))
-        filters['available'] = (_('Free Spots'),
-                                filter_available(self, request))
-        filters['municipalities'] = (_('Municipalities'),
-                                     filter_municipalities(self, request))
-
-        if request.is_organiser:
-            if request.app.periods:
-                filters['periods'] = (_('Periods'),
-                                      filter_periods(self, request))
-
-            filters['own'] = (_('Advanced'), filter_own(self, request))
-            filters['states'] = (_('State'), filter_states(self, request))
-
-    filters = {k: v for k, v in filters.items() if v}
-    mobile_filters = {k: v for k, v in copy.deepcopy(filters).items() if v}
-
-    active_filter = request.params.get('active-filter', None)
-
-    return {
-        'layout': layout,
-        'count_active': count_active,
-        'filters': filters,
-        'mobile_filters': mobile_filters,
-        'active_filter': active_filter,
-        'filtered': is_filtered(filters),
-        'period': active_period,
-    }
 
 
 @FeriennetApp.json(
@@ -701,27 +311,17 @@ def view_activities_for_volunteers(
     # include javascript part
     request.include('volunteer-cart')
 
-    filters: dict[str, tuple[str, Sequence[Link]]] = {}
+    if active_period:
+        self.filter.period_ids = {active_period.id}
 
-    if show_activities:
-
-        filters['tags'] = (_('Tags'), filter_tags(self, request))
-        filters['durations'] = (_('Duration'),
-                                filter_durations(self, request))
-
-        if active_period:
-            filters['weeks'] = (_('Weeks'), filter_weeks(self, request))
-            self.filter.period_ids = {active_period.id}
-
-        filters['weekdays'] = (_('Weekday'), filter_weekdays(self, request))
-        filters['municipalities'] = (_('Municipalities'),
-                                     filter_municipalities(self, request))
-
-    filters = {k: v for k, v in filters.items() if v}
-    mobile_filters = {k: v for k, v in copy.deepcopy(filters).items() if v}
-    active_filter = request.params.get('active-filter', None)
-    adjust_filter_path(filters, suffix='volunteer-filters')
-    adjust_filter_path(mobile_filters, suffix='volunteer-filters')
+    request.include('apply-filters')
+    filter_form = request.get_form(
+        VolunteerActivityFilterForm,
+        model=self,
+        data=cast('dict[str, Any]', self.filter.keywords),
+        csrf_support=False,
+        use_post=False
+    )
 
     # batch-load occasions for all activities
     occasions_by_activity: dict[UUID, list[Occasion]] = {}
@@ -763,11 +363,7 @@ def view_activities_for_volunteers(
         'activities': self.batch if show_activities else None,
         'layout': layout,
         'title': _('Join as a Volunteer'),
-        'filters': filters,
-        'mobile_filters': mobile_filters,
-        'active_filter': active_filter,
-        'count_active': count_active,
-        'filtered': is_filtered(filters),
+        'filter_form': filter_form if show_activities else None,
         'period': active_period,
         'exclude_filtered_dates': exclude_filtered_dates,
         'occasions_for_volunteer': occasions_for_volunteer,
@@ -784,23 +380,6 @@ def view_activities_for_volunteers(
         'activity_min_cost': activity_min_cost,
         'activity_spots': activity_spots
     }
-
-
-@FeriennetApp.html(
-    model=VacationActivityCollection,
-    template='activities-for-volunteers.pt',
-    permission=Public,
-    name='volunteer-filters')
-def view_activities_for_volunteers_filters(
-    self: VacationActivityCollection,
-    request: FeriennetRequest
-) -> RenderData | Response:
-
-    if not request.is_xhr:
-        return request.redirect(
-            request.class_link(VacationActivityCollection, name='volunteer'))
-
-    return view_activities_for_volunteers(self, request)
 
 
 @FeriennetApp.html(

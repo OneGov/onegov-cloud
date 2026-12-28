@@ -5,21 +5,9 @@
 
     <tal:b metal:fill-slot="content">
 
-        <ul tal:condition="len(year_links) > 1" class="news-years">
-            <tal:b repeat="link year_links">
-                <li tal:attributes="class 'active' if link.active else ''">
-                    <a href="${link.attrs['href']}">${link.text}</a>
-                </li>
-            </tal:b>
-        </ul>
-
-        <ul tal:condition="len(tag_links)" class="news-tags">
-            <tal:b repeat="link tag_links">
-                <li tal:attributes="class 'active' if link.active else ''">
-                    <a href="${link.attrs['href']}">${link.text}</a>
-                </li>
-            </tal:b>
-        </ul>
+        <div class="filter-panel" tal:condition="filter_form and list(filter_form)">
+            <metal:b use-macro="layout.macros['filter_form']" />
+        </div>
 
         <!--! do not show on the news overview site -->
         <tal:b condition="page.parent">

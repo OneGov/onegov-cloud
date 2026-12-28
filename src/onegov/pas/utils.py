@@ -100,10 +100,19 @@ def get_attendance_settlement_run(
     return run
 
 
+def settlement_run_on(session: Session, day: date) -> SettlementRun | None:
+    return (
+        session.query(SettlementRun)
+        .filter(SettlementRun.start <= day, SettlementRun.end >= day)
+        .first()
+    )
+
+
 def get_attendance_parliamentarians(
     request: CoreRequest,
+    run: SettlementRun | None = None,
 ) -> list[PASParliamentarian]:
-    run = get_attendance_settlement_run(request)
+    run = run or get_attendance_settlement_run(request)
     if run is None:
         return []
 

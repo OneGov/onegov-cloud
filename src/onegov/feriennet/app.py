@@ -5,11 +5,13 @@ from onegov.activity import BookingPeriodCollection
 from onegov.activity import BookingPeriodInvoiceCollection
 from onegov.core import utils
 from onegov.core.orm import orm_cached
+from onegov.core.orm.cache import request_cached
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
 from onegov.feriennet.initial_content import create_new_organisation
 from onegov.feriennet.request import FeriennetRequest
 from onegov.feriennet.sponsors import load_sponsors
 from onegov.feriennet.theme import FeriennetTheme
+from onegov.form.parser import ParsedForm
 from more.content_security import UNSAFE_EVAL
 from onegov.org.app import org_content_security_policy
 from onegov.town6 import TownApp
@@ -130,6 +132,13 @@ class FeriennetApp(TownApp):
     @property
     def carpooling_enabled(self) -> bool:
         return self.org.meta.get('carpooling_enabled', False)
+
+    @request_cached
+    def additional_attendee_fields(self) -> ParsedForm | None:
+        definition = self.org.meta.get('additional_attendee_fields_json')
+        if definition:
+            return ParsedForm.model_validate(definition)
+        return None
 
     def get_sponsors(
         self,
@@ -341,6 +350,11 @@ def get_js_path() -> str:
 @FeriennetApp.webasset('volunteer-cart')
 def get_volunteer_cart() -> Iterator[str]:
     yield 'volunteer-cart.jsx'
+
+
+@FeriennetApp.webasset('apply-filters')
+def get_apply_filters() -> Iterator[str]:
+    yield 'apply-filters.js'
 
 
 @FeriennetApp.webasset('common')

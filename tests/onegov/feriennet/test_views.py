@@ -8,7 +8,7 @@ import transaction
 from datetime import datetime, timedelta, date, time
 from freezegun import freeze_time
 from onegov.activity import Booking, BookingPeriodInvoice, ActivityInvoiceItem
-from onegov.activity import Activity
+from onegov.activity import Activity, Attendee
 from onegov.activity.types import BoundedIntegerRange
 from onegov.activity.utils import generate_xml
 from onegov.core.custom import json
@@ -2011,6 +2011,105 @@ def test_userprofile_carpooling_disabled(
     assert profile.form['organisation'].value == 'Parent Organisation'
 
 
+def test_attendee_additional_fields(
+    client: Client,
+    scenario: Scenario
+) -> None:
+
+    scenario.add_period(title="2019", confirmed=True, finalized=False,
+                        phase="booking")
+    scenario.add_activity(title="Drawing", state='accepted')
+    scenario.add_occasion(cost=100)
+    scenario.commit()
+
+    client.login_admin()
+    client.fill_out_profile()
+
+    # existing attendee fields are reserved
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = 'Notes = ___'
+    page = settings.form.submit()
+    assert 'ist ein reservierter Name' in page
+
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = (
+        '# Weitere Angaben\n'
+        'Allergien = ___\n'
+        'T-Shirt Grösse *=\n'
+        '    ( ) S\n'
+        '    ( ) M\n'
+    )
+    settings.form.submit().follow()
+    assert 'Allergien = ___' in client.get(
+        '/feriennet-settings').form['definition'].value
+
+    # the fields are not part of the userprofile
+    profile = client.get('/userprofile')
+    assert 'weitere_angaben_allergien' not in profile.form.fields
+
+    # the fields are only shown when adding a new attendee
+    page = client.get('/activities').click('Drawing').click('Anmelden')
+    assert 'Weitere Angaben' in page
+    field = page.pyquery('#weitere_angaben_allergien')
+    assert field.attr('data-depends-on') == 'attendee/other'
+
+    # the administrative fields stay at the end of the form
+    fields = list(page.form.fields)
+    assert fields.index('weitere_angaben_allergien') < fields.index(
+        'ignore_age')
+
+    page.form['attendee'] = 'other'
+    page.form['first_name'] = 'Susan'
+    page.form['last_name'] = 'Golding'
+    page.form['birth_date'] = date.today() - timedelta(weeks=-12 * 52)
+    page.form['gender'] = 'female'
+    page.form['ignore_age'] = 'y'
+    page.form['weitere_angaben_allergien'] = 'Nüsse'
+    page.form['weitere_angaben_t_shirt_grosse'] = 'M'
+    page = page.form.submit().follow()
+    assert "war erfolgreich" in page
+
+    attendee = scenario.session.query(Attendee).one()
+    attendee_id = attendee.id
+    assert attendee.data == {
+        'weitere_angaben_allergien': 'Nüsse',
+        'weitere_angaben_t_shirt_grosse': 'M',
+    }
+    scenario.commit()
+
+    # the values can be edited on the attendee
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Nüsse'
+    assert page.form['weitere_angaben_t_shirt_grosse'].value == 'M'
+    page.form['weitere_angaben_allergien'] = 'Keine'
+    page.form.submit()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Keine'
+
+    # the values are part of the bookings export
+    page = client.get('/export/buchungen')
+    page.form['file_format'] = 'json'
+    data = page.form.submit().json
+    assert data[0]['Teilnehmende Weitere Angaben/Allergien'] == 'Keine'
+    assert data[0]['Teilnehmende Weitere Angaben/T-Shirt Grösse'] == 'M'
+
+    # removing the definition removes the fields again
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = ''
+    settings.form.submit().follow()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert 'weitere_angaben_allergien' not in page.form.fields
+    page.form['first_name'] = 'Sue'
+    page.form.submit()
+
+    # but the stored values are kept
+    attendee = scenario.session.query(Attendee).one()
+    assert attendee.name == f'Sue{NAME_SEPARATOR}Golding'
+    assert attendee.data['weitere_angaben_allergien'] == 'Keine'
+
+
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
     scenario.add_period()
     scenario.add_activity(title="Learn How to Program")
@@ -3782,12 +3881,12 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
-def test_view_volunteer_activities_filters_crawl_guard(
+def test_view_volunteer_activities_filter_form(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: volunteer filter links point at the guarded
-    # /activities/volunteer-filters sub-view, which bounces non-XHR crawls
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
@@ -3805,31 +3904,33 @@ def test_view_volunteer_activities_filters_crawl_guard(
     page.form.submit()
 
     page = client.get('/activities/volunteer')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert not page.pyquery('.activity-filters a[href*="?"]')
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/volunteer-filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    # the old intercooler sub-view is gone
+    client.get('/activities/volunteer-filters', status=404)
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities/volunteer')
+    # volunteers only get a reduced set of filters
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    assert 'durations' in filter_form.fields
+    assert 'weekdays' in filter_form.fields
+    assert 'states' not in filter_form.fields
+    assert 'age_ranges' not in filter_form.fields
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    filter_form['weekdays'] = ['0']
+    page = filter_form.submit()
+    assert page.request.path.endswith('/activities/volunteer')
+    assert 'weekdays=0' in page.request.url
+    assert page.pyquery(
+        '#filters-top input[name="weekdays"][value="0"]:checked')
 
 
-def test_view_activities_filters_crawl_guard(
+def test_view_activities_filter_form(
     client: Client,
     scenario: Scenario
 ) -> None:
-    # regression: activity filter links point at the guarded
-    # /activities/filters sub-view, which bounces non-XHR crawls
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
     scenario.add_period(title="2019", confirmed=True, finalized=False)
     scenario.add_activity(title="Pet Zoo", state='accepted')
     scenario.add_occasion(cost=200)
@@ -3838,23 +3939,35 @@ def test_view_activities_filters_crawl_guard(
     client.login_admin()
 
     page = client.get('/activities')
-    anchors = page.pyquery('.tags a')
-    assert anchors  # filter links rendered
+    assert "Pet Zoo" in page
+    assert not page.pyquery('.activity-filters a[href*="?"]')
 
-    for anchor in anchors:
-        url = anchor.attrib['ic-get-from']
-        assert '/activities/filters?' in url
-        assert anchor.attrib['href'] == url
-        assert anchor.attrib['rel'] == 'nofollow'
+    # the old intercooler sub-view is gone
+    client.get('/activities/filters', status=404)
 
-        # non-XHR: bounced to the bare collection
-        response = client.get(url)
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/activities')
+    # the mobile form uses prefixed ids, so they don't clash with desktop
+    assert page.pyquery('#filters-top input#states-0')
+    assert page.pyquery('#offCanvasFilters input#mobile-states-0')
 
-        # XHR: served
-        response = client.get(url, xhr=True)
-        assert response.status_code == 200
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    filter_form['states'] = ['preview']
+    page = filter_form.submit()
+    assert 'states=preview' in page.request.url
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
+
+    filter_form = page.forms['filters-top']
+    filter_form['states'] = ['accepted']
+    page = filter_form.submit()
+    assert "Pet Zoo" in page
+
+    # the encoded filter parameter used by existing links still works
+    page = client.get('/activities?filter=states%3Apreview')
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
 
 
 def test_view_volunteer_activities_no_n_plus_one(

@@ -28,7 +28,7 @@ from onegov.org.observer import observes
 from onegov.org.utils import narrowest_access
 from onegov.pay import Price
 from onegov.ticket import Ticket
-from sqlalchemy import and_, or_, func, text
+from sqlalchemy import and_, or_, func, not_, text
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -684,12 +684,7 @@ class ExtendedDirectoryEntryCollection(
             # assume highest access level or we filter later
             available_accesses = ()
         else:
-            role = getattr(self.request.identity, 'role', 'anonymous')
-            available_accesses = {
-                'admin': (),  # can see everything
-                'editor': (),  # can see everything
-                'member': ('member', 'mtan', 'public')
-            }.get(role, ('mtan', 'public'))
+            available_accesses = self.request.available_accesses
         if available_accesses:
             query = query.filter(or_(
                 *(
@@ -701,14 +696,11 @@ class ExtendedDirectoryEntryCollection(
                 self.model_class.meta['access'].is_(None)
             ))
         if self.published_only or available_accesses:
-            query = query.filter(
-                self.model_class.publication_started == True,
-                self.model_class.publication_ended == False
-            )
+            query = query.filter(self.model_class.published)
         elif self.past_only:
-            query = query.filter(self.model_class.publication_ended == True)
+            query = query.filter(self.model_class.publication_ended)
         elif self.upcoming_only:
-            query = query.filter(self.model_class.publication_started == False)
+            query = query.filter(not_(self.model_class.publication_started))
         return query
 
     def query(self) -> Query[ExtendedDirectoryEntry]:

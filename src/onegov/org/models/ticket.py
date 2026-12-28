@@ -443,6 +443,7 @@ class FormSubmissionHandler(Handler):
                 'layout': layout,
                 'price': self.submission.payment,
                 'show_vat': self.show_vat,
+                'allow_downloads': request.is_manager_for_model(self.ticket),
             })
         return Markup('')
 
@@ -964,7 +965,8 @@ class ReservationHandler(Handler):
             parts.append(
                 render_macro(layout.macros['display_form'], request, {
                     'form': form,
-                    'layout': layout
+                    'layout': layout,
+                    'allow_downloads': is_manager,
                 })
             )
 
@@ -1640,6 +1642,7 @@ class DirectoryEntryHandler(Handler):
             'form': self.form,
             'layout': layout,
             'handler': self,
+            'allow_downloads': request.is_manager_for_model(self.ticket),
         })
 
     def get_links(  # type:ignore[override]
