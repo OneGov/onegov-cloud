@@ -132,7 +132,9 @@ class Layout(OrgLayout):
 
     @property
     def framework_asset(self) -> str:
-        return getattr(self.app, 'framework_asset', 'foundation6')
+        # use the request directly, accessing `self.app` here would cache
+        # it during `__init__`
+        return getattr(self.request.app, 'framework_asset', 'foundation6')
 
     def __init__(self, model: Any, request: TownRequest,
                  edit_mode: bool = False) -> None:

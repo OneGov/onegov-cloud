@@ -80,8 +80,15 @@ class OrderedListWidget(ListWidget):
         return super().__call__(FakeField(), **kwargs)  # type:ignore[arg-type]
 
 
-class MultiCheckboxWidget(ListWidget):
-    """ Render choices as Bootstrap-style checkboxes. """
+class FormCheckListWidget(ListWidget):
+    """ Renders choices as a list with the label behind each input.
+
+    Keeps the ``<ul><li>`` structure of WTForms' list widget, which the
+    Foundation themes (e.g. the filter pills in town6) and multicheckbox.js
+    rely on, and adds the Bootstrap ``form-check`` classes for the new
+    design.
+
+    """
 
     def __init__(self, html_tag: Literal['ul', 'ol'] = 'ul'):
         super().__init__(html_tag=html_tag, prefix_label=False)
@@ -90,46 +97,28 @@ class MultiCheckboxWidget(ListWidget):
         return cast('Iterable[Field]', field)
 
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        if hasattr(field.meta, 'request'):
-            field.meta.request.include('multicheckbox')
-
-        options = []
-        for subfield in self.subfields(field):
-            input_html = subfield()
-            label_html = subfield.label()
-            options.append(
-                '<div class="form-check">'
-                f'{input_html}'
-                f'{label_html}'
-                '</div>'
-            )
-
+        kwargs.setdefault('id', field.id)
+        items = ''.join(
+            f'<li class="form-check">{subfield()} '
+            f'{subfield.label(class_="form-check-label")}</li>'
+            for subfield in self.subfields(field)
+        )
         return Markup(  # nosec: B704
-            f'<div{_attrs(**kwargs)}>' + ''.join(options) + '</div>'
+            f'<{self.html_tag}{_attrs(**kwargs)}>{items}</{self.html_tag}>'
         )
 
 
-class RadioWidget(ListWidget):
-    """Render choices as Bootstrap-style radio buttons using div wrappers."""
-
-    def __init__(self) -> None:
-        super().__init__(html_tag='ul', prefix_label=False)
+class MultiCheckboxWidget(FormCheckListWidget):
+    """ Renders choices as checkboxes with the label behind each one. """
 
     def __call__(self, field: Field, **kwargs: Any) -> Markup:
-        options = []
-        for subfield in cast('Iterable[Field]', field):
-            input_html = subfield()
-            label_html = subfield.label()
-            options.append(
-                '<div class="form-check">'
-                f'{input_html}'
-                f'{label_html}'
-                '</div>'
-            )
+        if hasattr(field.meta, 'request'):
+            field.meta.request.include('multicheckbox')
+        return super().__call__(field, **kwargs)
 
-        return Markup(  # nosec: B704
-            f'<div{_attrs(**kwargs)}>' + ''.join(options) + '</div>'
-        )
+
+class RadioWidget(FormCheckListWidget):
+    """ Renders choices as radio buttons with the label behind each one. """
 
 
 class OrderedMultiCheckboxWidget(MultiCheckboxWidget, OrderedListWidget):
