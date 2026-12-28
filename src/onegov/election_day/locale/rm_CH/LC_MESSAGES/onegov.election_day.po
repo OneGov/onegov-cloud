@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-16 13:16+0200\n"
+"POT-Creation-Date: 2026-12-08 12:01+0100\n"
 "PO-Revision-Date: 2022-03-22 08:01+0100\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: \n"
@@ -128,6 +128,14 @@ msgstr "Domain minga supportada: ${doi_type} (sustegnì: CH, CT, BZ, MU, AN)"
 
 msgid "Changing types is not supported"
 msgstr "La midada da tipas na vegn betg sustegnida"
+
+#, python-format
+msgid "Candidate ${id} is missing a date of birth."
+msgstr "Il candidat ${id} n'ha nagina data da naschientscha."
+
+#, python-format
+msgid "Candidate ${id} is missing a sex."
+msgstr "Il candidat ${id} n'ha nagina schlattaina."
 
 #, python-format
 msgid "Cannot import election results. Year ${year} does not exist."
@@ -815,6 +823,9 @@ msgstr "Statistica"
 msgid "Proposal"
 msgstr "Project da votaziun"
 
+msgid "Switch proposal"
+msgstr "Tscherner in auter project"
+
 #. type:ignore
 #. type:ignore
 #.
@@ -841,6 +852,9 @@ msgstr "Vuschs negativas"
 
 msgid "Proposal %"
 msgstr "Project da votaziun %"
+
+msgid "Vote shares"
+msgstr "Quotas da vuschs"
 
 msgid "Yes %"
 msgstr "% GEA"
@@ -906,6 +920,9 @@ msgstr "Quartiers"
 msgid "Last change"
 msgstr "Actualisà"
 
+msgid "As of"
+msgstr "Stadi"
+
 msgid "Archive"
 msgstr "Archiv"
 
@@ -921,6 +938,12 @@ msgstr "Votaziun dals ${date}"
 
 msgid "Municipal Elections and Votes"
 msgstr "Elecziuns e votaziuns communalas"
+
+msgid "Municipal results"
+msgstr "Resultats communals"
+
+msgid "Results by municipality"
+msgstr "Resultats per vischnanca"
 
 msgid "Federal Elections"
 msgstr "Elecziuns federalas"
@@ -970,6 +993,18 @@ msgstr "Tuts"
 msgid "All municipal elections and votes"
 msgstr "Tut las elecziuns e votaziuns communalas"
 
+msgid "More about elections and votes"
+msgstr "Dapli davart elecziuns e votaziuns"
+
+msgid "Visit the cantonal website"
+msgstr "A la pagina d’internet dal chantun"
+
+msgid "Earlier voting days"
+msgstr "Elecziuns e votaziuns precedentas"
+
+msgid "Search the archive"
+msgstr "Tschertgar en l'archiv"
+
 msgid "Archive Search"
 msgstr "Tschertga en l'archiv"
 
@@ -1011,6 +1046,12 @@ msgstr ""
 
 msgid "Embed map"
 msgstr "Incorporar la carta"
+
+msgid "Loading map…"
+msgstr "La carta vegn chargiada…"
+
+msgid "The map could not be loaded."
+msgstr "La carta n'ha betg pudì vegnir chargiada."
 
 msgid "Download map"
 msgstr "Telechargiar la carta"
@@ -1067,6 +1108,9 @@ msgstr "Pe-pagina"
 
 msgid "Language"
 msgstr "Lingua"
+
+msgid "Version ${number}"
+msgstr "Versiun ${number}"
 
 msgid "Open Data"
 msgstr "Open Data"
@@ -1219,8 +1263,20 @@ msgstr "Integrar diagram"
 msgid "Embed table"
 msgstr "Integrar tabella"
 
+msgid "Copy code"
+msgstr "Copiar il code"
+
+msgid "Code copied."
+msgstr "Code copià."
+
+msgid "Code selected. Copy it manually."
+msgstr "Il code è marcà. Al copiai manualmain."
+
 msgid "${counted} of ${total}"
 msgstr "${counted} da ${total}"
+
+msgid "${counted} of ${total} counted"
+msgstr "${counted} da ${total} dumbrads ora"
 
 msgid "Cancel"
 msgstr "Interrumper"
@@ -1306,6 +1362,49 @@ msgstr "Dumonda decisiva a favur da la cuntraproposta"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Dumonda decisiva a favur da la cuntraproposta"
 
+msgid "Download CSV"
+msgstr "Telechargiar il CSV"
+
+msgid "Download JSON"
+msgstr "Telechargiar il JSON"
+
+msgid "Download PDF"
+msgstr "Telechargiar il PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Per Excel ed auters programs da calculaziun cun tabellas"
+
+msgid "For automated processing"
+msgstr "Per l’elavuraziun automatica"
+
+msgid "All results in one document"
+msgstr "Tut ils resultats en in document"
+
+msgid "Open use with attribution"
+msgstr "Utilisaziun libra cun indicaziun da la funtauna"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"Vus dastgais duvrar las datas er per intents commerzials. "
+"Inditgai l’editur, il titel ed il link a l’unitad da datas."
+
+msgid "Show and copy citations"
+msgstr "Mussar e copiar las indicaziuns da las funtaunas"
+
+msgid "Copy CSV citation"
+msgstr "Copiar l’indicaziun da la funtauna (CSV)"
+
+msgid "Copy JSON citation"
+msgstr "Copiar l’indicaziun da la funtauna (JSON)"
+
+msgid "Citation copied."
+msgstr "Indicaziun da la funtauna copiada."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "L’indicaziun da la funtauna è selecziunada. Ussa pudais Vus la copiar."
+
 msgid "Download a PDF with all the results:"
 msgstr "In PDF cun tut ils resultats pudais Vus chargiar giu qua:"
 
@@ -1319,6 +1418,9 @@ msgid "The raw data of the candidates are available in the following formats:"
 msgstr ""
 "Las datas nunelavuradas da las candidatas e dals candidats èn disponiblas en "
 "ils suandants formats:"
+
+msgid "These files are currently empty."
+msgstr "Questas datotecas èn actualmain vidas."
 
 msgid "The raw data are available in the following formats:"
 msgstr "Las datas nunelavuradas èn disponiblas en ils suandants formats:"
@@ -1987,6 +2089,18 @@ msgstr "Nagina elecziun da proporz"
 
 msgid "The data source is not configured properly"
 msgstr "La configuraziun da la funtauna da datas n'è betg valaivla"
+
+msgid "The results were uploaded, but some entries need your attention."
+msgstr "Ils resultats èn vegnids chargiads, dentant intginas endataziuns dovran Vossa attenziun."
+
+msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
+msgstr "L'ID da l'entitad ${id} para in circul da dumbrar dals Svizzers a l'ester, ma è nunenconuschent - As supplichain da l'annunziar a nus, per che nus al possian agiuntar"
+
+msgid "Toggle navigation"
+msgstr "Mussar/zuppentar la navigaziun"
+
+msgid "Close"
+msgstr "Serrar"
 
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

@@ -5,7 +5,9 @@ from onegov.pas.models import (
     PASParliamentarianRole,
     Party,
 )
+from onegov.pas.models import PASCommission
 from onegov.pas.utils import get_parties_with_settlements
+from onegov.pas.utils import is_president_for_attendance
 from onegov.pas.utils import is_active_kantonsrat_member
 from onegov.pas.utils import get_parliamentarians_with_settlements
 from uuid import uuid4
@@ -38,6 +40,34 @@ def test_kantonsrat_membership_overlaps_settlement() -> None:
     assert not is_active_kantonsrat_member(
         person, date(2026, 7, 1), date(2026, 9, 30)
     )
+
+
+def test_presidential_substitute_gets_president_rate() -> None:
+    person = PASParliamentarian(first_name='Anna', last_name='Bieri')
+    person.roles = [
+        PASParliamentarianRole(
+            role='member',
+            start=date(2024, 1, 1),
+            meta={'org_type': 'Kantonsrat'},
+        )
+    ]
+    person.commission_memberships = []
+    commission = PASCommission(id=uuid4(), name='Bau', type='normal')
+
+    plenary = Attendence(
+        date=date(2026, 3, 2), duration=180, type='plenary'
+    )
+    study = Attendence(
+        date=date(2026, 3, 2),
+        duration=60,
+        type='study',
+        commission_id=commission.id,
+    )
+    for attendance in (plenary, study):
+        attendance.presidential_substitute = False
+        assert not is_president_for_attendance(person, attendance)
+        attendance.presidential_substitute = True
+        assert is_president_for_attendance(person, attendance)
 
 
 def test_get_parliamentarians_with_settlements(session: Session) -> None:

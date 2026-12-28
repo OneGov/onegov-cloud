@@ -1,3 +1,4 @@
+
 from onegov.core.security import Public, Private
 from onegov.form import FormCollection
 from onegov.form.collection import SurveyCollection
@@ -19,10 +20,6 @@ def town_view_form_collection(
     self: FormCollection,
     request: TownRequest
 ) -> RenderData | Response:
-
-    request.include('form-modal')
-    request.include('lazy-wolves')
-
     return view_form_collection(
         self, request, FormCollectionLayout(self, request))
 

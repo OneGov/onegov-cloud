@@ -1,6 +1,6 @@
 """ Implements the adding/editing/removing of pages. """
 import morepath
-from webob.exc import HTTPForbidden, HTTPNotFound
+from webob.exc import HTTPForbidden, HTTPMethodNotAllowed, HTTPNotFound
 
 from onegov.core.elements import Link
 from onegov.core.security import Private
@@ -9,8 +9,9 @@ from onegov.org.forms.page import MovePageForm, PageUrlForm, PageForm, LinkForm
 from onegov.org.layout import EditorLayout, PageLayout
 from onegov.org.management import PageNameChange
 from onegov.org.models import Clipboard, Editor
-from onegov.org.models.organisation import Organisation
 from onegov.org.models import News
+from onegov.org.models.organisation import Organisation
+from onegov.org.models.traitinfo import TraitInfo
 from onegov.page import PageCollection
 
 
@@ -45,9 +46,10 @@ def get_form_class(
 
     src = Clipboard.from_session(request).get_object()
 
-    if src and editor.action == 'paste':
+    if editor.action == 'paste' and isinstance(src, TraitInfo):
         assert editor.page is not None
-        if src and src.trait in editor.page.allowed_subtraits:
+        if src.trait in editor.page.allowed_subtraits:
+            assert src.trait is not None
             return editor.page.get_form_class(
                 src.trait, editor.action, request)
     if editor.action == 'change-url':
@@ -84,10 +86,27 @@ def handle_page_form(
     elif self.action == 'change-url':
         return handle_change_page_url(self, request, form, layout=layout)
     elif self.action == 'paste':
+        # pasting only pre-fills the form with the clipboard contents, the
+        # submission is handled by the regular 'new' action, so we only
+        # need to consume the clipboard once
+        if request.method != 'GET':
+            raise HTTPMethodNotAllowed()
+
         clipboard = Clipboard.from_session(request)
         src = clipboard.get_object()
+        assert self.page is not None
+        if (
+            not isinstance(src, TraitInfo)
+            or src.trait is None
+            or src.trait not in self.page.allowed_subtraits
+        ):
+            request.alert(_('Invalid clipboard content'))
+            return morepath.redirect(request.link(self.page))
+
         clipboard.clear()
-        return handle_new_page(self, request, form, src, layout)
+        editor = Editor('new', self.page, src.trait)
+        form.action = request.link(editor)
+        return handle_new_page(editor, request, form, src, layout)
     elif self.action == 'sort':
         return morepath.redirect(request.link(self, 'sort'))
     elif self.action == 'move':

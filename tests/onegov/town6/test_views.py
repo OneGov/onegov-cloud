@@ -1,13 +1,12 @@
 import onegov.org
-import transaction
 
-from onegov.chat.collections import ChatCollection
 from tests.shared import utils
 
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .conftest import Client
+    from tests.shared.client import ExtendedResponse
 
 
 def test_view_permissions() -> None:
@@ -150,6 +149,85 @@ def test_announcement(client: Client) -> None:
            ) in page
 
 
+# locale-independent marker: the deep-link to the retention settings
+def _has_retention_note(page: 'ExtendedResponse') -> bool:
+    return bool(page.pyquery(
+        '.callout.warning a[href$="/data-retention-settings"]'
+    ))
+
+
+def _create_closed_ticket(client: Client) -> None:
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+    import transaction
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title', group='Group',
+        email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+
+def test_data_retention_note(client: Client) -> None:
+    # no tickets yet -> no note
+    client.login_admin()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+    # a closed ticket exists and retention is disabled (default) -> note
+    _create_closed_ticket(client)
+    assert _has_retention_note(client.get('/'))
+    assert _has_retention_note(client.get('/events'))
+
+    # only admins see it
+    client.logout()
+    client.login_editor()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+    # enabling the retention policy hides the note again
+    client.logout()
+    client.login_admin()
+    settings = client.get('/data-retention-settings')
+    settings.form['auto_archive_timespan'] = '365'
+    settings.form['auto_delete_timespan'] = '365'
+    settings.form['audit_trail_delete_timespan'] = '365'
+    settings.form.submit().maybe_follow()
+    assert not _has_retention_note(client.get('/'))
+    assert not _has_retention_note(client.get('/events'))
+
+
+def test_data_retention_note_dismiss(client: Client) -> None:
+    def dismiss_url(page: 'ExtendedResponse') -> str:
+        return page.pyquery('.callout.warning .close-button').attr(
+            'ic-post-to'
+        )
+
+    _create_closed_ticket(client)
+
+    # admin logs in -> note appears
+    client.login_admin()
+    page = client.get('/')
+    assert _has_retention_note(page)
+
+    # navigating to another backend view -> still appears
+    assert _has_retention_note(client.get('/usermanagement'))
+
+    # dismissing it hides the note for the rest of the session
+    client.post(dismiss_url(page))
+    assert not _has_retention_note(client.get('/'))
+
+    # logging out and back in shows it again (dismissal is per-session)
+    client.logout()
+    client.login_admin()
+    assert _has_retention_note(client.get('/'))
+
+
 def test_search_in_header(client_with_fts: Client) -> None:
     page = client_with_fts.get("/")
     assert "Suchbegriff" in page
@@ -262,65 +340,6 @@ def test_header_links(client: Client) -> None:
 
     assert '<a href="https://www.govikon-castle.ch">Castle Govikon</a>' in page
     assert '<a href="https://www.govikon-school.ch">Govikon School</a>' in page
-
-
-def test_chat_archive(client: Client) -> None:
-    client.login_admin()
-
-    settings = client.get('/chat-settings')
-    settings.form['enable_chat'] = 'people_chat'
-    settings.form.submit()
-
-    page = client.get('/chats/+initiate')
-    page.form['name'] = 'Andrew Lieu'
-    page.form['email'] = 'andrew@lieu.org'
-    page.form['confirmation'] = True
-    page.form.submit()
-
-    transaction.begin()
-    chat = ChatCollection(client.app.session()).query().one()
-
-    chat.chat_history = [
-        {"text": "Heyhey", "time": "18:22",
-         "user": "Chantal Trutmann", "userId": "customer"},
-        {"text": "Guten Tag, wie kann ich Ihnen helfen?", "time": "18:25",
-         "user": "admin@example.org", "userId":
-             "7f9f7fb2a56f4c0eb1e63f667e0e64dc"},
-        {"text": "Ich habe eine Frage zu Thema XYZ. ", "time": "18:26", "user":
-            "Chantal Trutmann", "userId": "customer"}]
-    chat.active = False
-    transaction.commit()
-
-    page = client.get('/chats/archive?state=archived')
-
-    assert 'Andrew' in page
-
-
-def test_chat_topics(client: Client) -> None:
-    client.login_admin()
-
-    settings = client.get('/chat-settings')
-    settings.form['enable_chat'] = 'people_chat'
-    settings.form['chat_topics'] = 'Steuern, Bau'
-    settings.form.submit()
-
-    page = client.get('/chats/+initiate')
-    page.form['name'] = 'Andrew Lieu'
-    page.form['email'] = 'andrew@lieu.org'
-    page.form['topic'] = 'Steuern'
-    page.form['confirmation'] = True
-    page.form.submit()
-
-    assert 'Kundenchat' in page
-
-    anon = client.spawn()
-
-    settings = client.get('/chat-settings')
-    settings.form['chat_topics'] = ''
-    settings.form.submit()
-
-    page = anon.get('/chats/+initiate')
-    assert 'Thema' not in page
 
 
 def test_view_iframe_button_on_page(client: Client) -> None:

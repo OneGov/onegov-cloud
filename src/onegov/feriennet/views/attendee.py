@@ -3,6 +3,7 @@ from onegov.activity import (ActivityInvoiceItem, Attendee, AttendeeCollection,
 from onegov.core.security import Personal
 from onegov.feriennet import FeriennetApp, _
 from onegov.feriennet.forms import AttendeeForm, AttendeeLimitForm
+from onegov.feriennet.forms import get_attendee_form_class
 from onegov.feriennet.layout import BookingCollectionLayout
 from onegov.org.elements import Link
 from webob.exc import HTTPForbidden
@@ -25,7 +26,7 @@ def assert_has_access_to_attendee(
 
 @FeriennetApp.form(
     model=Attendee,
-    form=AttendeeForm,
+    form=get_attendee_form_class,
     permission=Personal,
     template='form.pt')
 def edit_attendee(

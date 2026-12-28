@@ -73,9 +73,7 @@ class PersonForm(Form):
         description=_('URL pointing to the picture'),
         render_kw={
             'class_': 'image-url',
-            'data-initial-aspect-ratio': '1:1',
-            'data-fixed-aspect-ratio': 'true',
-            'data-circular': 'true',
+            'data-initial-aspect-ratio': 'free',
         }
     )
 

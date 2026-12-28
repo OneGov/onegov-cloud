@@ -97,13 +97,13 @@ class TicketNote(Message, TicketMessageMixin):
         ticket: Ticket,
         request: OrgRequest,
         text: str,
-        file: File | None = None,
+        files: list[File] | None = None,
         owner: str | None = None,
         origin: str = 'internal'
     ) -> Self:
         note = super().create(ticket, request, text=text, owner=owner,
                               origin=origin)
-        note.file = file
+        note.files = files or []
 
         return note
 
@@ -167,13 +167,13 @@ class TicketChatMessage(Message, TicketMessageMixin):
         origin: str,
         notify: bool = False,
         recipient: str | None = None,
-        file: File | None = None,
+        files: list[File] | None = None,
     ) -> Self:
 
         message = super().create(
             ticket, request, text=text, owner=owner, origin=origin,
             notify=notify, recipient=recipient)
-        message.file = file
+        message.files = files or []
         return message
 
     def formatted_text(self, layout: DefaultLayout) -> str:

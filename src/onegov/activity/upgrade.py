@@ -18,6 +18,7 @@ from onegov.activity import OccasionNeed
 from onegov.core.crypto import random_token
 from onegov.core.orm.sql import as_selectable
 from onegov.core.upgrade import upgrade_task, UpgradeContext
+from onegov.core.orm.types import JSON
 from onegov.core.utils import Bunch
 from onegov.pay import InvoiceReference
 from onegov.user import User
@@ -1049,3 +1050,17 @@ def reset_stale_cancelled_volunteer_states(context: UpgradeContext) -> None:
             "UPDATE volunteers SET state = 'open' "
             "WHERE state::text = 'cancelled'"
         ))
+
+
+@upgrade_task('Add data column to attendees')
+def add_data_column_to_attendees(context: UpgradeContext) -> None:
+    if not context.has_column('attendees', 'data'):
+        context.operations.add_column(
+            'attendees',
+            Column(
+                'data',
+                JSON,
+                nullable=False,
+                server_default=text("'{}'::jsonb")
+            )
+        )

@@ -1,36 +1,14 @@
 from __future__ import annotations
 
-import pytest
-
 from onegov.chat import Message
-from onegov.chat.collections import ChatCollection, TextModuleCollection
-from onegov.chat.models import Chat, TextModule
-from onegov.chat.utils import param_from_path
+from onegov.chat.collections import TextModuleCollection
+from onegov.chat.models import TextModule
 from uuid import uuid4
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
-
-
-# --- utils --------------------------------------------------------------
-
-
-def test_param_from_path() -> None:
-    assert param_from_path(
-        'schema', '/chats?schema=onegov_town6-meggen'
-    ) == 'onegov_town6-meggen'
-
-
-def test_param_from_path_missing() -> None:
-    with pytest.raises(ValueError):
-        param_from_path('schema', '/chats?foo=bar')
-
-
-def test_param_from_path_multiple() -> None:
-    with pytest.raises(ValueError):
-        param_from_path('schema', '/chats?schema=a&schema=b')
 
 
 # --- text module model / collection -------------------------------------
@@ -87,55 +65,6 @@ def test_text_module_collection_filters(session: Session) -> None:
     handled = TextModuleCollection(
         session, handler='FRM', owner=str(owner))
     assert handled.query().count() == 1
-
-
-# --- chat collection ----------------------------------------------------
-
-
-def _chat(session: Session, **kwargs: object) -> Chat:
-    chats = ChatCollection(session)
-    return chats.add(
-        customer_name=kwargs.pop('customer_name', 'User A'),  # type: ignore[arg-type]
-        email=kwargs.pop('email', 'user@example.org'),  # type: ignore[arg-type]
-        topic=kwargs.pop('topic', 'help'),  # type: ignore[arg-type]
-    )
-
-
-def test_chat_collection_add(session: Session) -> None:
-    chats = ChatCollection(session)
-    chat = chats.add('User A', 'user@example.org', 'help')
-    assert chat.customer_name == 'User A'
-    assert chat.active is True
-    assert chats.query().count() == 1
-
-
-def test_chat_collection_subset_states(session: Session) -> None:
-    active = _chat(session)
-    active.chat_history = [{'text': 'hi'}]
-    archived = _chat(session)
-    archived.chat_history = [{'text': 'bye'}]
-    archived.active = False
-    # a chat with empty history is excluded from every subset
-    _chat(session)
-    session.flush()
-
-    assert ChatCollection(session, state='active').subset().count() == 1
-    assert ChatCollection(session, state='archived').subset().count() == 1
-    assert ChatCollection(session, state='all').subset().count() == 2
-
-
-def test_chat_collection_misc(session: Session) -> None:
-    chats = ChatCollection(session, state='archived')
-    assert chats.name_of_view == 'archive'
-    assert chats.page_index == 0
-
-    other = chats.page_by_index(3)
-    assert other.page == 3
-    assert other.state == 'archived'
-
-    assert ChatCollection(session) == ChatCollection(session)
-    assert ChatCollection(session) != ChatCollection(session, page=1)
-    assert ChatCollection(session) != object()
 
 
 # --- message model ------------------------------------------------------

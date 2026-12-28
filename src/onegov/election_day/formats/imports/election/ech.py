@@ -1,7 +1,8 @@
 from onegov.election_day import _
 from onegov.election_day import log
 from onegov.election_day.formats.imports.common import convert_ech_domain
-from onegov.election_day.formats.imports.common import EXPATS
+from onegov.election_day.formats.imports.common import expats_hint_errors
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.models import Candidate
@@ -218,8 +219,13 @@ def import_information_delivery(
         assert group_info.election_group
         group = group_info.election_group
         assert group.domain_of_influence
+        counting_circles = {
+            int(circle.counting_circle_id)
+            for circle in group_info.counting_circle
+            if circle.counting_circle_id
+        }
         supported, domain, domain_segment = convert_ech_domain(
-            group.domain_of_influence, principal, entities
+            group.domain_of_influence, principal, entities, counting_circles
         )
         if not supported:
             doi = group.domain_of_influence
@@ -308,10 +314,11 @@ def import_information_delivery(
             )
             compound_id = information.referenced_election_association_id
             if compound_id:
-                compound = compounds[compound_id]
-                election.election_compound_id = compound.id
+                # set the relationship (not just the fk) so the compound's
+                # elections collection is populated for a fresh import
+                election.election_compound = compounds[compound_id]
             else:
-                election.election_compound_id = None
+                election.election_compound = None
 
             # update candidates
             existing_candidates = {
@@ -331,11 +338,29 @@ def import_information_delivery(
                     session.add(candidate)
                 candidates[candidate_id] = candidate
                 candidate.family_name = c_info.family_name or ''
-                candidate.first_name = c_info.call_name or ''
-                assert c_info.date_of_birth
+                candidate.first_name = (
+                    c_info.first_name or c_info.call_name or ''
+                )
+                if not c_info.date_of_birth:
+                    errors.add(
+                        FileImportError(
+                            _('Candidate ${id} is missing a date of birth.',
+                              mapping={'id': candidate_id}),
+                            filename=identification
+                        )
+                    )
+                    continue
                 date_of_birth = c_info.date_of_birth.to_date()
                 candidate.year_of_birth = date_of_birth.year
-                assert c_info.sex
+                if not c_info.sex:
+                    errors.add(
+                        FileImportError(
+                            _('Candidate ${id} is missing a sex.',
+                              mapping={'id': candidate_id}),
+                            filename=identification
+                        )
+                    )
+                    continue
                 candidate.gender = gender[c_info.sex]
                 if c_info.party_affiliation:
                     names = {
@@ -451,6 +476,7 @@ def import_result_delivery(
         return
 
     entities = principal.entities[polling_day.year]
+    expats_hints: set[int] = set()
 
     # process results
     for group_result in delivery.election_group_result:
@@ -497,7 +523,9 @@ def import_result_delivery(
                 entity_id = int(
                     circle.counting_circle.counting_circle_id
                 )
-                entity_id = 0 if entity_id in EXPATS else entity_id
+                entity_id = (
+                    0 if is_expats(entity_id, expats_hints) else entity_id
+                )
                 if entity_id == 0:
                     election.has_expats = True
                 election_result = existing_election_results.get(entity_id)
@@ -593,6 +621,9 @@ def import_result_delivery(
                     if principal.domain != 'municipality':
                         if name != election.domain_segment:
                             continue
+                if election.domain in ('region', 'district'):
+                    if district != election.domain_segment:
+                        continue
                 election_results[entity_id] = ElectionResult(
                     entity_id=entity_id,
                     name=name,
@@ -685,6 +716,19 @@ def import_result_delivery(
                 e_candidate = get_candidate(candidates, candidate_id, errors)
                 if e_candidate:
                     e_candidate.elected = True
+
+    errors.update(expats_hint_errors(expats_hints))
+
+    # the elections' observer only fires on assignment, so propagate the
+    # freshly imported result changes to their compounds explicitly
+    compounds = {e.election_compound for e in elections if e.election_compound}
+    for compound in compounds:
+        changes = {
+            change
+            for member in compound.elections
+            if (change := member.last_result_change)
+        }
+        compound.last_result_change = max(changes) if changes else None
 
 
 def import_majority_election_result(

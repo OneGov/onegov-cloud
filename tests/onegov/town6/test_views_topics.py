@@ -202,7 +202,7 @@ def test_contact_opening_hours_link(client: Client) -> None:
     page.form['contact'] = 'Test contact info'
     page.form.submit().follow()
 
-    selector = '.contact-panel h3 a'
+    selector = '.contact-panel a.opening-hours-link'
     assert not client.get('/topics/themen').pyquery(selector)
 
     settings = client.get('/footer-settings')

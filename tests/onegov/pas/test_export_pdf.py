@@ -31,6 +31,7 @@ from onegov.pas.models.presidential_allowance import (
 )
 import onegov.pas.views.settlement_run as settlement_run_views
 from onegov.pas.views.settlement_run import _get_commission_settlement_data
+from onegov.pas.views.settlement_run import _get_data_export_all
 from onegov.pas.views.settlement_run import _settlement_totals
 from onegov.pas.views.settlement_run import generate_settlement_pdf
 from onegov.town6.request import TownRequest
@@ -546,6 +547,61 @@ def test_commission_export_uses_role_on_attendance_date(
     assert [(row[0], row[4]) for row in settlement_data] == [
         (date(2025, 2, 1), Decimal('20')),
         (date(2025, 8, 1), Decimal('40')),
+    ]
+
+
+def test_export_all_groups_bookings_by_commission(session: Session) -> None:
+    rate_set = RateSet(year=2026)
+    settlement_run = SettlementRun(
+        name='2026',
+        start=date(2026, 1, 1),
+        end=date(2026, 12, 31),
+        active=True,
+    )
+    alpha = PASCommission(name='Alpha', type='normal')
+    zeta = PASCommission(name='Zeta', type='normal')
+    anna = PASParliamentarian(
+        first_name='Anna', last_name='Aebi', gender='female'
+    )
+    beat = PASParliamentarian(
+        first_name='Beat', last_name='Bucher', gender='male'
+    )
+    session.add_all([rate_set, settlement_run, alpha, zeta, anna, beat])
+    day = date(2026, 10, 1)
+    for person, commission, type_, when in (
+        (beat, None, 'plenary', day),
+        (beat, zeta, 'commission', day),
+        (anna, alpha, 'study', day),
+        (anna, None, 'plenary', day),
+        (beat, alpha, 'commission', day),
+        (anna, alpha, 'commission', day),
+        (anna, None, 'plenary', date(2026, 9, 30)),
+    ):
+        session.add(
+            Attendence(
+                parliamentarian=person,
+                commission=commission,
+                date=when,
+                duration=60,
+                type=type_,
+            )
+        )
+    session.flush()
+
+    request = Mock(spec=TownRequest)
+    request.session = session
+    request.translate = lambda value: value
+
+    rows = _get_data_export_all(settlement_run, request)
+
+    assert [(row[0].day, row[1].last_name, row[2]) for row in rows] == [
+        (30, 'Aebi', 'Plenary session'),
+        (1, 'Aebi', 'Plenary session'),
+        (1, 'Bucher', 'Plenary session'),
+        (1, 'Aebi', 'Commission meeting - Alpha'),
+        (1, 'Bucher', 'Commission meeting - Alpha'),
+        (1, 'Aebi', 'File study - Alpha'),
+        (1, 'Bucher', 'Commission meeting - Zeta'),
     ]
 
 

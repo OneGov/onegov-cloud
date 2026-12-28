@@ -32,6 +32,10 @@ class DummyRequest:
     path = ''
     path_qs = ''
     url = ''
+    session = None
+
+    def has_permission(self, model: object, permission: object) -> bool:
+        return True
 
     def class_link(
         self,

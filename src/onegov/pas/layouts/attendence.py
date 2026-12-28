@@ -55,6 +55,13 @@ class AttendenceCollectionLayout(DefaultLayout):
                     ),
                     attrs={'class': 'new-attendence'},
                 ),
+                Link(
+                    text=_('Presidential substitute allowance'),
+                    url=self.request.link(
+                        self.model, 'new-presidential-substitute'
+                    ),
+                    attrs={'class': 'new-attendence'},
+                ),
             ])
         elif self.request.has_commission_president_role:
             links.append(

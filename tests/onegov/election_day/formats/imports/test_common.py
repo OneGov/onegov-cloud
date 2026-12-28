@@ -4,6 +4,8 @@ from io import BytesIO
 from onegov.core.utils import module_path
 from onegov.election_day.formats.imports.common import load_csv
 from onegov.election_day.formats.imports.common import convert_ech_domain
+from onegov.election_day.formats.imports.common import is_expats
+from onegov.election_day.formats.imports.common import expats_hint_errors
 from onegov.election_day.models import Canton, Municipality
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceType
 from xsdata_ech.e_ch_0155_5_0 import DomainOfInfluenceTypeType
@@ -139,7 +141,11 @@ def test_convert_ech_domain() -> None:
     municipality = Municipality(
         name='Baar', canton='zg', canton_name='Kanton Zug', municipality='1701'
     )
-    entities = {3231: {'name': 'Au (SG)'}, 3427: {'name': 'Wil (SG)'}}
+    entities = {
+        3231: {'name': 'Au (SG)', 'district': 'Rheintal'},
+        3232: {'name': 'Berneck', 'district': 'Rheintal'},
+        3427: {'name': 'Wil (SG)', 'district': 'Wil'},
+    }
 
     assert convert_ech_domain(_doi('CH'), canton, entities) == (
         True,
@@ -150,6 +156,22 @@ def test_convert_ech_domain() -> None:
         True,
         'canton',
         '',
+    )
+
+    # BZ: segment resolved from member municipalities (counting circles)
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [3231, 3232]) == (
+            True, 'district', 'Rheintal'
+    )
+    # spanning districts -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [3231, 3427]) == (
+            True, 'none', ''
+    )
+    # unknown or no members -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [9999]) == (
+            True, 'none', ''
     )
     assert convert_ech_domain(_doi('BZ'), canton, entities) == (
         True,
@@ -192,3 +214,98 @@ def test_convert_ech_domain() -> None:
         assert supported is False
         assert domain == 'none'
         assert segment == ''
+
+
+def test_is_expats() -> None:
+    hints: set[int] = set()
+
+    # real BFS municipality ids (highest in our static data is 6831)
+    assert not is_expats(1, hints)
+    assert not is_expats(2701, hints)  # Basel-Stadt
+    assert not is_expats(6831, hints)
+
+    # known expats / Auslandschweizer counting circle ids
+    assert is_expats(9170, hints)  # sg
+    assert is_expats(8999, hints)  # bs
+    assert is_expats(9999, hints)  # bs
+    assert is_expats(9200, hints)  # tg
+    assert is_expats(19010, hints)
+    assert is_expats(19260, hints)
+
+    # neither listed nor real ids get collected
+    assert hints == set()
+
+
+def test_is_expats_collects_hints() -> None:
+    hints: set[int] = set()
+
+    # listed and real ids are never collected
+    assert is_expats(9170, hints) is True
+    assert is_expats(6831, hints) is False
+    assert hints == set()
+
+    # unlisted ids above threshold collected (deduped)
+    assert is_expats(12345, hints) is False
+    assert is_expats(12345, hints) is False
+    assert is_expats(23456, hints) is False
+    assert hints == {12345, 23456}
+
+
+def test_expats_hint_errors() -> None:
+    errors = expats_hint_errors({23456, 12345}, filename='results.csv')
+
+    # sorted errors that name the id and the file
+    assert all(e.filename == 'results.csv' for e in errors)
+    assert '12345' in errors[0].error.interpolate()  # type: ignore[attr-defined]
+    assert '23456' in errors[1].error.interpolate()  # type: ignore[attr-defined]
+
+    assert expats_hint_errors(set()) == []
+
+
+# real bfs ids: district members + one from another district
+@pytest.mark.parametrize('canton_id,district,ids,other_id', [
+    ('sg', 'Rheintal', [3231, 3232], 3201),
+    ('bl', 'Arlesheim', [2761, 2762], 2781),
+    ('gr', 'Albula', [3506, 3513], 3551),
+    ('sz', 'Einsiedeln', [1301], 1311),
+    ('tg', 'Arbon', [4401, 4406], 4471),
+])
+def test_convert_ech_domain_bz_districts(
+    canton_id: str,
+    district: str,
+    ids: list[int],
+    other_id: int,
+) -> None:
+    canton = Canton(name=canton_id.upper(), canton=canton_id)
+    entities = canton.entities[max(canton.entities)]
+
+    # single district -> that district
+    assert convert_ech_domain(_doi('BZ'), canton, entities, ids) == (
+        True, 'district', district
+    )
+    # spanning districts -> none
+    assert convert_ech_domain(
+        _doi('BZ'), canton, entities, [*ids, other_id]) == (True, 'none', '')
+    # unknown or no members -> none
+    assert convert_ech_domain(_doi('BZ'), canton, entities, [99999]) == (
+        True, 'none', ''
+    )
+    assert convert_ech_domain(_doi('BZ'), canton, entities) == (
+        True, 'none', ''
+    )
+
+
+# flat cantons (no districts) -> none
+@pytest.mark.parametrize('canton_id,ids', [
+    ('zg', [1701, 1702]),
+    ('bs', [2701, 2702]),
+])
+def test_convert_ech_domain_bz_without_districts(
+    canton_id: str,
+    ids: list[int],
+) -> None:
+    canton = Canton(name=canton_id.upper(), canton=canton_id)
+    entities = canton.entities[max(canton.entities)]
+    assert convert_ech_domain(_doi('BZ'), canton, entities, ids) == (
+        True, 'none', ''
+    )

@@ -5,28 +5,21 @@
     </tal:block>
     <tal:block metal:fill-slot="content">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
-
         <div metal:use-macro="layout.macros['election-actions']" />
 
+        <div metal:use-macro="layout.macros['election_result_overview']" />
+
         <tal:block tal:condition="layout.visible">
-
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
-
-            <div metal:use-macro="layout.macros['election_factoids']" />
-
-            <div metal:use-macro="layout.macros['tab_menu']"/>
 
             <h3 tal:content="layout.title()" />
             <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
 
-            <select class="map-data-select">
+            <select class="form-select map-data-select">
                 <option tal:repeat="(value, label) options" tal:attributes="value value">${label}</option>
             </select>
 
             <div class="row" tal:condition="layout.show_map">
-                <div class="small-12 small-centered medium-8 large-6 columns map-container">
+                <div class="col-12 mx-auto col-md-8 col-lg-6 map-container">
                     <figure>
                         <div tal:condition="data_url" class="${map_type}-map"
                             data-canton="${layout.principal.id}"
@@ -47,7 +40,7 @@
                         <figcaption tal:condition="figcaption|None">${figcaption}</figcaption>
                     </figure>
                     <a class="svg-download" tal:condition="layout.svg_path" href="${layout.svg_link}">
-                        <i class="fa fa-download"></i><tal:block i18n:translate="">Download map</tal:block>
+                        <i data-lucide="download" aria-hidden="true"></i><tal:block i18n:translate="">Download map</tal:block>
                     </a>
                 </div>
             </div>

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-16 13:16+0200\n"
+"POT-Creation-Date: 2026-12-08 12:01+0100\n"
 "PO-Revision-Date: 2022-03-22 08:00+0100\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: \n"
@@ -127,6 +127,14 @@ msgstr "Dominio non supportato: ${doi_type} (supportati: CH, CT, BZ, MU, AN)"
 
 msgid "Changing types is not supported"
 msgstr "l cambiamento di tipi non è supportato"
+
+#, python-format
+msgid "Candidate ${id} is missing a date of birth."
+msgstr "Il candidato ${id} non ha una data di nascita."
+
+#, python-format
+msgid "Candidate ${id} is missing a sex."
+msgstr "Il candidato ${id} non ha un genere."
 
 #, python-format
 msgid "Cannot import election results. Year ${year} does not exist."
@@ -803,6 +811,9 @@ msgstr "Statistiche"
 msgid "Proposal"
 msgstr "Oggetto della votazione"
 
+msgid "Switch proposal"
+msgstr "Cambia oggetto"
+
 #. type:ignore
 #. type:ignore
 #.
@@ -829,6 +840,9 @@ msgstr "Voti contrari"
 
 msgid "Proposal %"
 msgstr "Oggetto della votazione %"
+
+msgid "Vote shares"
+msgstr "Percentuali di voto"
 
 msgid "Yes %"
 msgstr "Sì %"
@@ -894,6 +908,9 @@ msgstr "Quartieri"
 msgid "Last change"
 msgstr "Aggiornato"
 
+msgid "As of"
+msgstr "Dati al"
+
 msgid "Archive"
 msgstr "Archivio"
 
@@ -909,6 +926,12 @@ msgstr "Elezioni e votazioni del ${date}"
 
 msgid "Municipal Elections and Votes"
 msgstr "Elezioni e votazioni comunali"
+
+msgid "Municipal results"
+msgstr "Risultati comunali"
+
+msgid "Results by municipality"
+msgstr "Risultati per comune"
 
 msgid "Federal Elections"
 msgstr "Elezioni federali"
@@ -958,6 +981,18 @@ msgstr "Tutti"
 msgid "All municipal elections and votes"
 msgstr "Tutte le elezioni e votazioni comunali"
 
+msgid "More about elections and votes"
+msgstr "Maggiori informazioni su elezioni e votazioni"
+
+msgid "Visit the cantonal website"
+msgstr "Visita il sito del Cantone"
+
+msgid "Earlier voting days"
+msgstr "Elezioni e votazioni precedenti"
+
+msgid "Search the archive"
+msgstr "Cerca in archivio"
+
 msgid "Archive Search"
 msgstr "Ricerca in archivio"
 
@@ -998,6 +1033,12 @@ msgstr ""
 
 msgid "Embed map"
 msgstr "Incorporare la mappa"
+
+msgid "Loading map…"
+msgstr "Caricamento della mappa…"
+
+msgid "The map could not be loaded."
+msgstr "Impossibile caricare la mappa."
 
 msgid "Download map"
 msgstr "Scarica la mappa"
@@ -1053,6 +1094,9 @@ msgstr "Piè di pagina"
 
 msgid "Language"
 msgstr "Lingua"
+
+msgid "Version ${number}"
+msgstr "Versione ${number}"
 
 msgid "Open Data"
 msgstr "Open Data"
@@ -1205,8 +1249,20 @@ msgstr "Incorpora il diagramma"
 msgid "Embed table"
 msgstr "Incorporare la tabella"
 
+msgid "Copy code"
+msgstr "Copia il codice"
+
+msgid "Code copied."
+msgstr "Codice copiato."
+
+msgid "Code selected. Copy it manually."
+msgstr "Codice selezionato. Copialo manualmente."
+
 msgid "${counted} of ${total}"
 msgstr "${counted} di ${total}"
+
+msgid "${counted} of ${total} counted"
+msgstr "${counted} su ${total} scrutinati"
 
 msgid "Cancel"
 msgstr "Annulla"
@@ -1291,6 +1347,49 @@ msgstr "Spareggio a favore della controprogetto"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Spareggio a favore della controprogetto"
 
+msgid "Download CSV"
+msgstr "Scarica il CSV"
+
+msgid "Download JSON"
+msgstr "Scarica il JSON"
+
+msgid "Download PDF"
+msgstr "Scarica il PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Per Excel e altri fogli di calcolo"
+
+msgid "For automated processing"
+msgstr "Per l’elaborazione automatica"
+
+msgid "All results in one document"
+msgstr "Tutti i risultati in un unico documento"
+
+msgid "Open use with attribution"
+msgstr "Libero utilizzo con indicazione della fonte"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"È possibile utilizzare i dati anche a fini commerciali. "
+"Indicare l’editore, il titolo e il link al set di dati."
+
+msgid "Show and copy citations"
+msgstr "Mostra e copia i riferimenti alle fonti"
+
+msgid "Copy CSV citation"
+msgstr "Copia il riferimento al file CSV"
+
+msgid "Copy JSON citation"
+msgstr "Copia il riferimento al file JSON"
+
+msgid "Citation copied."
+msgstr "Riferimento copiato."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "Il riferimento è selezionato. Ora è possibile copiarlo."
+
 msgid "Download a PDF with all the results:"
 msgstr "Scarica un PDF con tutti i risultati:"
 
@@ -1302,6 +1401,9 @@ msgstr "Risultati dei candidati"
 
 msgid "The raw data of the candidates are available in the following formats:"
 msgstr "I dati grezzi dei candidati sono disponibili nei formati seguenti:"
+
+msgid "These files are currently empty."
+msgstr "Questi file sono attualmente vuoti."
 
 msgid "The raw data are available in the following formats:"
 msgstr "I dati grezzi sono disponibili nei formati seguenti:"
@@ -1964,6 +2066,18 @@ msgstr "Nessuna elezione secondo il sistema proporzionale"
 
 msgid "The data source is not configured properly"
 msgstr "L'origine dati non è configurata correttamente"
+
+msgid "The results were uploaded, but some entries need your attention."
+msgstr "I risultati sono stati caricati, ma alcune voci richiedono la vostra attenzione."
+
+msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
+msgstr "L'ID dell'entità ${id} sembra un circolo di spoglio degli Svizzeri all'estero ma è sconosciuto - vi preghiamo di segnalarcelo affinché possiamo aggiungerlo"
+
+msgid "Toggle navigation"
+msgstr "Mostra/nascondi la navigazione"
+
+msgid "Close"
+msgstr "Chiudi"
 
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

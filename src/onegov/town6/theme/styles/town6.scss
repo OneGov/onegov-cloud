@@ -101,7 +101,7 @@ main {
 }
 
 .content {
-    padding-bottom: 3rem;
+    padding-bottom: 2rem;
 }
 
 article {
@@ -434,6 +434,11 @@ footer {
     margin: 1rem 0 !important;
 }
 
+.callout-admin-notice.callout {
+    margin: 0 0 .5rem !important;
+    padding: .5rem 2rem .5rem 1rem;
+}
+
 
 /* Card component tuning */
 .card {
@@ -579,13 +584,17 @@ input[type="url"] {
 form .button {
     margin-top: 1rem;
 
-    &.secondary {
+    &.secondary:not(.cancel-button) {
         margin: 0;
         padding: 0 !important;
 
         &:hover {
             padding: 0 !important;
         }
+    }
+
+    &.cancel-button {
+        margin-right: 1rem;
     }
 }
 

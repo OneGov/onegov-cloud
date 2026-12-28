@@ -10,7 +10,9 @@ from datetime import datetime, date, timedelta
 
 from freezegun import freeze_time
 
+from onegov.core.orm.audit import AuditEntry
 from onegov.event.models import Event
+from onegov.event.restore import EventRestore
 from tempfile import TemporaryDirectory
 from tests.shared.utils import create_image, create_pdf
 from tests.shared.utils import get_meta
@@ -169,6 +171,50 @@ def test_view_occurrences(client: Client) -> None:
         'Diese Termine exportieren').text.startswith('BEGIN:VCALENDAR')
 
 
+def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
+    """ Filters are a GET form instead of links, so crawlers can't follow
+    the url explosion of all the possible filter combinations. """
+
+    # enable keyword filters in addition to tags and ranges, and assign
+    # one to an event so it renders
+    client.login_admin()
+    settings = client.get('/event-settings')
+    settings.form['event_filter_type'] = 'tags_and_filters'
+    settings.form['event_filter_definition'] = """
+        Kategorie =
+            [ ] Sport
+    """
+    settings.form['keyword_fields'].value = 'Kategorie'
+    settings.form.submit()
+    event = client.get('/events').click('Fussballturnier').click('Bearbeiten')
+    event.form['kategorie'] = ['Sport']
+    event.form.submit()
+    client.logout()
+
+    page = client.get('/events')
+
+    # there are no filter links that could be followed
+    assert not page.pyquery(
+        '.filter-panel a[href*="?"], .filter-panel a[ic-get-from]')
+
+    # the old intercooler sub-view is gone
+    client.get('/events/filters', status=404)
+
+    filter_form = page.form_within('.filter-panel')
+    assert filter_form.method == 'GET'
+    assert 'kategorie' in filter_form.fields  # keyword filters rendered
+    filter_form['kategorie'] = ['Sport']
+    filtered_page = filter_form.submit()
+    assert 'kategorie=Sport' in filtered_page.request.url
+    assert filtered_page.pyquery(
+        '.filter-panel input[name="kategorie"][value="Sport"]:checked')
+
+    filtered = {e.text for e in filtered_page.pyquery('h3 a')}
+    unfiltered = {e.text for e in page.pyquery('h3 a')}
+    assert filtered == {'Fussballturnier'}
+    assert filtered < unfiltered
+
+
 def test_view_occurrences_event_filter(client: Client) -> None:
     """
     This test switches the application settings event filter type between
@@ -227,7 +273,7 @@ def test_view_occurrences_event_filter(client: Client) -> None:
     # default: event filter type = 'tags'
     client.app.org.event_filter_type = 'tags'
     page = client.get('/events')
-    assert '<h2>Schlagwort</h2>' in page
+    assert page.pyquery('.filter-panel input[name="tags"]')
     assert 'My Special Filter' not in page
     assert 'A Filter' not in page
     assert 'B Filter' not in page
@@ -238,7 +284,7 @@ def test_view_occurrences_event_filter(client: Client) -> None:
     set_filter_on_event(client)
 
     page = client.get('/events')
-    assert '<h2>Schlagwort</h2>' not in page
+    assert not page.pyquery('.filter-panel input[name="tags"]')
     assert 'My Special Filter' in page
     assert 'A Filter' not in page
     assert 'B Filter' in page
@@ -247,7 +293,7 @@ def test_view_occurrences_event_filter(client: Client) -> None:
     set_setting_event_filter_type(client, 'tags_and_filters')
     client.app.org.event_filter_type = 'tags_and_filters'
     page = client.get('/events')
-    assert '<h2>Schlagwort</h2>' in page
+    assert page.pyquery('.filter-panel input[name="tags"]')
     assert 'My Special Filter' in page
     assert 'A Filter' not in page
     assert 'B Filter' in page
@@ -302,7 +348,8 @@ def test_many_filters(client: Client) -> None:
     page.form.submit()
 
     events = client.get('/events')
-    assert "Mehr anzeigen" not in events
+    # choices without any events are not shown
+    assert not events.pyquery('.filter-panel input[name="weitere_filter"]')
 
     event = events.click("Generalversammlung")
     form = event.click("Bearbeiten")
@@ -311,7 +358,9 @@ def test_many_filters(client: Client) -> None:
     form.form.submit()
 
     events = client.get('/events')
-    assert "Mehr anzeigen" in events
+    assert len(
+        events.pyquery('.filter-panel input[name="weitere_filter"]')
+    ) == 15
 
 
 def test_empty_event_filter_value(client: Client) -> None:
@@ -544,6 +593,10 @@ def test_submit_event(
 
     ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
     assert ticket_nr in ticket_page
+    # the (translated) handler group is shown prominently as a subtitle
+    subtitle = ticket_page.pyquery('.ticket-group-subtitle').text()
+    assert 'Veranstaltung' in subtitle
+    assert 'Event' not in subtitle
     assert "test@example.org" in ticket_page
     assert "My Event" in ticket_page
     assert "My event is exceptional." in ticket_page
@@ -769,6 +822,44 @@ def test_delete_event(client: Client) -> None:
     editor.delete(delete_link)
 
     assert "Generalversammlung" not in editor.get('/events')
+
+
+def test_restore_rejected_event(client: Client) -> None:
+    form_page = client.get('/events').click("Veranstaltung erfassen")
+    event_date = date.today() + timedelta(days=1)
+    form_page.form['email'] = "test@example.org"
+    form_page.form['title'] = "My Event"
+    form_page.form['organizer'] = "Organizer"
+    form_page.form['location'] = "Location"
+    form_page.form['start_date'] = event_date.isoformat()
+    form_page.form['start_time'] = "18:00"
+    form_page.form['end_time'] = "22:00"
+    form_page.form['repeat'] = 'without'
+    form_page.form.submit().follow().form.submit().follow()
+
+    client.login_supporter()
+    ticket_page = client.get('/tickets/ALL/open').click("Annehmen").follow()
+    ticket_url = ticket_page.request.url
+    assert "Veranstaltung annehmen" in ticket_page
+
+    delete_link = ticket_page.pyquery('a.delete-link').attr('ic-delete-from')
+    client.delete(delete_link)
+    assert "Veranstaltung annehmen" not in client.get(ticket_url)
+
+    session = client.app.session()
+    entry = (
+        session.query(AuditEntry)
+        .filter_by(target_table='events', operation='delete')
+        .one()
+    )
+    assert entry.username == 'supporter@example.org'
+    assert entry.snapshot['state'] == 'submitted'
+    EventRestore.prepare(session, entry.snapshot).apply(session)
+    transaction.commit()
+
+    ticket_page = client.get(ticket_url)
+    ticket_page.click("Veranstaltung annehmen").follow()
+    assert "My Event" in client.get('/events')
 
 
 def clear_submit_accept_single_event(
@@ -1044,7 +1135,7 @@ def test_event_filter_settings_stale_data(client: Client) -> None:
 
     # the edit bar link returns here after saving
     events = client.get('/events')
-    settings_link = events.pyquery('.edit-bar a.edit-link').attr('href')
+    settings_link = events.pyquery('.edit-bar a.settings-link').attr('href')
     assert settings_link is not None
     assert 'return-to=' in settings_link
 
@@ -1262,13 +1353,14 @@ def test_event_edit_cancel_returns_to_origin(client: Client) -> None:
     origin = occurrence.request.url
 
     edit = occurrence.click('Bearbeiten')
-    cancel_href = edit.pyquery('a.cancel-link').attr('href')
+    cancel_href = edit.pyquery('a.cancel-button').attr('href')
     assert cancel_href == origin
 
 
-def test_view_occurrences_filters_nofollow(client: Client) -> None:
+def test_view_occurrences_filters_no_links(client: Client) -> None:
     page = client.get('/events')
-    links = page.pyquery(
-        '.tag-filters a, .location-filters a, .date-filters a')
+    assert page.pyquery('.filter-panel form[method="GET"]')
+    # the only links are the accordion toggles
+    links = page.pyquery('.filter-panel a')
     assert links
-    assert {link.attrib.get('rel') for link in links} == {'nofollow'}
+    assert all(link.attrib['href'].startswith('#') for link in links)

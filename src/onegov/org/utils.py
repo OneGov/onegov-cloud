@@ -334,6 +334,8 @@ def render_time_range(start: datetime | time, end: datetime | time) -> str:
 
 def complete_url(url: str | None) -> str | None:
     # fixes erroneous data retrospectively
+    if not url or not url.strip():
+        return None
     if url == 'https://' or url == 'https://keine':
         return None
     if url is None or url.startswith(('http://', 'https://', '/')):
@@ -659,16 +661,19 @@ class AllocationEventInfo:
                         'need to be cancelled first.'
                     )
                 )
-        elif self.availability < 100.0 and self.request.has_role('member'):
-            if getattr(
+        elif (
+            self.availability < 100.0
+            and self.request.has_role('member', 'supporter')
+            and getattr(
                 self.resource,
                 'occupancy_is_visible_to_members',
                 False
-            ):
-                yield Link(
-                    _('Occupancy'),
-                    self.occupancy_link
-                )
+            )
+        ):
+            yield Link(
+                _('Occupancy'),
+                self.occupancy_link
+            )
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -683,6 +688,10 @@ class AllocationEventInfo:
             'kind': 'allocation',
             'wholeDay': self.allocation.whole_day,
             'partlyAvailable': self.allocation.partly_available,
+            'adjustableRange': (self.allocation.data or {}).get(
+                'adjustable_reservation_range',
+                False
+            ),
             'quota': self.allocation.quota,
             'quotaLeft': self.quota_left,
             'partitions': self.partitions,
@@ -1251,7 +1260,8 @@ class MyReservationEventInfo:
 class FindYourSpotEventInfo:
 
     __slots__ = ('resource', 'allocation', 'slot_time', 'availability',
-                 'quota_left', 'request', 'translate', 'adjustable')
+                 'quota_left', 'request', 'translate', 'adjustable',
+                 'adjustable_reservation_range')
 
     def __init__(
         self,
@@ -1273,22 +1283,28 @@ class FindYourSpotEventInfo:
         self.request = request
         self.adjustable = adjustable
         self.translate = request.translate
+        self.adjustable_reservation_range = self.partly_available or (
+            self.allocation.data or {}
+        ).get(
+            'adjustable_reservation_range',
+            False
+        )
 
     @property
     def event_start(self) -> str:
-        if self.slot_time and self.allocation.partly_available:
+        if self.slot_time and self.adjustable_reservation_range:
             return self.slot_time[0].isoformat()
         return self.allocation.display_start().isoformat()
 
     @property
     def event_end(self) -> str:
-        if self.slot_time and self.allocation.partly_available:
+        if self.slot_time and self.adjustable_reservation_range:
             return self.slot_time[1].isoformat()
         return self.allocation.display_end().isoformat()
 
     @property
     def event_time(self) -> str:
-        if self.slot_time and self.allocation.partly_available:
+        if self.slot_time and self.adjustable_reservation_range:
             return render_time_range(*self.slot_time)
 
         if self.allocation.whole_day:
@@ -1317,6 +1333,13 @@ class FindYourSpotEventInfo:
     @property
     def partly_available(self) -> str:
         if self.allocation.partly_available:
+            return 'true'
+        else:
+            return 'false'
+
+    @property
+    def adjustable_range(self) -> str:
+        if self.adjustable_reservation_range:
             return 'true'
         else:
             return 'false'

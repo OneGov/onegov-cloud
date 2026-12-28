@@ -120,7 +120,7 @@ def render_docx(
     template_variables: dictionary of values to find and replace in final
     word file. Values not present are simply ignored.
     """
-    docx_template.render(template_variables)
+    docx_template.render(template_variables, autoescape=True)
     in_memory_docx = BytesIO()
     docx_template.save(in_memory_docx)
     return in_memory_docx.getvalue()

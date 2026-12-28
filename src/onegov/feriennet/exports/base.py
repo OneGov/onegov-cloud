@@ -12,7 +12,8 @@ from onegov.feriennet.exports.const import ROLES
 from onegov.feriennet.exports.const import SALUTATIONS
 from onegov.feriennet.exports.const import STATES
 from onegov.feriennet.utils import decode_name, tos_accepted_periods
-from onegov.org.models import Export
+from onegov.form.parser import ParsedForm
+from onegov.org.models import Export, Organisation
 from turbohtml import unescape
 
 
@@ -22,7 +23,9 @@ if TYPE_CHECKING:
     from onegov.activity.models import (
         Activity, ActivityInvoiceItem, Attendee, Booking,
         Occasion, OccasionNeed, Volunteer)
+    from onegov.form.parser.core import ParsedField
     from onegov.user import User
+    from sqlalchemy.orm import Session
     from uuid import UUID
 
 SPACES = re.compile(r'[ ]+')
@@ -97,6 +100,20 @@ def html_to_text(html_text: str | None) -> str:
 
 class FeriennetExport(Export):
 
+    def additional_attendee_fields(
+        self,
+        session: Session
+    ) -> tuple[ParsedField, ...]:
+        """ Returns the additional attendee fields defined in the
+        feriennet settings, to be passed to :meth:`attendee_fields`.
+
+        """
+        org = session.query(Organisation).first()
+        definition = org and org.meta.get('additional_attendee_fields_json')
+        if not definition:
+            return ()
+        return ParsedForm.model_validate(definition).flattened_fields
+
     def activity_fields(
         self,
         activity: Activity
@@ -124,7 +141,8 @@ class FeriennetExport(Export):
 
     def attendee_fields(
         self,
-        attendee: Attendee
+        attendee: Attendee,
+        additional_fields: Iterable[ParsedField] = ()
     ) -> Iterator[tuple[str, Any]]:
 
         first_name, last_name = decode_name(attendee.name)
@@ -136,6 +154,13 @@ class FeriennetExport(Export):
         yield _('Attendee Notes'), attendee.notes
         yield _('Attendee SwissPass ID'), attendee.swisspass or ''
         yield _('Attendee Booking-Limit'), attendee.limit or ''
+
+        attendee_data = attendee.data or {}
+        for field in additional_fields:
+            yield (
+                _('Attendee ${field}', mapping={'field': field.human_id}),
+                attendee_data.get(field.id, '')
+            )
 
     def occasion_fields(
         self,

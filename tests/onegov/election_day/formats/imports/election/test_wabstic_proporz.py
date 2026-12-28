@@ -552,6 +552,89 @@ def test_import_wabstic_proporz_expats(session: Session) -> None:
                 assert result is None
 
 
+def test_import_wabstic_proporz_expats_hint(session: Session) -> None:
+    session.add(
+        ProporzElection(
+            title='election',
+            domain='canton',
+            date=date(2015, 10, 18),
+            number_of_mandates=6,
+        )
+    )
+    session.flush()
+    election = session.query(Election).one()
+    assert isinstance(election, ProporzElection)
+    election.has_expats = True
+    principal = Canton(canton='sg')
+
+    # unlisted id above threshold stays unknown (not folded) and is flagged
+    entity_id = '12345'
+    raw_errors = import_election_wabstic_proporz(
+        election, principal, '0', '0',
+        BytesIO((  # wp_wahl
+            '\n'.join((
+                ','.join(('SortGeschaeft', 'Ausmittlungsstand',
+                          'AnzPendentGde')),
+                ','.join(('0', '0', '1')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wpstatic_gemeinden
+            '\n'.join((
+                ','.join(('SortWahlkreis', 'SortGeschaeft', 'BfsNrGemeinde',
+                          'Stimmberechtigte')),
+                ','.join(('0', '0', entity_id, '')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wp_gemeinden
+            '\n'.join((
+                ','.join(('BfsNrGemeinde', 'Stimmberechtigte', 'Sperrung',
+                          'StmAbgegeben', 'StmLeer', 'StmUngueltig',
+                          'AnzWZAmtLeer')),
+                ','.join((entity_id, '10000', '10', '', '1', '', '')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wp_listen
+            '\n'.join((
+                ','.join(('SortGeschaeft', 'ListNr', 'ListCode', 'Sitze',
+                          'ListVerb', 'ListUntVerb')),
+                ','.join(('0', '1', '1', '', '', '')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wp_listengde
+            '\n'.join((
+                ','.join(('BfsNrGemeinde', 'ListNr', 'StimmenTotal')),
+                ','.join((entity_id, '1', '0')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wpstatic_kandidaten
+            '\n'.join((
+                ','.join(('SortGeschaeft', 'KNR', 'Nachname', 'Vorname')),
+                ','.join(('0', '101', 'xxx', 'xxx')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wp_kandidaten
+            '\n'.join((
+                ','.join(('SortGeschaeft', 'KNR', 'Gewaehlt')),
+                ','.join(('0', '101', '')),
+            ))
+        ).encode('utf-8')), 'text/plain',
+        BytesIO((  # wp_kandidatengde
+            '\n'.join((
+                ','.join(('BfsNrGemeinde', 'KNR', 'Stimmen')),
+                ','.join((entity_id, '101', '100')),
+            ))
+        ).encode('utf-8')), 'text/plain'
+    )
+
+    messages = [
+        e.error.interpolate()  # type: ignore[attr-defined]
+        for e in raw_errors
+    ]
+    report_hints = [m for m in messages if 'please report it to us' in m]
+    assert len(report_hints) == 1
+    assert '12345' in report_hints[0]
+
+
 def test_import_wabstic_proporz_temporary_results(session: Session) -> None:
     session.add(
         ProporzElection(

@@ -185,6 +185,8 @@ def test_search_for_page_with_member_access(client_with_fts: Client) -> None:
     anom = client.spawn()
     member = client.spawn()
     member.login_member()
+    supporter = client.spawn()
+    supporter.login_supporter()
 
     new_page = client.get('/topics/organisation').click('Thema')
     new_page.form['title'] = "Test"
@@ -194,6 +196,7 @@ def test_search_for_page_with_member_access(client_with_fts: Client) -> None:
 
     assert 'Test' in client.get('/search?q=Memberius')
     assert 'Test' in member.get('/search?q=Memberius')
+    assert 'Test' in supporter.get('/search?q=Memberius')
     assert 'Test' not in anom.get('/search?q=Memberius')
 
 

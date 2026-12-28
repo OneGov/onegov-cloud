@@ -300,6 +300,23 @@ def test_views_general(client: Client[AgencyApp]) -> None:
     assert "noch keine Organisationen" in client.get('/organizations')
 
 
+def test_view_person_portrait_keeps_aspect_ratio(
+    client: Client[AgencyApp]
+) -> None:
+    # OGC-3741: portraits must keep their aspect ratio, not be square-cropped
+    client.login_editor()
+
+    new_person = client.get('/people').click('Person', href='new')
+    new_person.form['first_name'] = 'Fake'
+    new_person.form['last_name'] = 'Person'
+    new_person.form['picture_url'] = 'https://example.org/portrait.jpg'
+    person = new_person.form.submit().follow()
+
+    assert 'person-card-portrait-full' in person
+    assert '<img src="https://example.org/portrait.jpg"' in person
+    assert 'cover-image' not in person
+
+
 def test_views_hidden_by_access(client: Client[AgencyApp]) -> None:
     # Add data
     client.login_editor()
@@ -1015,3 +1032,26 @@ def test_view_agencies_browse(client: Client[AgencyApp]) -> None:
 
     page = client.get(f'/organizations?browse={bundesrat.id}')
     assert 'Bundesrat' in page
+
+
+def test_no_data_retention_note(client: Client[AgencyApp]) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+    import transaction
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')

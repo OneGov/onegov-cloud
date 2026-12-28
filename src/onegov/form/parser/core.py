@@ -518,7 +518,7 @@ class CustomLoader(yaml.SafeLoader):
     """ Extends the default yaml loader with customized constructors. """
 
 
-class constructor:  # ruff:ignore[invalid-class-name]
+class constructor:  # ruff:ignore[non-camel-case-class-name]
     """ Adds decorated functions to as constructors to the CustomLoader. """
 
     def __init__(self, tag: str):

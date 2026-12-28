@@ -143,8 +143,8 @@
             <div class="grid-x grid-padding-x">
                 <div tal:condition="person.picture_url" class="cell medium-4">
                     <div aria-hidden="true" >
-                        <div class="person-card-portrait">
-                            <div class="cover-image" style='background-image: url("${person.picture_url}");'></div>
+                        <div class="person-card-portrait person-card-portrait-full">
+                            <img src="${person.picture_url}" alt="">
                         </div>
                     </div>
                 </div>

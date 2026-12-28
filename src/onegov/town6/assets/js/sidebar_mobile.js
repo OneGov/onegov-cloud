@@ -22,4 +22,14 @@ if (newSidebarTitle) {
     $('.sidebar-toggler span.text').text(newSidebarTitle);
 }
 
-$(".sidebar-wrapper").clone().appendTo("#offCanvasSidebar");
+var clone = $(".sidebar-wrapper").clone();
+
+// For all form inputs ensure unique ids and label links
+clone.find('input[id], select[id], button[id]').each(function() {
+    $(this).attr('id', 'offCanvasSidebar-' + $(this).attr('id'));
+});
+clone.find('label[for]').each(function() {
+    $(this).attr('for', 'offCanvasSidebar-' + $(this).attr('for'));
+});
+
+clone.appendTo("#offCanvasSidebar");

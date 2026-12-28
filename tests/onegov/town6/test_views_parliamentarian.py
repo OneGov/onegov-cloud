@@ -3,10 +3,31 @@ from typing import TYPE_CHECKING
 
 from freezegun import freeze_time
 from onegov.newsletter import RecipientCollection
+from onegov.org.models import RISParliamentarian
 from onegov.org.models import RISParliamentarianCollection
+from onegov.org.models import RISParliamentarianRole
+from onegov.parliament.models.parliamentarian_role import (
+    PARLIAMENTARIAN_ROLES
+)
 
 if TYPE_CHECKING:
     from .conftest import Client
+
+
+def test_parliamentarian_role_labels(client: Client) -> None:
+    session = client.app.session()
+    parliamentarian = RISParliamentarian(first_name='First', last_name='Last')
+    session.add(parliamentarian)
+    session.flush()
+
+    for value, label in PARLIAMENTARIAN_ROLES.items():
+        role = RISParliamentarianRole(
+            parliamentarian_id=parliamentarian.id,
+            role=value,
+        )
+        session.add(role)
+        session.flush()
+        assert role.role_label == label
 
 
 def test_parliamentarian_creation_requires_private_permission(
@@ -136,9 +157,10 @@ def test_parliamentarians(client: Client) -> None:
         assert ('Keine Filterergebnisse gefunden oder noch keine '
                 'Parlamentarier erfasst') in page
 
-        # filter keywords
-        for keyword in ['Aktiv', 'Inaktiv', 'Partei']:
+        # filter keywords, the party filter is hidden without any parties
+        for keyword in ['Aktiv', 'Inaktiv']:
             assert keyword in page
+        assert 'Partei' not in page
 
         # add parliamentarian
         new = client.get('/parliamentarians/new')
@@ -256,6 +278,17 @@ def test_parliamentarians(client: Client) -> None:
         assert 'Die Moderne' in page
         assert 'Man Old' in page
         assert 'Old Party' in page
+        assert page.pyquery(
+            '.filter-panel input[name="active"][value="1"]:checked')
+
+        # the filters are a GET form
+        filter_form = page.form_within('.filter-panel')
+        assert filter_form.method == 'GET'
+        filter_form['party'] = ['Old Party']
+        filtered = filter_form.submit()
+        assert 'party=Old+Party' in filtered.request.url
+        assert 'Comedian Laugh' not in filtered
+        assert 'Man Old' in filtered
         page = client.get('/parliamentarians?active=0')
         assert 'Comedian Laugh' not in page
         assert 'Man Old' not in page

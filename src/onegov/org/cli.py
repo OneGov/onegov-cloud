@@ -1,7 +1,6 @@
 """ Provides commands used to initialize org websites. """
 import base64
 import click
-import difflib
 import html
 import isodate
 import json
@@ -21,7 +20,6 @@ from datetime import date, datetime, timedelta
 from io import BytesIO
 from libres.modules.errors import (InvalidEmailAddress, AlreadyReservedError,
                                    TimerangeTooLong)
-from lxml import etree
 from markupsafe import Markup
 from onegov.chat import MessageCollection
 from onegov.core.cli import command_group, pass_group_context, abort
@@ -41,6 +39,7 @@ from onegov.event import Event
 from onegov.event import Occurrence
 from onegov.event import EventCollection
 from onegov.event.collections.events import EventImportItem
+from onegov.event.restore import EventRestore
 from onegov.file.models import File, SigningRequest
 from onegov.form import (
     FormCollection,
@@ -55,6 +54,7 @@ from onegov.newsletter.collection import RecipientCollection
 from onegov.org import log, _
 from onegov.org.formats import DigirezDB
 from onegov.org.forms.event import TAGS
+from onegov.org.kaba import KabaApiError, KabaClient
 from onegov.org.management import LinkMigration
 from onegov.org.ris_import import OGIArchive, SECTIONS, connect_relationships
 from onegov.org.models.file import ImageFileCollection
@@ -75,8 +75,8 @@ from onegov.org.models import (
 )
 from onegov.page.collection import PageCollection
 from onegov.page.restore import PageRestore
-from onegov.reservation import ResourceCollection
-from onegov.ticket import TicketCollection
+from onegov.reservation import Reservation, ResourceCollection
+from onegov.ticket import Ticket, TicketCollection
 from onegov.org.horw_laws import import_records as import_horw_law_records
 from onegov.town6.upgrade import migrate_homepage_structure_for_town6
 from onegov.town6.upgrade import migrate_theme_options
@@ -85,9 +85,11 @@ from onegov.user import UserCollection, User
 from openpyxl import load_workbook
 from operator import add as add_op
 from pathlib import Path
-from sqlalchemy import func, and_, or_
+from sedate import utcnow
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.exc import StatementError
+from sqlalchemy.orm import undefer
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -97,13 +99,11 @@ if TYPE_CHECKING:
     from bs4 import Tag
     from collections.abc import Callable, Iterator, Sequence
     from depot.fields.upload import UploadedFile
-    from lxml.etree import _Element
     from onegov.core.cli.core import GroupContext
     from onegov.core.csv import DefaultRow
     from onegov.core.upgrade import UpgradeContext
     from onegov.org.app import OrgApp
     from onegov.org.request import OrgRequest
-    from onegov.ticket import Ticket
     from sqlalchemy.orm import Query, Session
 
     from translationstring import TranslationString
@@ -170,359 +170,6 @@ def import_horw_laws(
     return import_laws
 
 
-_BREAKPOINTS = {
-    'small': '',
-    'medium': 'md-',
-    'large': 'lg-',
-    'xlarge': 'xl-',
-    'xxlarge': 'xxl-',
-}
-
-# Foundation classes which are dropped without replacement
-_FOUNDATION_REMOVED_CLASSES = frozenset(('cell', 'columns', 'column'))
-
-# direct Foundation to Bootstrap replacements, gutters use the defined spacers
-_FOUNDATION_CLASS_MAP: dict[str, tuple[str, ...]] = {
-    'grid-x': ('row',),
-    'grid-y': ('d-flex', 'flex-column'),
-    'grid-margin-x': ('gx-lg',),
-    'grid-padding-x': ('gx-lg',),
-    'grid-margin-y': ('gy-lg',),
-    'grid-padding-y': ('gy-lg',),
-    'align-center': ('justify-content-center',),
-    'align-left': ('justify-content-start',),
-    'align-right': ('justify-content-end',),
-    'align-justify': ('justify-content-between',),
-    'align-spaced': ('justify-content-around',),
-    'align-top': ('align-items-start',),
-    'align-middle': ('align-items-center',),
-    'align-bottom': ('align-items-end',),
-    'align-stretch': ('align-items-stretch',),
-    'auto': ('col',),
-    'shrink': ('col-auto',),
-    'text-left': ('text-start',),
-    'text-right': ('text-end',),
-    'float-left': ('float-start',),
-    'float-right': ('float-end',),
-    'show-for-medium': ('d-none', 'd-md-block'),
-    'show-for-large': ('d-none', 'd-lg-block'),
-    'hide-for-medium': ('d-md-none',),
-    'hide-for-large': ('d-lg-none',),
-    'show-for-small-only': ('d-md-none',),
-    'hide-for-small-only': ('d-none', 'd-md-block'),
-}
-
-_BOOTSTRAP_BREAKPOINT = r'(?:-(?:sm|md|lg|xl|xxl))?'
-_BOOTSTRAP_CLASS = re.compile(
-    r'row|col|container(?:-fluid)?'
-    r'|(?:col|row-cols|offset|order|g|gx|gy|[mp][tbsexy]?|d|float|text'
-    rf'|fs|fw){_BOOTSTRAP_BREAKPOINT}-[\w-]+'
-    r'|(?:justify-content|align-(?:items|self|content))'
-    rf'{_BOOTSTRAP_BREAKPOINT}-\w+'
-    r'|flex-[\w-]+|bg-[\w-]+'
-)
-
-_INDENT = '    '
-_ROW_TAGS = ('row', 'row-wide')
-_TITLED_WIDGETS = ('events', 'news', 'homepage-tiles', 'directories')
-
-
-def _is_bootstrap_class(class_name: str) -> bool:
-    return _BOOTSTRAP_CLASS.fullmatch(class_name) is not None
-
-
-def _merge_classes(*values: str) -> str:
-    """ Merges class values, own classes first, Bootstrap classes last. """
-
-    classes: list[str] = []
-    for value in values:
-        for class_name in value.split():
-            if class_name not in classes:
-                classes.append(class_name)
-
-    # sorting is stable, so the original order within each group is kept
-    classes.sort(key=_is_bootstrap_class)
-    return ' '.join(classes)
-
-
-def _migrate_responsive_class(class_name: str) -> str:
-    match = re.fullmatch(
-        r'(?P<breakpoint>small|medium|large|xlarge|xxlarge)-'
-        r'(?:(?P<kind>up|offset|order)-)?(?P<value>\d+|auto|shrink)',
-        class_name
-    )
-    if match is None:
-        return class_name
-
-    prefix = _BREAKPOINTS[match['breakpoint']]
-    kind = match['kind']
-    value = match['value']
-
-    if kind == 'up':
-        return f'row-cols-{prefix}{value}'
-    if kind in ('offset', 'order'):
-        return f'{kind}-{prefix}{value}'
-    if value == 'auto':
-        return f'col-{prefix}'.rstrip('-')
-    if value == 'shrink':
-        return f'col-{prefix}auto'
-    return f'col-{prefix}{value}'
-
-
-def _migrate_foundation_class_value(value: str) -> str:
-    """ Replaces Foundation classes in a single class attribute value. """
-
-    foundation_classes = value.split()
-    fluid = (
-        'grid-container' in foundation_classes
-        and 'fluid' in foundation_classes
-    )
-
-    classes: list[str] = []
-    for class_name in foundation_classes:
-        if class_name in _FOUNDATION_REMOVED_CLASSES:
-            continue
-        if fluid and class_name == 'fluid':
-            continue
-
-        replacements: tuple[str, ...]
-        if class_name == 'grid-container':
-            replacements = ('container-fluid' if fluid else 'container',)
-        elif class_name in _FOUNDATION_CLASS_MAP:
-            replacements = _FOUNDATION_CLASS_MAP[class_name]
-        else:
-            replacements = (_migrate_responsive_class(class_name),)
-
-        classes.extend(replacements)
-
-    return _merge_classes(' '.join(classes))
-
-
-def _migrate_foundation_grid_classes(structure: str) -> str:
-    """Replace Foundation grid classes with Bootstrap classes."""
-
-    def migrate_classes(match: re.Match[str]) -> str:
-        quote = match.group('quote')
-        value = _migrate_foundation_class_value(match.group('value'))
-        return f'{match.group("prefix")}{quote}{value}{quote}'
-
-    return re.sub(
-        r'(?P<prefix>(?<![\w:-])class\s*=\s*)(?P<quote>["\'])'
-        r'(?P<value>[^"\']*)(?P=quote)',
-        migrate_classes,
-        structure
-    )
-
-
-def _migrate_attributes(root: _Element) -> None:
-    """ Strips attribute values and migrates Foundation classes. """
-
-    for element in root.iter():
-        if element is root or not isinstance(element.tag, str):
-            continue
-
-        for key, value in list(element.attrib.items()):
-            # also removes line breaks which ended up in urls
-            value = value.strip()
-            if key == 'class':
-                value = _migrate_foundation_class_value(value)
-                if not value:
-                    del element.attrib[key]
-                    continue
-            element.set(key, value)
-
-
-def _redundant_inner_row(outer: _Element) -> _Element | None:
-    """ Returns the inner row if the outer row only wraps it in a single
-    full width column.
-
-    """
-    if (outer.text or '').strip() or len(outer) != 1:
-        return None
-
-    column = outer[0]
-    if column.tag != 'column':
-        return None
-    if set(column.attrib) - {'span'}:
-        return None
-    if column.get('span', '12') != '12':
-        return None
-    if (column.text or '').strip() or len(column) != 1:
-        return None
-    if (column[0].tail or '').strip():
-        return None
-
-    inner = column[0]
-    return inner if inner.tag in _ROW_TAGS else None
-
-
-def _collapse_nested_rows(root: _Element) -> list[str]:
-    """ Resolves row > column > row nestings into a single row. The
-    attributes of the outer row (e.g. bgcolor) are moved to the inner row.
-
-    """
-    warnings: list[str] = []
-    changed = True
-
-    while changed:
-        changed = False
-        for outer in root.iter(*_ROW_TAGS):
-            inner = _redundant_inner_row(outer)
-            if inner is None:
-                continue
-
-            for key, value in outer.attrib.items():
-                if key == 'class':
-                    inner.set('class', _merge_classes(
-                        value, inner.get('class', '')
-                    ))
-                elif key not in inner.attrib:
-                    inner.set(key, value)
-                elif inner.get(key) != value:
-                    warnings.append(
-                        f'Kept {key}="{inner.get(key)}" of the inner row, '
-                        f'dropped {key}="{value}" of the outer row'
-                    )
-
-            parent = outer.getparent()
-            assert parent is not None
-            inner.tail = outer.tail
-            parent.replace(outer, inner)
-
-            # the tree changed, restart the iteration
-            changed = True
-            break
-
-    return warnings
-
-
-def _add_column_classes(root: _Element) -> None:
-    """ Columns inside a row with row-cols-* need the col class. """
-
-    for row in root.iter(*_ROW_TAGS):
-        row_classes = row.get('class', '').split()
-        if not any(c.startswith('row-cols-') for c in row_classes):
-            continue
-
-        for column in row.iterchildren('column'):
-            if column.get('span'):
-                continue
-
-            classes = column.get('class', '').split()
-            if not any(c == 'col' or c.startswith('col-') for c in classes):
-                column.set('class', _merge_classes(*classes, 'col'))
-
-
-def _move_titles_into_widgets(root: _Element) -> list[str]:
-    """ Moves a <title> directly before a widget into its title
-    attribute.
-
-    """
-    warnings: list[str] = []
-
-    for widget in list(root.iter(*_TITLED_WIDGETS)):
-        # narrows the tag type for mypy, iter() only yields these widgets
-        if not isinstance(widget.tag, str):
-            continue
-
-        previous = widget.getprevious()
-        if previous is None or previous.tag != 'title':
-            continue
-        if (previous.tail or '').strip():
-            continue
-
-        title = ' '.join(''.join(previous.itertext()).split())
-        if not title:
-            continue
-
-        existing = widget.get('title')
-        if existing and existing != title:
-            warnings.append(
-                f'Replaced title="{existing}" of <{widget.tag}> '
-                f'with "{title}"'
-            )
-
-        widget.set('title', title)
-        parent = previous.getparent()
-        assert parent is not None
-        parent.remove(previous)
-
-    return warnings
-
-
-def _format_attribute(key: str, value: str) -> str:
-    return f'{key}="{html.escape(value)}"'
-
-
-def _serialize_node(node: _Element, depth: int) -> str:
-    indent = _INDENT * depth
-
-    if not isinstance(node.tag, str):
-        # comments and processing instructions are kept as they are
-        return indent + etree.tostring(
-            node, encoding='unicode', with_tail=False
-        )
-
-    children = list(node)
-    text = (node.text or '').strip()
-    mixed = (text and children) or any(
-        (child.tail or '').strip() for child in children
-    )
-    if mixed:
-        # mixed content is kept as it is to avoid breaking inline markup
-        return indent + etree.tostring(
-            node, encoding='unicode', with_tail=False
-        )
-
-    attributes = [
-        _format_attribute(key, value) for key, value in node.attrib.items()
-    ]
-    empty = not children and not text
-
-    if len(attributes) > 2:
-        # one attribute per line for widgets with many attributes
-        opening = '\n'.join((
-            f'{indent}<{node.tag}',
-            *(f'{indent}{_INDENT}{attribute}' for attribute in attributes)
-        ))
-        if empty:
-            return f'{opening}\n{indent}/>'
-    else:
-        opening = ' '.join((f'{indent}<{node.tag}', *attributes))
-        if empty:
-            return f'{opening} />'
-
-    if text:
-        return f'{opening}>{html.escape(text, quote=False)}</{node.tag}>'
-
-    inner = '\n'.join(_serialize_node(child, depth + 1) for child in children)
-    return f'{opening}>\n{inner}\n{indent}</{node.tag}>'
-
-
-def _migrate_homepage_structure(structure: str) -> tuple[str, list[str]]:
-    """ Migrates a Foundation homepage structure to Bootstrap.
-
-    Returns the new structure and a list of warnings.
-
-    """
-    parser = etree.XMLParser(strip_cdata=False)
-    root = etree.fromstring(f'<xml>{structure}</xml>', parser)
-
-    if (root.text or '').strip() or any(
-        (child.tail or '').strip() for child in root
-    ):
-        raise ValueError('Found text outside of the widgets')
-
-    _migrate_attributes(root)
-    warnings = _collapse_nested_rows(root)
-    _add_column_classes(root)
-    warnings.extend(_move_titles_into_widgets(root))
-
-    # top level widgets are separated by an empty line
-    migrated = '\n\n'.join(_serialize_node(child, 0) for child in root)
-    return migrated, warnings
-
-
 @cli.command(context_settings={'singular': True})
 @click.argument('snapshot', type=click.File('r', encoding='utf-8'))
 @click.option('--dry-run', is_flag=True, help='Validate without saving.')
@@ -570,6 +217,55 @@ def restore_page(
                 click.echo('Dry run complete. No changes saved.')
             else:
                 click.echo(f'Restored {len(plan.snapshots)} page(s).')
+        except (ValueError, TypeError, StatementError) as error:
+            transaction.abort()
+            raise click.ClickException(str(error)) from error
+
+    return restore
+
+
+@cli.command(context_settings={'singular': True})
+@click.argument('snapshot', type=click.File('r', encoding='utf-8'))
+@click.option('--dry-run', is_flag=True, help='Validate without saving.')
+def restore_event(
+    snapshot: IO[str],
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Restore an event from audit snapshot JSON.
+
+    An existing event is overwritten by ID. The ticket of the event finds it
+    again by ID. File IDs reconnect existing files; binaries are not restored,
+    so the image and PDF of a deleted event are missing.
+    """
+    try:
+        data = custom_json.load(snapshot)
+    except (ValueError, TypeError) as error:
+        raise click.ClickException(
+            f'Invalid snapshot JSON: {error}'
+        ) from error
+
+    def restore(request: OrgRequest, app: OrgApp) -> None:
+        session = request.session
+        try:
+            plan = EventRestore.prepare(session, data)
+            existing = session.get(Event, plan.event_id)
+            action = 'Update' if existing else 'Create'
+            click.echo(
+                f"{action} event {plan.event_id}: {plan.snapshot['title']}"
+            )
+            if plan.missing_files:
+                click.echo(
+                    f"Skipping missing files: {', '.join(plan.missing_files)}"
+                )
+            with app.session_manager.set_current_user(
+                None, 'cli:restore-event'
+            ):
+                plan.apply(session)
+            if dry_run:
+                transaction.abort()
+                click.echo('Dry run complete. No changes saved.')
+            else:
+                click.echo('Restored 1 event.')
         except (ValueError, TypeError, StatementError) as error:
             transaction.abort()
             raise click.ClickException(str(error)) from error
@@ -3072,11 +2768,16 @@ def list_resources(
 
     onegov-org --select '/foo/bar' list-resources
     """
+    first_header = True
 
     def list_all_resources(request: OrgRequest, app: OrgApp) -> None:
+        nonlocal first_header
         resources = ResourceCollection(app.libres_context)
 
-        click.echo('\n----------------------------------------')
+        if first_header:
+            first_header = False
+        else:
+            click.echo('\n----------------------------------------')
         click.secho(f'Resources of {request.app.org.name}', fg='blue')
         type = None
         for res in resources.ordered_by_type():
@@ -3228,71 +2929,323 @@ def migrate_agency(
     return migrate_to_new_agency
 
 
-@cli.command(name='migrate-homepage-structure-to-bootstrap')
-@click.option('--dry-run', is_flag=True, default=False,
-              help='Show the changes without saving them.')
-def migrate_homepage_structure_to_bootstrap(
-    dry_run: bool
+@cli.command('import-from-ogi-scraper')
+@click.argument('file', type=click.Path(exists=True))
+@click.option('--dry-run', is_flag=True, default=False)
+def import_directory_from_ogi_scraper(
+    file: str,
+    dry_run: bool,
 ) -> Callable[[OrgRequest, OrgApp], None]:
-    r""" Migrates the homepage structure from Foundation to Bootstrap.
+    r""" Imports a directory from a self-describing ogi-scraper JSON export.
 
-    - Replaces Foundation classes with Bootstrap classes
-    - Resolves row > column > row nestings, attributes like bgcolor
-      are moved to the remaining row
-    - Moves a <title> in front of events, news, homepage-tiles and
-      directories into their title attribute
-    - Reformats the structure with an indentation of 4 spaces
+    The file carries both the directory spec and its entries::
+
+        {
+          "directory": {
+            "title": "Vereine",
+            "structure": "Name *= ___\\n...",       # onegov formcode
+            "configuration": { ... },                # DirectoryConfiguration
+            "fields": { "<field_id>": "<record_key>", ... }
+          },
+          "entries": [ { ...record... }, ... ]
+        }
+
+    The scraper is the source that knows the target shape, so this command
+    needs no per-directory knowledge. The directory is created if missing and
+    entries are matched by name and updated in place, so the import is
+    idempotent.
 
     Example:
-    .. code-block:: bash
 
-        onegov-org --select /onegov_town6/meggen \
-            migrate-homepage-structure-to-bootstrap --dry-run
+        onegov-town6 --select /onegov_town6/malters \\
+            import-from-ogi-scraper vereinsliste.json
 
     """
 
-    def migrate(request: OrgRequest, app: OrgApp) -> None:
-        org = request.session.query(Organisation).first()
-        if org is None:
-            click.secho(f'{app.schema}: No organisation found', fg='yellow')
-            return
+    def _import(request: OrgRequest, app: OrgApp) -> None:
+        with open(file, encoding='utf-8') as f:
+            payload = json.load(f)
 
-        structure = org.meta.get('homepage_structure')
-        if not structure:
-            click.secho(f'{app.schema}: No homepage structure', fg='yellow')
-            return
-
-        try:
-            migrated, warnings = _migrate_homepage_structure(structure)
-        except (etree.XMLSyntaxError, ValueError) as error:
+        if not isinstance(payload, dict) or 'directory' not in payload:
             click.secho(
-                f'{app.schema}: Could not migrate homepage structure: '
-                f'{error}',
-                fg='red'
+                'Expected a self-describing export with a "directory" spec '
+                'and "entries" (this file is not importable as a directory).',
+                fg='red')
+            return
+
+        spec = payload['directory']
+        entries = payload.get('entries', [])
+        title = spec['title']
+        mapping = spec.get('fields', {})
+
+        session = app.session()
+        directories: DirectoryCollection[Any] = DirectoryCollection(
+            session, type='extended')
+
+        configuration = DirectoryConfiguration(**spec.get('configuration', {}))
+        directory = directories.by_name(normalize_for_url(title))
+        if directory is None:
+            directory = directories.add(
+                title=title,
+                structure=spec['structure'],
+                configuration=configuration,
             )
-            return
+            click.secho(f'Created directory {title!r}', fg='green')
+        else:
+            # keep structure and configuration in sync with the spec
+            directory.structure = spec['structure']
+            directory.configuration = configuration
+            click.secho(f'Using existing directory {title!r}', fg='yellow')
 
-        for warning in warnings:
-            click.secho(f'{app.schema}: {warning}', fg='yellow')
+        field_ids = [f.id for f in directory.basic_fields]
+        file_field_ids = [f.id for f in directory.file_fields]
+        existing = {entry.name: entry for entry in directory.entries}
+        # image paths in the export are relative to the json file's directory
+        base_dir = os.path.dirname(os.path.abspath(file))
 
-        if migrated == structure:
-            click.secho(f'{app.schema}: No changes necessary', fg='green')
-            return
+        def file_value(rec: dict[str, Any], fid: str) -> Any:
+            """A Bunch(file, filename) for an image field, or {} if none."""
+            rel = rec.get(mapping.get(fid, ''), '')
+            if not rel:
+                return {}
+            path = os.path.join(base_dir, rel)
+            if not os.path.exists(path):
+                click.secho(f'  missing image {rel}', fg='red')
+                return {}
+            return Bunch(data=object(), file=open(path, 'rb'),
+                         filename=os.path.basename(path))
 
-        diff = difflib.unified_diff(
-            structure.splitlines(),
-            migrated.splitlines(),
-            fromfile='before',
-            tofile='after',
-            lineterm=''
-        )
-        click.echo('\n'.join(diff))
+        created = 0
+        updated = 0
+        skipped = 0
+        for rec in entries:
+            values: dict[str, Any] = {fid: '' for fid in field_ids}
+            for fid, key in mapping.items():
+                if fid in values:
+                    values[fid] = rec.get(key) or ''
+            for fid in file_field_ids:
+                values[fid] = file_value(rec, fid)
+
+            entry_title = directory.configuration.extract_title(values)
+            if not entry_title:
+                skipped += 1
+                continue
+
+            entry = existing.get(normalize_for_url(entry_title))
+            if entry is None:
+                directory.add(values)
+                created += 1
+            else:
+                directory.update(entry, values)
+                updated += 1
 
         if dry_run:
-            click.secho(f'{app.schema}: Dry run, nothing saved', fg='yellow')
+            transaction.abort()
+            click.secho(
+                f'Dry run: would create {created} and update {updated} '
+                f'entry/entries ({skipped} skipped)', fg='yellow')
+        else:
+            click.secho(
+                f'Imported {created} new and updated {updated} entry/entries '
+                f'({skipped} skipped)', fg='green')
+
+    return _import
+
+
+@cli.command(name='import-ris')
+@click.argument(
+    'path',
+    type=click.Path(
+        exists=True,
+        file_okay=False,
+        resolve_path=True,
+        path_type=Path,
+    ),
+)
+@click.option('--dry-run', is_flag=True, help='Validate without writes.')
+def import_ris(
+    path: Path,
+    dry_run: bool,
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """Import a complete OGI RIS download, including local documents.
+
+    Runs the same imports as the individual RIS commands, in dependency
+    order, committing each stage and batches of 100 businesses. Repeat
+    the command to resume.
+    Run org upgrades first. This command performs no HTTP requests.
+    """
+    try:
+        archive = OGIArchive(path)
+    except (ValueError, KeyError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+
+    def import_archive(request: OrgRequest, app: OrgApp) -> None:
+        if dry_run:
+            counts = {
+                name: len(pages) for name, pages in archive.pages.items()
+            }
+            click.echo(f'OGI validated (no changes): {counts}')
             return
+        totals: dict[str, int] = {}
+        for section in SECTIONS:
+            batches: list[set[str] | None] = [None]
+            if section == 'political-business':
+                ids = sorted(archive.pages[section])
+                batches = [
+                    set(ids[offset : offset + 100])
+                    for offset in range(0, len(ids), 100)
+                ]
+            for batch in batches:
+                counts = archive.importer(app.session()).run(section, batch)
+                transaction.commit()
+                for key, count in counts.items():
+                    if key != 'unavailable_documents':
+                        totals[key] = totals.get(key, 0) + count
+                click.echo(f'OGI {section} imported: {counts}')
+        totals['unavailable_documents'] = len(archive.unavailable)
+        click.echo(f'OGI RIS imported: {totals}')
 
-        org.meta['homepage_structure'] = migrated
-        click.secho(f'{app.schema}: Homepage structure migrated', fg='green')
+    return import_archive
 
-    return migrate
+
+@cli.command(name='recreate-future-kaba-authorizations')
+def recreate_future_kaba_authorizations(
+) -> Callable[[OrgRequest, OrgApp], None]:
+    """
+    Recreates future dormakaba authorizations for each resource
+
+    onegov-org --select '/foo/bar' recreate-future-kaba-authorizations
+    """
+    from onegov.org.views.reservation import format_reservation_date
+
+    first_header = True
+
+    def recreate_kaba_authorizations(
+        request: OrgRequest,
+        app: OrgApp
+    ) -> None:
+        nonlocal first_header
+        printed_header = False
+        resources = ResourceCollection(app.libres_context)
+        for resource in resources.ordered_by_type():
+            resource.bind_to_libres_context(app.libres_context)
+            clients = KabaClient.from_resource(resource, request.app)
+            if not clients:
+                continue
+
+            components: dict[str, list[str]] = {}
+            for site_id, component in resource.kaba_components:  # type: ignore[attr-defined]
+                components.setdefault(site_id, []).append(component)
+
+            if not components:
+                continue
+
+            # get all future reservations and tickets
+            query: Query[tuple[Reservation, Ticket]]
+            query = resource.reservations_with_tickets_query(  # type:ignore[attr-defined]
+                start=utcnow(),
+                exclude_pending=True,
+                only_managed=True
+            ).with_entities(Reservation, Ticket).options(
+                undefer(Reservation.data),
+                undefer(Ticket.handler_data)
+            )
+            created = 0
+            failed_revocations = 0
+            failed_creations = 0
+            key_codes_for_ticket: dict[UUID, str] = {}
+            for reservation, ticket in query:
+                data = reservation.data
+                if data is None:
+                    data = reservation.data = {}
+
+                if 'key_code' in ticket.handler_data:
+                    code = ticket.handler_data['key_code']
+                    key_codes_for_ticket[ticket.id] = code
+                elif ticket.id in key_codes_for_ticket:
+                    code = key_codes_for_ticket[ticket.id]
+                else:
+                    tag_meta = data.get('ticket_tag_meta', {})
+                    code = tag_meta.get('Kaba Code', KabaClient.random_code())
+                    ticket.handler_data['key_code'] = code
+                    key_codes_for_ticket[ticket.id] = code
+
+                lead_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lead_time',
+                        request.app.org.default_key_code_lead_time
+                    )
+                )
+                lag_delta = timedelta(
+                    minutes=ticket.handler_data.setdefault(
+                        'key_code_lag_time',
+                        request.app.org.default_key_code_lag_time
+                    )
+                )
+                start = reservation.display_start() - lead_delta
+                end = reservation.display_end() + lag_delta
+                formatted = format_reservation_date(reservation, request)
+                name = f'{ticket.number} ({resource.title}, {formatted})'
+                kaba = data.get('kaba') or {}
+                old_auth_ids = kaba.get('auth_ids', {})
+                auth_ids = {}
+                for site_id, group in components.items():
+                    try:
+                        # if there is an old visit, revoke it
+                        old_auth_id = old_auth_ids.get(site_id)
+                        if old_auth_id and start > utcnow():
+                            try:
+                                clients[site_id].revoke_pin_access(old_auth_id)
+                            except (KeyError, KabaApiError):
+                                failed_revocations += 1
+
+                        if start > utcnow():
+                            auth_ids[site_id] = clients[
+                                site_id
+                            ].create_pin_access(
+                                code=code,
+                                name=name,
+                                message='Managed through OneGov Cloud',
+                                start=start,
+                                end=end,
+                                components=group,
+                            )
+                    except (KeyError, KabaApiError):
+                        failed_creations += 1
+                    else:
+                        created += 1
+                        data['kaba'] = {
+                            'code': code,
+                            'auth_ids': auth_ids,
+                        }
+
+            if not printed_header and (created or failed_creations):
+                printed_header = True
+                if first_header:
+                    first_header = False
+                else:
+                    click.echo('\n----------------------------------------')
+                click.secho(
+                    f'Recreating visits of {request.app.org.name}',
+                    fg='blue'
+                )
+            if created:
+                click.secho(
+                    f'Successfully recreated {created} authorizations '
+                    f'for {resource.title}.',
+                    fg='green'
+                )
+            if failed_creations:
+                click.secho(
+                    f'Failed to recreate {failed_creations} authorizations '
+                    f'for {resource.title}.',
+                    fg='yellow' if created > failed_creations else 'red'
+                )
+            if failed_revocations:
+                click.secho(
+                    f'Failed to revoke {failed_revocations} old '
+                    f'authorizations for {resource.title}.',
+                    fg='yellow'
+                )
+
+    return recreate_kaba_authorizations

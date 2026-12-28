@@ -48,16 +48,16 @@ def test_message_order(session: Session) -> None:
 
 
 def test_message_file(session: Session) -> None:
-    session.add(Message(
-        text='Selfie',
-        channel_id='#public',
-        file=File(name='selfie.png', reference=create_image(2048, 2048))
-    ))
+    message = Message(text='Selfie', channel_id='#public')
+    message.files = [
+        File(name='selfie.png', reference=create_image(2048, 2048))
+    ]
+    session.add(message)
 
     session.flush()
 
     message = session.query(Message).one()
-    assert message.file
+    assert message.files
     assert session.query(File).count() == 1
 
     session.delete(message)

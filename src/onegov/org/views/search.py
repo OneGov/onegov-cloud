@@ -9,7 +9,7 @@ from onegov.org.layout import DefaultLayout
 from onegov.org.forms import SearchForm
 from onegov.org.models import Search
 from onegov.search import SearchOfflineError
-from sqlalchemy.exc import InternalError
+from sqlalchemy.exc import InternalError, OperationalError
 from webob import exc
 
 
@@ -43,7 +43,7 @@ def search(
         }
     try:
         available_results = self.available_results
-    except InternalError:
+    except (InternalError, OperationalError):
         # reset transaction machinery so our transaction is no longer doomed
         transaction.abort()
         transaction.begin()

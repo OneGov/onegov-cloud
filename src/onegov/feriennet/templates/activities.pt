@@ -51,7 +51,7 @@
 
                     <div class="cell small-12" tal:condition="not:activities">
                         <p i18n:translate>No activities found.</p>
-                        <b><a class="button hollow" tal:condition="filtered" href="${request.class_link(layout.model.__class__)}" i18n:translate>Reset filter.</a></b>
+                        <b><a class="button hollow" tal:condition="filter_form and filter_form.filtered" href="${request.class_link(layout.model.__class__)}" i18n:translate>Reset filter.</a></b>
                     </div>
                 </div>
             </div>

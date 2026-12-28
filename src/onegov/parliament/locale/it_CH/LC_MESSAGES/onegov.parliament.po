@@ -68,6 +68,15 @@ msgstr "nessuno"
 msgid "Vote counter"
 msgstr "Contatore/a di voti"
 
+msgid "Deputy vote counter"
+msgstr "Supplente contatore/a di voti"
+
+msgid "Secretary"
+msgstr "Segretario/a"
+
+msgid "Deputy secretary"
+msgstr "Supplente segretario/a"
+
 msgid "Vice president"
 msgstr "Vice presidente/a"
 

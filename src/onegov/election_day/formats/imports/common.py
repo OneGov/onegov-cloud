@@ -9,6 +9,7 @@ from onegov.core.errors import MissingValuesInLineError
 from onegov.core.errors import InvalidFormatError
 from onegov.core.errors import MissingColumnsError
 from onegov.election_day import _
+from onegov.election_day import log
 from onegov.election_day.models import Municipality
 from re import match
 from xsdata_ech.e_ch_0155_5_0 import (  # noqa: TC002
@@ -25,6 +26,7 @@ from typing import Any
 from typing import IO
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from collections.abc import Iterable
     from collections.abc import Sequence
     from csv import Dialect
@@ -49,6 +51,9 @@ if TYPE_CHECKING:
 EXPATS = (
     # These are used by the BFS but not in the official data!
     9170,  # sg
+    8999,  # bs
+    9999,  # bs
+    9200,  # tg
     19010,
     19020,
     19030,
@@ -77,6 +82,23 @@ EXPATS = (
     19260,
 )
 
+# Real BFS municipality ids top out well below this (6831 in 2027). Ids at or
+# above it that aren't in EXPATS are likely expats missing from the list - we
+# don't treat them as expats (to avoid mislabelling a real municipality), but
+# emit a dev hint so the id gets reported and added.
+EXPATS_HINT_THRESHOLD = 7000
+
+
+def is_expats(entity_id: int, hints: set[int]) -> bool:
+    """ Whether the entity id is a known expats counting circle. An unlisted
+    id at/above the threshold isn't folded in (might be a real municipality)
+    but is flagged: collected into ``hints``. """
+    if entity_id in EXPATS:
+        return True
+    if entity_id >= EXPATS_HINT_THRESHOLD:
+        hints.add(entity_id)
+    return False
+
 
 STATI: tuple[Status, ...] = (
     'unknown',
@@ -92,17 +114,20 @@ BALLOT_TYPES: set[BallotType] = {
 
 
 class FileImportError:
-    __slots__ = ('filename', 'line', 'error')
+    __slots__ = ('filename', 'line', 'error', 'warning')
 
     def __init__(
         self,
         error: str,
         line: int | None = None,
-        filename: str | None = None
+        filename: str | None = None,
+        warning: bool = False
     ):
         self.filename = filename
         self.error = error
         self.line = line
+        # shown to the user but does not abort the upload
+        self.warning = warning
 
     def __eq__(self, other: object) -> bool:
         def interpolate(text: str) -> str:
@@ -117,6 +142,33 @@ class FileImportError:
 
     def __hash__(self) -> int:
         return hash((self.__class__, self.filename, self.error, self.line))
+
+
+def expats_hint_errors(
+    hints: set[int],
+    filename: str | None = None
+) -> list[FileImportError]:
+    """ Non-blocking warnings for unlisted expat-looking ids, asking the user
+    to report them. Also logged once per import, to reach us even on paths that
+    don't surface warnings (e.g. REST). """
+    if hints:
+        log.warning(
+            'Entity ids %s look like expats counting circles but are not '
+            'in EXPATS - please add them',
+            ', '.join(str(entity_id) for entity_id in sorted(hints))
+        )
+    return [
+        FileImportError(
+            _(
+                'Entity id ${id} looks like an expats counting circle but is '
+                'unknown - please report it to us so we can add it',
+                mapping={'id': entity_id}
+            ),
+            filename=filename,
+            warning=True,
+        )
+        for entity_id in sorted(hints)
+    ]
 
 
 def load_csv(
@@ -554,6 +606,7 @@ def convert_ech_domain(
     domain: DomainOfInfluenceTypeV1 | DomainOfInfluenceTypeV2,
     principal: Canton | Municipality,
     entities: dict[int, dict[str, str]],
+    counting_circles: Collection[int] | None = None,
 ) -> tuple[bool, DomainOfInfluence, str]:
     """ Convert the given eCH domain to our internal domain and domain
     segment.
@@ -568,14 +621,16 @@ def convert_ech_domain(
     if doi_type == 'CT':
         return True, 'canton', ''
     if doi_type == 'BZ':
-        # BZ might refer to different domains. This might be for example
-        # DomainOfInfluenceMixin.region, DomainOfInfluenceMixin.district
-        # or even a different domain we don't know (yet) - such as a court
-        # district. Even if we know the district in case of "region" and
-        # "district", we don't know the indentifiation, as this is not (yet)
-        # standardized at this time.
-        # We therefore set the domain to "none" and rely on all the results
-        # (one for each municipality) being present, even if not counted yet.
+        # eCH doesn't standardize the district id, so resolve it from the
+        # member municipalities: use their district if they all share one,
+        # else fall back to 'none'.
+        districts = {
+            district
+            for circle in (counting_circles or ())
+            if (district := entities.get(circle, {}).get('district'))
+        }
+        if len(districts) == 1:
+            return True, 'district', districts.pop()
         return True, 'none', ''
     if doi_type == 'MU':
         if isinstance(principal, Municipality):

@@ -5,28 +5,21 @@
     </tal:block>
     <tal:block metal:fill-slot="content">
 
-        <div metal:use-macro="layout.macros['status_callout']" />
-
         <div metal:use-macro="layout.macros['election-actions']" />
 
+        <div metal:use-macro="layout.macros['election_result_overview']" />
+
         <tal:block tal:condition="layout.visible">
-
-            <h2 i18n:translate tal:condition="layout.completed">Results</h2>
-            <h2 i18n:translate tal:condition="not: layout.completed">Intermediate results</h2>
-
-            <div metal:use-macro="layout.macros['election_factoids']" />
-
-            <div metal:use-macro="layout.macros['tab_menu']"/>
 
             <h3 tal:content="layout.title()" />
             <h4 tal:condition="layout.subtitle()" i18n:translate="">${layout.subtitle()}</h4>
 
             <div class="row">
-                <div class="small-12 small-centered large-10 columns">
+                <div class="col-12 mx-auto col-lg-10">
                     <figure>
                         <tal:block metal:use-macro="layout.macros['lists-panachage-chart']" tal:define="embed True; model election"/>
                         <a class="svg-download" tal:condition="layout.svg_path" href="${layout.svg_link}">
-                            <i class="fa fa-download"></i><tal:block i18n:translate="">Download</tal:block>
+                            <i data-lucide="download" aria-hidden="true"></i><tal:block i18n:translate="">Download</tal:block>
                         </a>
                         <figure metal:use-macro="layout.macros['figcaption_panachage']" />
                     </figure>

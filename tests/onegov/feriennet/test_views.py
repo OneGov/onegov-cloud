@@ -8,7 +8,7 @@ import transaction
 from datetime import datetime, timedelta, date, time
 from freezegun import freeze_time
 from onegov.activity import Booking, BookingPeriodInvoice, ActivityInvoiceItem
-from onegov.activity import Activity
+from onegov.activity import Activity, Attendee
 from onegov.activity.types import BoundedIntegerRange
 from onegov.activity.utils import generate_xml
 from onegov.core.custom import json
@@ -338,6 +338,50 @@ def test_activity_search(client_with_fts: Client, scenario: Scenario) -> None:
     assert 'search-result-activities' in admin.get('/search?q=Learn')
     assert 'search-result-activities' not in editor.get('/search?q=Learn')
     assert 'search-result-activities' not in client.get('/search?q=Learn')
+
+
+def test_activity_search_excludes_private_organiser_details(
+    client_with_fts: Client, scenario: Scenario
+) -> None:
+
+    client = client_with_fts
+
+    scenario.add_period()
+    organiser = scenario.add_user(
+        username='organiser@example.org', role='editor'
+    )
+    assert organiser.data is not None
+    organiser.data['emergency'] = 'Notfallkontaktmarker'
+    organiser.data['bank_account'] = 'Kontonummermarker'
+    organiser.data['bank_beneficiary'] = 'Beguenstigtenmarker'
+
+    scenario.add_activity(
+        title='Fischen am Bergsee',
+        state='accepted',
+        username=organiser.username,
+        user=organiser,
+    )
+    scenario.add_occasion()
+    scenario.commit()
+
+    admin = client.spawn()
+    admin.login_admin()
+
+    assert 'search-result-activities' in client.get('/search?q=Bergsee')
+
+    for marker in (
+        'Notfallkontaktmarker',
+        'Kontonummermarker',
+        'Beguenstigtenmarker',
+    ):
+        page = client.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert client.get(f'/search/suggest?q={marker}').json == []
+
+        # admins still find the organiser through the private user index
+        page = admin.get(f'/search?q={marker}')
+        assert 'search-result-activities' not in page
+        assert 'search-result-users' in page
 
 
 @pytest.mark.skip('Activities work differently now, skip for now')
@@ -1965,6 +2009,105 @@ def test_userprofile_carpooling_disabled(
     assert profile.form['show_contact_data_to_others'].checked is consent
     assert profile.form['place'].value == 'New Place'
     assert profile.form['organisation'].value == 'Parent Organisation'
+
+
+def test_attendee_additional_fields(
+    client: Client,
+    scenario: Scenario
+) -> None:
+
+    scenario.add_period(title="2019", confirmed=True, finalized=False,
+                        phase="booking")
+    scenario.add_activity(title="Drawing", state='accepted')
+    scenario.add_occasion(cost=100)
+    scenario.commit()
+
+    client.login_admin()
+    client.fill_out_profile()
+
+    # existing attendee fields are reserved
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = 'Notes = ___'
+    page = settings.form.submit()
+    assert 'ist ein reservierter Name' in page
+
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = (
+        '# Weitere Angaben\n'
+        'Allergien = ___\n'
+        'T-Shirt Grösse *=\n'
+        '    ( ) S\n'
+        '    ( ) M\n'
+    )
+    settings.form.submit().follow()
+    assert 'Allergien = ___' in client.get(
+        '/feriennet-settings').form['definition'].value
+
+    # the fields are not part of the userprofile
+    profile = client.get('/userprofile')
+    assert 'weitere_angaben_allergien' not in profile.form.fields
+
+    # the fields are only shown when adding a new attendee
+    page = client.get('/activities').click('Drawing').click('Anmelden')
+    assert 'Weitere Angaben' in page
+    field = page.pyquery('#weitere_angaben_allergien')
+    assert field.attr('data-depends-on') == 'attendee/other'
+
+    # the administrative fields stay at the end of the form
+    fields = list(page.form.fields)
+    assert fields.index('weitere_angaben_allergien') < fields.index(
+        'ignore_age')
+
+    page.form['attendee'] = 'other'
+    page.form['first_name'] = 'Susan'
+    page.form['last_name'] = 'Golding'
+    page.form['birth_date'] = date.today() - timedelta(weeks=-12 * 52)
+    page.form['gender'] = 'female'
+    page.form['ignore_age'] = 'y'
+    page.form['weitere_angaben_allergien'] = 'Nüsse'
+    page.form['weitere_angaben_t_shirt_grosse'] = 'M'
+    page = page.form.submit().follow()
+    assert "war erfolgreich" in page
+
+    attendee = scenario.session.query(Attendee).one()
+    attendee_id = attendee.id
+    assert attendee.data == {
+        'weitere_angaben_allergien': 'Nüsse',
+        'weitere_angaben_t_shirt_grosse': 'M',
+    }
+    scenario.commit()
+
+    # the values can be edited on the attendee
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Nüsse'
+    assert page.form['weitere_angaben_t_shirt_grosse'].value == 'M'
+    page.form['weitere_angaben_allergien'] = 'Keine'
+    page.form.submit()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Keine'
+
+    # the values are part of the bookings export
+    page = client.get('/export/buchungen')
+    page.form['file_format'] = 'json'
+    data = page.form.submit().json
+    assert data[0]['Teilnehmende Weitere Angaben/Allergien'] == 'Keine'
+    assert data[0]['Teilnehmende Weitere Angaben/T-Shirt Grösse'] == 'M'
+
+    # removing the definition removes the fields again
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = ''
+    settings.form.submit().follow()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert 'weitere_angaben_allergien' not in page.form.fields
+    page.form['first_name'] = 'Sue'
+    page.form.submit()
+
+    # but the stored values are kept
+    attendee = scenario.session.query(Attendee).one()
+    assert attendee.name == f'Sue{NAME_SEPARATOR}Golding'
+    assert attendee.data['weitere_angaben_allergien'] == 'Keine'
 
 
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:
@@ -3738,6 +3881,95 @@ def test_view_volunteer_activities(
     assert "Pet Zoo" not in page
 
 
+def test_view_volunteer_activities_filter_form(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.add_need(
+        name="Begleiter",
+        number=BoundedIntegerRange(1, 2),
+        accept_signups=True
+    )
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/feriennet-settings')
+    page.form['volunteers'] = 'enabled'
+    page.form.submit()
+
+    page = client.get('/activities/volunteer')
+    assert not page.pyquery('.activity-filters a[href*="?"]')
+
+    # the old intercooler sub-view is gone
+    client.get('/activities/volunteer-filters', status=404)
+
+    # volunteers only get a reduced set of filters
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    assert 'durations' in filter_form.fields
+    assert 'weekdays' in filter_form.fields
+    assert 'states' not in filter_form.fields
+    assert 'age_ranges' not in filter_form.fields
+
+    filter_form['weekdays'] = ['0']
+    page = filter_form.submit()
+    assert page.request.path.endswith('/activities/volunteer')
+    assert 'weekdays=0' in page.request.url
+    assert page.pyquery(
+        '#filters-top input[name="weekdays"][value="0"]:checked')
+
+
+def test_view_activities_filter_form(
+    client: Client,
+    scenario: Scenario
+) -> None:
+    # the filters are GET forms instead of links, so crawlers can't follow
+    # the url explosion of all the possible filter combinations
+    scenario.add_period(title="2019", confirmed=True, finalized=False)
+    scenario.add_activity(title="Pet Zoo", state='accepted')
+    scenario.add_occasion(cost=200)
+    scenario.commit()
+
+    client.login_admin()
+
+    page = client.get('/activities')
+    assert "Pet Zoo" in page
+    assert not page.pyquery('.activity-filters a[href*="?"]')
+
+    # the old intercooler sub-view is gone
+    client.get('/activities/filters', status=404)
+
+    # the mobile form uses prefixed ids, so they don't clash with desktop
+    assert page.pyquery('#filters-top input#states-0')
+    assert page.pyquery('#offCanvasFilters input#mobile-states-0')
+
+    filter_form = page.forms['filters-top']
+    assert filter_form.method == 'GET'
+    filter_form['states'] = ['preview']
+    page = filter_form.submit()
+    assert 'states=preview' in page.request.url
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
+
+    filter_form = page.forms['filters-top']
+    filter_form['states'] = ['accepted']
+    page = filter_form.submit()
+    assert "Pet Zoo" in page
+
+    # the encoded filter parameter used by existing links still works
+    page = client.get('/activities?filter=states%3Apreview')
+    assert "Pet Zoo" not in page
+    assert page.pyquery(
+        '#filters-top input[name="states"][value="preview"]:checked')
+
+
 def test_view_volunteer_activities_no_n_plus_one(
     client: Client,
     scenario: Scenario
@@ -4058,6 +4290,35 @@ def test_admin_user_no_delete_button(
 
     # Check that delete button is not present for admin users
     assert page.pyquery('a.delete-link').length == 0
+
+
+def test_delete_user_revokes_sessions(client: Client) -> None:
+    editor = client.spawn()
+    editor.login_editor()
+    images = editor.get('/images')
+
+    admin = client.spawn()
+    admin.login_admin()
+    editor_id = (
+        client.app.session()
+        .query(User.id)
+        .filter_by(username='editor@example.org')
+        .scalar()
+    )
+    transaction.abort()
+
+    page = admin.get(f'/benutzer/{editor_id}')
+    admin.delete(page.pyquery('a.delete-link').attr('ic-delete-from'))
+    assert (
+        client.app.session().query(User).filter_by(id=editor_id).first()
+        is None
+    )
+    transaction.abort()
+
+    images.form['file'] = [Upload('Test.jpg', utils.create_image().read())]
+    assert images.form.submit(expect_errors=True).status_code == 403
+    assert FileCollection(client.app.session()).query().count() == 0
+    assert editor.get('/images', expect_errors=True).status_code == 403
 
 
 def test_add_manual_booking(client: Client, scenario: Scenario) -> None:
@@ -4433,3 +4694,25 @@ def test_ticket_invoices_view_renders_in_feriennet(client: Client) -> None:
 
     page = client.get('/invoices')
     assert page.status_code == 200
+
+
+def test_no_data_retention_note(client: Client) -> None:
+    # the data-retention admin note is limited to the base org and town apps;
+    # a derived app must not show it, even under the triggering conditions
+    from onegov.ticket import TicketCollection, handlers
+    from tests.onegov.org.common import register_echo_handler
+
+    if 'EHO' not in handlers.registry:
+        register_echo_handler(handlers)
+
+    transaction.begin()
+    ticket = TicketCollection(client.app.session()).open_ticket(
+        handler_id='1', handler_code='EHO', title='Title',
+        group='Group', email='test@example.org',
+    )
+    ticket.state = 'closed'
+    transaction.commit()
+
+    client.login_admin()
+    page = client.get('/data-retention-settings')
+    assert not page.pyquery('.callout-admin-notice')

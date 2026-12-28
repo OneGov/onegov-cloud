@@ -7,7 +7,7 @@ from onegov.core.utils import Bunch
 from onegov.user import User
 from onegov.user.cli import cli
 from onegov.user.integration import UserApp
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 from transaction import commit
 
 
@@ -439,14 +439,23 @@ def test_cli(
     assert result.exit_code == 0
     assert 'admin@example.org' not in result.output
 
-    # Delete user
-    result = runner.invoke(cli, [
-        '--config', cfg_path,
-        '--select', '/foo/bar',
-        'delete', 'admin@example.org'
-    ])
+    # Delete user, check if logged-out
+    login('admin@example.org', totp='very_secret')
+    with patch('onegov.user.models.user.forget') as forget:
+        result = runner.invoke(
+            cli,
+            [
+                '--config',
+                cfg_path,
+                '--select',
+                '/foo/bar',
+                'delete',
+                'admin@example.org',
+            ],
+        )
     assert result.exit_code == 0
     assert 'admin@example.org was deleted' in result.output
+    forget.assert_called_once_with(ANY, 'session-1')
 
     # List users, check if deleted
     result = runner.invoke(cli, [

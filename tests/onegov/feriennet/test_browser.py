@@ -333,10 +333,9 @@ def test_volunteer_subscription(
     scenario.add_period(title="2026", confirmed=True, finalized=False)
     scenario.add_activity(title="Photography", state='accepted')
 
-    now = datetime.now()
-    later = scenario.date_offset(10)
-
-    later = datetime.combine(later, now.time())
+    later = datetime.combine(
+        scenario.date_offset(10), datetime.min.time()
+    ).replace(hour=10)
     scenario.add_occasion(
         cost=100, dates=[(later, later + timedelta(hours=1))])
     scenario.add_need(

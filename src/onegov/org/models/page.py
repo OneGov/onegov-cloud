@@ -94,6 +94,13 @@ class Topic(Page, TraitInfo, SearchableContent, AccessExtension,
         return True
 
     @property
+    def copyable(self) -> bool:
+        # links and iframes are trivial to recreate, so we don't support
+        # copying them, this keeps the paste logic simple, since a pasted
+        # page will always have the same trait as its paste target
+        return self.trait == 'page'
+
+    @property
     def paste_target(self) -> Topic | News:
         match self.trait:
             case 'link' | 'iframe':
@@ -324,12 +331,7 @@ class TopicCollection(Pagination[Topic], AdjacencyListCollection[Topic]):
     def subset(self) -> Query[Topic]:
         topics = self.session.query(Topic)
 
-        role = getattr(self.request.identity, 'role', 'anonymous')
-        available_accesses = {
-            'admin': (),  # can see everything
-            'editor': (),  # can see everything
-            'member': ('member', 'mtan', 'public')
-        }.get(role, ('mtan', 'public'))
+        available_accesses = self.request.available_accesses
         if available_accesses:
             topics = topics.filter(or_(
                 *(
@@ -337,13 +339,7 @@ class TopicCollection(Pagination[Topic], AdjacencyListCollection[Topic]):
                     for access in available_accesses
                 ),
                 Topic.meta['access'].is_(None)
-            ))
-
-        if role not in ('admin', 'editor'):
-            topics = topics.filter(
-                Topic.publication_started == True,
-                Topic.publication_ended == False
-            )
+            )).filter(Topic.published)
 
         if self.term:
             language = self.request.locale
@@ -434,12 +430,7 @@ class NewsCollection(Pagination[News], AdjacencyListCollection[News]):
         if self.root is not None:
             news = news.filter(News.parent == self.root)
 
-        role = getattr(self.request.identity, 'role', 'anonymous')
-        available_accesses = {
-            'admin': (),  # can see everything
-            'editor': (),  # can see everything
-            'member': ('member', 'mtan', 'public')
-        }.get(role, ('mtan', 'public'))
+        available_accesses = self.request.available_accesses
         if available_accesses:
             news = news.filter(or_(
                 *(
@@ -447,13 +438,7 @@ class NewsCollection(Pagination[News], AdjacencyListCollection[News]):
                     for access in available_accesses
                 ),
                 News.meta['access'].is_(None)
-            ))
-
-        if role not in ('admin', 'editor'):
-            news = news.filter(
-                News.publication_started == True,
-                News.publication_ended == False
-            )
+            )).filter(News.published)
 
         if self.term:
             language = self.request.locale

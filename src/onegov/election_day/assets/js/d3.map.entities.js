@@ -137,20 +137,21 @@
                         .html(function(d) {
                             var name = '<strong>' + d.properties.name + '</strong>';
                             if (d.properties.result && d.properties.result.mandates && d.properties.result.progress) {
-                                return name + '<br><i class="fa fa fa-user"></i> ' + d.properties.result.mandates + '<br><i class="fa fa-check"></i> ' + d.properties.result.progress;
+                                return name + '<br>' + mapTooltipIcons.user + ' ' + d.properties.result.mandates
+                                    + '<br>' + mapTooltipIcons.check + ' ' + d.properties.result.progress;
                             }
                             if (!isUndefined(d.properties.result) && !isUndefined(d.properties.result.percentage) && d.properties.result.counted) {
                                 var percentage = Math.round(d.properties.result.percentage * 100) / 100;
 
                                 if (hidePercentages) {
                                     if (!thumbs) return name;
-                                    if (percentage > 50) return name + '<br/><i class="fa fa-thumbs-up"></i>';
-                                    return name + '<br/><i class="fa fa-thumbs-down"></i>';
+                                    if (percentage > 50) return name + '<br/>' + mapTooltipIcons.thumbsUp;
+                                    return name + '<br/>' + mapTooltipIcons.thumbsDown;
                                 } else {
                                     if (!thumbs) return name + '<br/>' + percentage + '%';
-                                    if (percentage > 50) return name + '<br/><i class="fa fa-thumbs-up"></i> ' + percentage + '%';
+                                    if (percentage > 50) return name + '<br/>' + mapTooltipIcons.thumbsUp + ' ' + percentage + '%';
                                     percentage =  Math.round((100 - percentage) * 100) / 100;
-                                    return name + '<br/><i class="fa fa-thumbs-down"></i> ' + percentage + '%';
+                                    return name + '<br/>' + mapTooltipIcons.thumbsDown + ' ' + percentage + '%';
                                 }
                             }
                             return name;

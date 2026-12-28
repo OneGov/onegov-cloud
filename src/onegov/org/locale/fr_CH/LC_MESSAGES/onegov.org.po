@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE 1.0\n"
-"POT-Creation-Date: 2026-11-27 11:54+0100\n"
+"POT-Creation-Date: 2026-12-17 10:59+0100\n"
 "PO-Revision-Date: 2026-08-14 12:33+0200\n"
 "Last-Translator: Marc Sommerhalder <marc.sommerhalder@seantis.ch>\n"
 "Language-Team: French\n"
@@ -167,6 +167,8 @@ msgstr "Fermé"
 msgid "Archived"
 msgstr "Archivé"
 
+#.
+#. allows unselecting the filter again
 msgid "All"
 msgstr "Tout"
 
@@ -220,8 +222,8 @@ msgstr "Newsletter quotidienne ${time}"
 msgid "${org} OneGov Cloud Status"
 msgstr "Statut du OneGov Cloud de ${org}"
 
-#.
 #. get the resource titles and ids
+#.
 msgid "General"
 msgstr "Général"
 
@@ -235,12 +237,6 @@ msgstr "Rappel : votre réservation pour ${resource}"
 
 msgid "Reminder: your upcoming reservations"
 msgstr "Rappel : vos prochaines réservations"
-
-msgid "Your Chat has been turned into a ticket"
-msgstr "Un ticket a été créé à partir de votre chat"
-
-msgid "New ticket"
-msgstr "Nouveau billet"
 
 msgid "Activate/deactivate modules"
 msgstr "Activer/désactiver les modules"
@@ -523,6 +519,20 @@ msgstr "Chacun finissant à"
 
 msgid "May be partially reserved"
 msgstr "Peut être partiellement réservé"
+
+msgid "Reservation start/end may differ from allocation start/end"
+msgstr ""
+"Les dates de début et de fin de la réservation peuvent différer des dates de "
+"début et de fin de l'attribution"
+
+msgid ""
+"Reservations will still block the entire allocation, but the time range the "
+"customer selected will be displayed in the various management and calendar "
+"views."
+msgstr ""
+"Les réservations continueront de bloquer l'intégralité du contingent, mais "
+"la plage horaire choisie par le client s'affichera dans les différentes vues "
+"de gestion et de calendrier."
 
 msgid "Reservations per time slot"
 msgstr "Maximum des reservation par unité des temps"
@@ -1168,6 +1178,33 @@ msgstr "Ajouter"
 msgid "Remove"
 msgstr "Supprimer"
 
+msgid "Tag"
+msgstr "Étiquette"
+
+msgid "Location"
+msgstr "Localisation"
+
+msgid "Today"
+msgstr "Aujourd’hui"
+
+msgid "Tomorrow"
+msgstr "Demain"
+
+msgid "This weekend"
+msgstr "Ce week-end"
+
+msgid "This week"
+msgstr "Cette semaine"
+
+msgid "This month"
+msgstr "Ce mois-ci"
+
+msgid "Past events"
+msgstr "Événements passés"
+
+msgid "Custom date range"
+msgstr "Période personnalisée"
+
 msgid "Clear"
 msgstr "Supprimer"
 
@@ -1362,22 +1399,22 @@ msgstr ""
 
 #, python-format
 msgid ""
-"The limit cannot be lower than the already confirmed number of attendees "
-"(${claimed_spots})"
+"The limit cannot be lower than the already confirmed number of attendees ($"
+"{claimed_spots})"
 msgstr ""
-"La limite ne peut être inférieure au nombre de participants déjà confirmés "
-"(${claimed_spots})"
+"La limite ne peut être inférieure au nombre de participants déjà confirmés ($"
+"{claimed_spots})"
 
 #, python-format
 msgid ""
-"The limit cannot be lower than the already confirmed number attendees "
-"(${claimed_spots}) and the number of pending requests (${pending_requests}). "
+"The limit cannot be lower than the already confirmed number attendees ($"
+"{claimed_spots}) and the number of pending requests (${pending_requests}). "
 "Either enable the waiting list, process the pending requests or increase the "
 "limit. "
 msgstr ""
 "La limite ne peut pas être inférieure au nombre de participants déjà "
-"confirmés (${claims_spots}) et au nombre de demandes en attente "
-"(${pending_requests}). Activez la liste d'attente, traitez les demandes en "
+"confirmés (${claims_spots}) et au nombre de demandes en attente ($"
+"{pending_requests}). Activez la liste d'attente, traitez les demandes en "
 "attente ou augmentez la limite."
 
 msgid "The end date must be later than the start date"
@@ -1610,6 +1647,12 @@ msgstr "Destination"
 msgid "Invalid destination selected"
 msgstr "Destination non valide sélectionnée"
 
+msgid "Hashtags"
+msgstr "Hashtags"
+
+msgid "Years"
+msgstr "Années"
+
 msgid "Gender"
 msgstr "Sexe"
 
@@ -1688,6 +1731,18 @@ msgstr "Lien d'intérêt"
 msgid "Category"
 msgstr "Catégorie"
 
+msgid "State"
+msgstr "État"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Inactive"
+msgstr "Inactif"
+
+msgid "Political Party"
+msgstr "Parti"
+
 msgid "Parliamentary group"
 msgstr "Groupe Parlementaire"
 
@@ -1757,9 +1812,6 @@ msgstr "Naissance"
 msgid "Profession"
 msgstr "Profession"
 
-msgid "Political Party"
-msgstr "Parti"
-
 msgid "Parliamentary Group"
 msgstr "Groupe parlementaire"
 
@@ -1805,9 +1857,6 @@ msgstr "Statut"
 msgid "Submission/publication date"
 msgstr "Date de soumission/publication"
 
-msgid "Chronology"
-msgstr "Chronologie"
-
 msgid "Parliamentary Group(s)"
 msgstr "Groupe(s) parlementaire(s)"
 
@@ -1817,8 +1866,11 @@ msgstr "Aucun groupe parlementaire actif"
 msgid "Participations"
 msgstr "Auteur / Participants"
 
-msgid "Tag"
-msgstr "Étiquette"
+msgid "Business Type"
+msgstr "Type d'activité"
+
+msgid "Year"
+msgstr "Année"
 
 msgid "Starting at"
 msgstr "Commençant à"
@@ -2972,8 +3024,8 @@ msgstr ""
 msgid ""
 "Invalid format. Please define subtopic(s) for '${topic}' or remove the ':'."
 msgstr ""
-"Format incorrect. Veuillez définir un ou plusieurs sous-sujets pour "
-"'${topic}' ou supprimer le ':'."
+"Format incorrect. Veuillez définir un ou plusieurs sous-sujets pour '$"
+"{topic}' ou supprimer le ':'."
 
 msgid ""
 "Invalid format. Only topics and subtopics are allowed - no deeper structures "
@@ -3139,13 +3191,21 @@ msgstr "Informations générales en dessous de la liste des ressources"
 msgid "Duration from opening a ticket to its automatic archival"
 msgstr "Durée entre l'ouverture d'un ticket et son archivage automatique"
 
-msgid "Duration from archived state until deleted automatically"
-msgstr "Durée de l'état archivé jusqu'à la suppression automatique"
+msgid ""
+"Duration from the archived state of a ticket until deleted automatically"
+msgstr "Durée de l'état archivé d'un ticket jusqu'à la suppression automatique"
 
 msgid "Duration from audit trail entry creation until deleted automatically"
 msgstr ""
 "Durée entre la création d'une entrée du journal d'audit et sa suppression "
 "automatique"
+
+msgid ""
+"The audit trail records changes to content and users, including who made "
+"them and when."
+msgstr ""
+"Le journal d'audit enregistre les modifications du contenu et des "
+"utilisateurs, y compris qui les a effectuées et quand."
 
 msgid "Firebase adminsdk credentials (JSON)"
 msgstr "Informations d'identification du kit d'administration Firebase (JSON)"
@@ -3224,8 +3284,8 @@ msgid ""
 "Invalid format. Please define at least one sub-organisation for '${topic}' "
 "or remove the ':'"
 msgstr ""
-"Format non valide. Veuillez définir au moins une sous-organisation pour "
-"'${topic}' ou supprimer le ':'"
+"Format non valide. Veuillez définir au moins une sous-organisation pour '$"
+"{topic}' ou supprimer le ':'"
 
 msgid ""
 "Invalid format. Only organisations and sub-organisations are allowed - no "
@@ -3316,9 +3376,9 @@ msgid ""
 "Either choose a different date range or give this window a title to "
 "differenciate it from other windows."
 msgstr ""
-"L'intervalle de dates chevauche une fenêtre de soumission existante "
-"(${range}). Choisissez un autre intervalle de dates ou donnez un titre à "
-"cette fenêtre pour la différencier des autres fenêtres."
+"L'intervalle de dates chevauche une fenêtre de soumission existante ($"
+"{range}). Choisissez un autre intervalle de dates ou donnez un titre à cette "
+"fenêtre pour la différencier des autres fenêtres."
 
 msgid "Short name to identify the text module"
 msgstr "Nom court pour identifier le module de texte"
@@ -3326,8 +3386,8 @@ msgstr "Nom court pour identifier le module de texte"
 msgid "Your note about this ticket"
 msgstr "Votre note à propos de ce ticket"
 
-msgid "Attachment"
-msgstr "Pièce jointe"
+msgid "Attachments"
+msgstr "Pièces jointes"
 
 msgid "Message"
 msgstr "Message"
@@ -3361,6 +3421,9 @@ msgid "You can send a copy of the message to one or more recipients"
 msgstr ""
 "Vous pouvez envoyer une copie du message à un ou plusieurs destinataires"
 
+msgid "Attachment"
+msgstr "Pièce jointe"
+
 msgid "Email"
 msgstr "Email"
 
@@ -3381,15 +3444,6 @@ msgstr "Supporteur"
 
 msgid "Member"
 msgstr "Membres"
-
-msgid "State"
-msgstr "État"
-
-msgid "Active"
-msgstr "Actif"
-
-msgid "Inactive"
-msgstr "Inactif"
 
 msgid "Yubikey"
 msgstr "Yubikey"
@@ -3758,10 +3812,6 @@ msgid "Recipients"
 msgstr "Destinataires"
 
 #.
-#. FIXME: Why are we using ResouceLayout and not ResourcesLayout? this is a
-#. weird hack, if you want to be able to use the ResourceLayout with
-#. ResourceCollection, then make it work in the Layout, not by patching the
-#. collection...
 #. type:ignore
 msgid "Export All"
 msgstr "Exporter tout"
@@ -4175,9 +4225,6 @@ msgstr "Album photo"
 msgid "In future"
 msgstr "Dans le futur"
 
-msgid "This month"
-msgstr "Ce mois-ci"
-
 msgid "Last month"
 msgstr "Le mois dernier"
 
@@ -4457,8 +4504,8 @@ msgstr "Tout refuser avec message"
 msgid "Add reservation"
 msgstr "Ajouter une réservation"
 
-#. Used in sentence: "${event} published."
 #.
+#. Used in sentence: "${event} published."
 msgid "Event"
 msgstr "Événement"
 
@@ -4516,9 +4563,6 @@ msgstr "Rejeter l'entrée"
 
 msgid "Do you really want to reject this entry?"
 msgstr "Souhaitez-vous vraiment rejeter cette entrée ?"
-
-msgid "Chats"
-msgstr "Chats"
 
 msgid "Volunteer"
 msgstr "Bénévole"
@@ -4652,8 +4696,8 @@ msgstr ""
 "supprimez d'abord toutes les sous-pages, ou demandez à un administrateur de "
 "le faire pour vous."
 
-#.
 #. Modification for the footer left on all pages
+#.
 msgid "Source"
 msgstr "Source"
 
@@ -4664,9 +4708,6 @@ msgstr "La publication « ${title} » est terminée."
 #, python-format
 msgid "This document certifies the publication \"${title}\" as follows."
 msgstr "Ce document atteste la publication « ${title} » comme suit."
-
-msgid "Attachments"
-msgstr "Pièces jointes"
 
 msgid "Size"
 msgstr "Taille"
@@ -4979,8 +5020,8 @@ msgid ""
 "filled-out form."
 msgstr ""
 "Veuillez vérifier vos données et appuyez sur « Compléter » pour finaliser le "
-"processus. S'il y a quelque chose que vous souhaitez modifier, cliquez sur « "
-"Modifier » pour retourner sur le formulaire complété."
+"processus. S'il y a quelque chose que vous souhaitez modifier, cliquez sur "
+"« Modifier » pour retourner sur le formulaire complété."
 
 msgid ""
 "The image shown in the list view is a square. To have your image shown fully "
@@ -5041,8 +5082,8 @@ msgstr ""
 "Nous n'avons pas pu réserver certains créneaux correspondant à vos critères "
 "pour les dates${and_rooms} suivantes. Veuillez noter que certaines de ces "
 "dates peuvent encore avoir un ou plusieurs créneaux disponibles qui sont "
-"soit plus courts, soit plus longs que la durée que vous avez choisie. "
-"${dates}"
+"soit plus courts, soit plus longs que la durée que vous avez choisie. $"
+"{dates}"
 
 #. Used in sentence: "We were unable to reserve some slots matching your
 #. criteria for the following dates${and_rooms}, please note that some of those
@@ -5134,6 +5175,16 @@ msgstr "Directement à ..."
 
 msgid "User manual"
 msgstr "Manuel d'utilisation"
+
+msgid ""
+"Data minimisation isn't set up yet. To keep personal data minimal, please "
+"review your"
+msgstr ""
+"La minimisation des données n'est pas encore configurée. Pour limiter les "
+"données personnelles, veuillez vérifier vos"
+
+msgid "Data retention settings"
+msgstr "Paramètres de conservation des données"
 
 msgid "Back to the homepage"
 msgstr "Retour à la page d'accueil"
@@ -5278,9 +5329,6 @@ msgstr "Aperçu de la liste"
 msgid "Additional Information"
 msgstr "Information additionnelle"
 
-msgid "Location"
-msgstr "Localisation"
-
 msgid "Date and time"
 msgstr "Date et heure"
 
@@ -5289,9 +5337,6 @@ msgstr "Récurrence"
 
 msgid "No events found."
 msgstr "Aucun événement trouvé."
-
-msgid "Past events"
-msgstr "Événements passées"
 
 msgid "Filter by date"
 msgstr "Filtrer par date"
@@ -5509,13 +5554,16 @@ msgstr "Aucune soumission pour l'instant."
 msgid "Number of participants"
 msgstr "Nombre de participants"
 
+msgid "Apply Filters"
+msgstr "Appliquer les filtres"
+
 msgid "Hello!"
 msgstr "Bonjour"
 
 msgid "Your e-mail address was just used to create an account on ${homepage}."
 msgstr ""
-"Votre adresse e-mail vient d'être utilisée pour créer un compte sur "
-"${homepage}."
+"Votre adresse e-mail vient d'être utilisée pour créer un compte sur $"
+"{homepage}."
 
 msgid "To activate your account, click confirm below:"
 msgstr "Pour activer votre compte, cliquer sur confirmer ci-dessous:"
@@ -5559,13 +5607,12 @@ msgid "Have a great day!"
 msgstr "Passez une bonne journée!"
 
 msgid ""
-"This is a notification for accepted cancellation requests for "
-"${organisation}. If you no longer wish to receive these notifications, "
-"please contact an administrator so they can remove you from the recipients "
-"list."
+"This is a notification for accepted cancellation requests for $"
+"{organisation}. If you no longer wish to receive these notifications, please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
-"Ceci est une notification pour les demandes d'annulation acceptées pour "
-"${organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
+"Ceci est une notification pour les demandes d'annulation acceptées pour $"
+"{organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
 "veuillez contacter un administrateur."
 
 msgid "Your e-mail address was just used to send a login link to ${homepage}."
@@ -5633,8 +5680,8 @@ msgstr ""
 msgid "New customer message in Ticket ${link}"
 msgstr "Nouveau message du client dans le ticket ${link}"
 
-#. Canonical text for ${link} is: "visit the request page"
 #. Canonical text for ${link} is: "visit the request status page"
+#. Canonical text for ${link} is: "visit the request page"
 msgid "Please ${link} to reply."
 msgstr "Veuillez vous rendre sur ${link} pour répondre."
 
@@ -5643,9 +5690,9 @@ msgid "visit the request page"
 msgstr "visitez la page de la demande"
 
 msgid ""
-"This is the notification for customer messages on reservations for ${request."
-"app.org.title}. If you no longer want to receive this e-mail please contact "
-"an administrator so they can remove you from the recipients list."
+"This is the notification for customer messages on reservations for $"
+"{request.app.org.title}. If you no longer want to receive this e-mail please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
 "Ceci est une notification concernant les messages clients relatifs aux "
 "réservations pour ${request.app.org.title}. Si vous ne souhaitez plus "
@@ -5774,8 +5821,8 @@ msgid ""
 "The publication period of the entry \"${entry}\" in the \"${directory}\" "
 "directory has ended."
 msgstr ""
-"La période de publication de l'entrée \"${entry}\" dans le répertoire "
-"\"${directory}\" est terminée."
+"La période de publication de l'entrée \"${entry}\" dans le répertoire \"$"
+"{directory}\" est terminée."
 
 msgid "Your directory submission has been adopted:"
 msgstr "Votre proposition de répertoire a été adoptée :"
@@ -5799,14 +5846,14 @@ msgid "New note in Ticket ${link}"
 msgstr "Nouvelle note dans le billet ${link}"
 
 msgid ""
-"This is the notification for notes on reservations for ${request.app.org."
-"title}. If you no longer want to receive this e-mail please contact an "
-"administrator so they can remove you from the recipients list."
+"This is the notification for notes on reservations for $"
+"{request.app.org.title}. If you no longer want to receive this e-mail please "
+"contact an administrator so they can remove you from the recipients list."
 msgstr ""
-"Il s'agit de la notification de notes sur les réservations pour ${request."
-"app.org.title}. Si vous ne souhaitez plus recevoir cet e-mail, veuillez "
-"contacter un administrateur afin qu'il puisse vous retirer de la liste des "
-"destinataires."
+"Il s'agit de la notification de notes sur les réservations pour $"
+"{request.app.org.title}. Si vous ne souhaitez plus recevoir cet e-mail, "
+"veuillez contacter un administrateur afin qu'il puisse vous retirer de la "
+"liste des destinataires."
 
 msgid "Pending approval"
 msgstr "En attente d'approbation"
@@ -5839,10 +5886,10 @@ msgid ""
 "you no longer want to receive this e-mail please contact an administrator so "
 "they can remove you from the recipients list."
 msgstr ""
-"Ceci est la notification pour les réservations pour ${request.app.org."
-"title}. Si vous ne souhaitez plus recevoir cet e-mail, veuillez contacter un "
-"administrateur afin qu'il puisse vous supprimer de la liste des "
-"destinataires."
+"Ceci est la notification pour les réservations pour $"
+"{request.app.org.title}. Si vous ne souhaitez plus recevoir cet e-mail, "
+"veuillez contacter un administrateur afin qu'il puisse vous supprimer de la "
+"liste des destinataires."
 
 msgid "An administrator just created a new account on ${org} for you."
 msgstr ""
@@ -5940,8 +5987,8 @@ msgid ""
 "you no longer wish to receive these notifications, please contact an "
 "administrator so they can remove you from the recipients list."
 msgstr ""
-"Il s'agit d'une notification concernant les réservations rejetées pour "
-"${organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
+"Il s'agit d'une notification concernant les réservations rejetées pour $"
+"{organisation}. Si vous ne souhaitez plus recevoir ces notifications, "
 "veuillez contacter un administrateur afin qu'il vous retire de la liste des "
 "destinataires."
 
@@ -6012,17 +6059,6 @@ msgstr "Voir le billet"
 
 msgid "Your request has been reopened"
 msgstr "Votre demande a été ré-ouverte"
-
-msgid ""
-"Your chat has been turned into a ticket. We will take care of your request "
-"and get back to you as soon as new information is available."
-msgstr ""
-"Votre chat a été transformé en ticket. Nous nous occuperons de votre demande "
-"et reviendrons vers vous dès que de nouvelles informations seront "
-"disponibles."
-
-msgid "Below you can see your chat conversation:"
-msgstr "Vous pouvez voir ci-dessous votre conversation de chat :"
 
 msgid "This is what happend on the ${org} website over the past week:"
 msgstr "Voici ce qui s'est passé le mois dernier sur le site web de ${org}:"
@@ -6314,9 +6350,6 @@ msgstr "Exporter une vCard de cette personne"
 
 msgid "No publications"
 msgstr "Aucune publication"
-
-msgid "Years"
-msgstr "Années"
 
 msgid ""
 "You can search through the content of all listed files by using the search "
@@ -6910,8 +6943,8 @@ msgid "Delete availability period"
 msgstr "Supprimer la période de disponibilité"
 
 #.
-#. type:ignore[attr-defined]
 #. type:ignore[attr-defined]  # trigger updates
+#. type:ignore[attr-defined]
 msgid "Your changes were saved"
 msgstr "Vos modifications ont été enregistrées"
 
@@ -6940,6 +6973,9 @@ msgstr ""
 "Les périodes de disponibilité garantissent que les allocations entre le "
 "début et la fin existent et qu'elles sont prolongées au-delà de ces dates "
 
+msgid "Availability period not found"
+msgstr "Période de disponibilité introuvable"
+
 #, python-format
 msgid ""
 "Availability period updated. ${deleted} allocations removed, ${updated} "
@@ -6947,9 +6983,6 @@ msgid ""
 msgstr ""
 "Disponibilité mise à jour. ${deleted} allocations supprimées, ${updated} "
 "allocations ajustées et ${created} nouvelles allocations créées."
-
-msgid "Availability period not found"
-msgstr "Période de disponibilité introuvable"
 
 msgid "Edit availabilty period"
 msgstr "Modifier la période de disponibilité"
@@ -6973,8 +7006,8 @@ msgstr "La période de disponibilité a été ajoutée au presse-papiers"
 
 #, python-format
 msgid ""
-"${periods} availability periods copied to ${resources} resources, creating "
-"${allocations} allocations"
+"${periods} availability periods copied to ${resources} resources, creating $"
+"{allocations} allocations"
 msgstr ""
 "${periods} périodes de disponibilité copiées vers ${resources} ressources, "
 "créant ${allocations} disponibilités"
@@ -7161,11 +7194,11 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Cannot convert field \"${field}\" from type \"${old_type}\" to "
-"\"${new_type}\"."
+"Cannot convert field \"${field}\" from type \"${old_type}\" to \"${new_type}"
+"\"."
 msgstr ""
-"Impossible de convertir le champ \"${field}\" du type \"${old_type}\" en "
-"\"${new_type}\"."
+"Impossible de convertir le champ \"${field}\" du type \"${old_type}\" en \"$"
+"{new_type}\"."
 
 msgid "The directory was deleted"
 msgstr "Le dossier a été supprimé"
@@ -7188,8 +7221,8 @@ msgstr "${org}: Entrée publiée \"${entry}\" dans \"${directory}\""
 #, python-format
 msgid "${org}: Publication Period Ended for \"${entry}\" in \"${directory}\""
 msgstr ""
-"${org}: Période de publication terminée pour \"${entry}\" dans "
-"\"${directory}\""
+"${org}: Période de publication terminée pour \"${entry}\" dans \"${directory}"
+"\""
 
 msgid "Added a new directory entry"
 msgstr "Ajout d'une nouvelle entrée dans le dossier"
@@ -7278,8 +7311,8 @@ msgstr "Nouveau destinataire"
 
 #, python-format
 msgid ""
-"Registration for notifications on new entries in the directory "
-"\"${directory}\""
+"Registration for notifications on new entries in the directory \"${directory}"
+"\""
 msgstr ""
 "Inscription pour les notifications sur les nouvelles entrées dans le dossier "
 "\"${directory}\""
@@ -7332,6 +7365,9 @@ msgstr "Nouveau formulaire de document"
 
 msgid "Edit Document Form"
 msgstr "Modifier le formulaire de document"
+
+msgid "Invalid clipboard content"
+msgstr "Contenu du presse-papiers invalide"
 
 msgid "News Settings"
 msgstr "Paramètres des nouvelles"
@@ -7399,6 +7435,9 @@ msgstr "Ajouter un événement"
 
 msgid "Your request has been registered"
 msgstr "Yotre demande a été enregistrée."
+
+msgid "New ticket"
+msgstr "Nouveau billet"
 
 msgid "Your request could not be accepted automatically!"
 msgstr "Votre demande n'a pas pu être traitée automatiquement."
@@ -7660,8 +7699,8 @@ msgid ""
 "you one already. Your subscribed categories are ${subscribed}."
 msgstr ""
 "C'est fait! Nous avons envoyé un lien de confirmation vers ${address}, si "
-"nous ne vous en avions pas déjà envoyé un. Vos catégories abonnées sont "
-"${subscribed}."
+"nous ne vous en avions pas déjà envoyé un. Vos catégories abonnées sont $"
+"{subscribed}."
 
 # python-format
 #, python-format
@@ -7692,9 +7731,6 @@ msgstr "Nouvelle lettre d'information ajoutée"
 
 msgid "New Newsletter"
 msgstr "Nouvelle lettre d'information"
-
-msgid "Invalid clipboard content"
-msgstr "Contenu du presse-papiers invalide"
 
 msgid "Newsletter pasted successfully"
 msgstr "Lettre d'information collée avec succès"
@@ -7747,18 +7783,6 @@ msgstr "Importation terminée : ${result}"
 msgid "The same format as the export (XLSX) can be used for the import."
 msgstr ""
 "Le même format que l'exportation (XLSX) peut être utilisé pour l'importation."
-
-msgid "Today"
-msgstr "Aujourd’hui"
-
-msgid "Tomorrow"
-msgstr "Demain"
-
-msgid "This weekend"
-msgstr "Ce week-end"
-
-msgid "This week"
-msgstr "Cette semaine"
 
 msgid "Event Export"
 msgstr "Exporter un événement"
@@ -8119,8 +8143,8 @@ msgstr ""
 "Votre demande d'annulation a été soumise. Vous serez informé(e) une fois "
 "qu'elle aura été traitée."
 
-#. We adjust the wording for users that do not know what a ticket is
 #.
+#. We adjust the wording for users that do not know what a ticket is
 msgid "Request Status"
 msgstr "Status Demand"
 
@@ -8268,11 +8292,21 @@ msgid "Data Retention Policy"
 msgstr "Politique de Conservation des Données"
 
 msgid ""
-"Proceed with caution. Tickets and the data they contain, as well as audit "
-"trail entries, may be irreversibly deleted."
+"Data minimisation is an important principle of data protection. Personal "
+"data should only be stored for as long as it is needed for its purpose.\n"
+"\n"
+"With automatic archiving and deletion, you reduce the volume of data and "
+"minimise data-protection and security risks. Set the retention periods in "
+"accordance with the record-keeping obligations of your organisation."
 msgstr ""
-"Procédez avec prudence. Les tickets et les données qu'ils contiennent, ainsi "
-"que les entrées du journal d'audit, peuvent être supprimés irréversiblement."
+"La minimisation des données est un principe important de la protection des "
+"données. Les données personnelles ne doivent être conservées que le temps "
+"nécessaire à leur finalité.\n"
+"\n"
+"Grâce à l'archivage et à la suppression automatiques, vous réduisez le "
+"volume de données et minimisez les risques en matière de protection des "
+"données et de sécurité. Définissez les délais conformément aux obligations "
+"de conservation de votre organisation."
 
 msgid "Access (mTAN)"
 msgstr "Accès (mTAN)"
@@ -8620,8 +8654,8 @@ msgstr "Une erreur s'est produite lors du téléchargement sur Gever."
 
 #, python-format
 msgid ""
-"Encountered an error while uploading to Gever. Response status code is "
-"${status}."
+"Encountered an error while uploading to Gever. Response status code is $"
+"{status}."
 msgstr ""
 "Une erreur s'est produite lors du téléchargement sur Gever. Le code d'état "
 "de la réponse est ${status}."
@@ -8692,6 +8726,23 @@ msgstr "L'utilisateur a bien été créé"
 msgid "Please enter your e-mail address in order to continue"
 msgstr "Veuillez saisir votre adresse e-mail pour continuer"
 
+#~ msgid "Your Chat has been turned into a ticket"
+#~ msgstr "Un ticket a été créé à partir de votre chat"
+
+#~ msgid "Chats"
+#~ msgstr "Chats"
+
+#~ msgid ""
+#~ "Your chat has been turned into a ticket. We will take care of your "
+#~ "request and get back to you as soon as new information is available."
+#~ msgstr ""
+#~ "Votre chat a été transformé en ticket. Nous nous occuperons de votre "
+#~ "demande et reviendrons vers vous dès que de nouvelles informations seront "
+#~ "disponibles."
+
+#~ msgid "Below you can see your chat conversation:"
+#~ msgstr "Vous pouvez voir ci-dessous votre conversation de chat :"
+
 #~ msgid ""
 #~ "The contact information is displayed in the sidebar without field names."
 #~ msgstr ""
@@ -8737,11 +8788,11 @@ msgstr "Veuillez saisir votre adresse e-mail pour continuer"
 #~ "d'inscription. Annulez-le d'abord."
 
 #~ msgid ""
-#~ "Receives an e-mail when entries are published or de-published. Useful e."
-#~ "g. for permit directories."
+#~ "Receives an e-mail when entries are published or de-published. Useful "
+#~ "e.g. for permit directories."
 #~ msgstr ""
-#~ "Reçoit un e-mail lorsque des entrées sont publiées ou dépubliées. Utile p."
-#~ "ex. pour les répertoires de permis."
+#~ "Reçoit un e-mail lorsque des entrées sont publiées ou dépubliées. Utile "
+#~ "p.ex. pour les répertoires de permis."
 
 #~ msgid ""
 #~ "Receives an e-mail when entries are published, de-published or deleted. "

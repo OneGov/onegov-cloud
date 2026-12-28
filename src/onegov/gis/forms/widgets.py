@@ -1,3 +1,4 @@
+from onegov.form.widgets import merge_classes
 from wtforms.widgets import TextInput
 
 
@@ -22,5 +23,5 @@ class CoordinatesWidget(TextInput):
         **kwargs: Any
     ) -> Markup:
 
-        kwargs['class_'] = (kwargs.get('class_', '') + ' coordinates').strip()
+        merge_classes(kwargs, 'coordinates')
         return super().__call__(field, **kwargs)

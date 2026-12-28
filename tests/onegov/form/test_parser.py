@@ -100,7 +100,7 @@ def test_parse_text() -> None:
 
     assert form['comment'].label.text == 'Comment'
     assert '<textarea id="comment" name="comment" rows="8">' in form[
-        'comment'].widget(form['comment'], **form['comment'].render_kw)
+        'comment'].widget(form['comment'], **form['comment'].render_kw or {})
 
     assert isinstance(form['zipcode'], StringField)
     assert form['zipcode'].label.text == 'Zipcode'
@@ -584,13 +584,13 @@ def test_dependent_validation() -> None:
     assert 'data-depends-on="payment/Bill"' in (
         form['payment_address'].widget(
             form['payment_address'],
-            **form['payment_address'].render_kw
+            **form['payment_address'].render_kw or {}
         )
     )
     assert 'data-depends-on="payment/Credit Card"' in (
         form['payment_credit_card_number'].widget(
             form['payment_credit_card_number'],
-            **form['payment_credit_card_number'].render_kw
+            **form['payment_credit_card_number'].render_kw or {}
         )
     )
 

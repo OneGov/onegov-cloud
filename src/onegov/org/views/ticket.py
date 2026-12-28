@@ -606,7 +606,9 @@ def handle_new_note(
     if form.submitted(request):
         message = form.text.data
         assert message is not None
-        note = TicketNote.create(self, request, message, form.file.create())
+        note = TicketNote.create(
+            self, request, message, files=form.files.create()
+        )
         request.success(_('Your note was added'))
 
         if note.text and note.text[0]:
@@ -1467,13 +1469,13 @@ def view_ticket_status(
             else:
                 owner = self.handler.email
 
-            file = form.file.create()
+            files = form.files.create()
             message = TicketChatMessage.create(
                 self, request,
                 text=form.text.data,
                 owner=owner or '',
                 origin='external',
-                file=file,
+                files=files,
             )
 
             send_chat_message_email_if_enabled(
@@ -1481,7 +1483,7 @@ def view_ticket_status(
                 request,
                 message,
                 origin='external',
-                attachments=create_attachment_from_file(file),
+                attachments=create_attachments_from_files(files),
             )
 
             request.success(_('Your message has been received'))
@@ -1517,14 +1519,18 @@ def view_ticket_status(
     }
 
 
-def create_attachment_from_file(file: File | None) -> tuple[Attachment, ...]:
-    if file is None:
+def create_attachments_from_files(
+    files: list[File] | None
+) -> tuple[Attachment, ...]:
+    if not files:
         return ()
 
-    attachment = Attachment(
-        file.name, file.reference.file, file.reference['content_type']
+    return tuple(
+        Attachment(
+            file.name, file.reference.file, file.reference['content_type']
+        )
+        for file in files
     )
-    return (attachment,)
 
 
 @OrgApp.view(model=Ticket, name='send-to-gever', permission=Private)

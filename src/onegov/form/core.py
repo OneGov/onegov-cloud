@@ -176,9 +176,14 @@ class Form(BaseForm):
             render_kw: dict[str, Any]  # type:ignore
         ) -> Markup:
 
+            # HACK: Make sure choices callbacks get invoked before
+            #       field.render_kw gets accessed, so these callbacks
+            #       can modify them if they want
+            getattr(field, 'choices', None)
+
             field_render_kw = field.render_kw or {}
-            existing = field_render_kw.get('class_',
-                                           field_render_kw.get('class', ''))
+            existing = field_render_kw.get(
+                'class_', field_render_kw.get('class', ''))
             extra = render_kw.pop('class_', render_kw.pop('class', ''))
 
             if field.type in ('BooleanField', 'CheckboxField'):
@@ -192,14 +197,9 @@ class Form(BaseForm):
             else:
                 base = 'form-control'
 
-            render_kw['class_'] = ' '.join(
-                filter(None, [existing, extra, base])
-            )
-
-            # HACK: Make sure choices callbacks get invoked before
-            #       field.render_kw gets accessed, so these callbacks
-            #       can modify them if they want
-            getattr(field, 'choices', None)
+            classes = ' '.join(filter(None, [existing, extra, base]))
+            if classes:
+                render_kw['class_'] = classes
 
             return super().render_field(field, render_kw)
 
@@ -944,11 +944,13 @@ class Form(BaseForm):
         """
         if hasattr(field, 'long_description'):
             return field.long_description
-        if 'long_description' in (getattr(field, 'render_kw', {}) or {}):
-            return field.render_kw['long_description']
+        if 'long_description' in (
+            render_kw := getattr(field, 'render_kw', {}) or {}
+        ):
+            return render_kw['long_description']
         if not field.description:
             return None
-        desc, is_md = Form.as_maybe_markdown(
+        desc, is_md = self.as_maybe_markdown(
             self.request.translate(field.description)
         )
         if is_md or len(desc) > length_limit:

@@ -758,10 +758,11 @@
                             </li>
                         </ul>
                     </div>
-                    <h3 tal:condition="layout.org.opening_hours_url">
-                        <a href="${layout.org.opening_hours_url}"
-                           i18n:translate>Opening Hours</a>
-                    </h3>
+                    <p tal:condition="layout.org.opening_hours_url">
+                        <a class="opening-hours-link" href="${layout.org.opening_hours_url}">
+                            <i class="far fa-clock" aria-hidden="true"></i>
+                            <tal:b i18n:translate>Opening Hours</tal:b></a>
+                    </p>
                 </div>
                 <br tal:condition="coordinates and contact" />
                 <h3 i18n:translate tal:condition="not contact">Map</h3>
@@ -956,23 +957,6 @@
 </metal:display_form>
 
 
-<metal:display_chat define-macro="display_chat" i18n:domain="onegov.town6">
-    <div class="chat ticket-chat">
-        <h3  i18n:translate>Chat History</h3>
-        <div id="message-area">
-            <tal:b tal:repeat="message chat.chat_history">
-                <div class="card chat-card ${'right' if message.get('userId') != 'customer' else 'left'}">
-                    <p class="info">${message['user']}</p>
-                    <div class="card-section">
-                        <p>${message['text']}</p>
-                    </div>
-                    <p class="info">${message['time']}</p>
-                </div>
-            </tal:b>
-        </div>
-    </div>
-</metal:display_chat>
-
 <metal:display_field define-macro="display_fields" i18n:domain="onegov.town6">
     <?python
         if fields:
@@ -1161,8 +1145,8 @@
         <div class="grid-x" tal:define="url person.picture_url">
             <div class="cell small-12 medium-5 large-4" tal:condition="url" >
                 <div aria-hidden="true">
-                    <div class="person-card-portrait">
-                        <div class="cover-image" style='background-image: url("${url}");'></div>
+                    <div class="person-card-portrait person-card-portrait-full">
+                        <img src="${url}" alt="">
                     </div>
                 </div>
             </div>
@@ -1843,7 +1827,7 @@
 </metal:testimonial>
 
 <metal:icon_links define-macro="icon_link" i18n:domain="onegov.town6">
-        <div tal:condition="title and icon" class="icon-link-card card inverted-${str(invert).lower()}" data-aos="fade">
+        <div tal:condition="title and icon" class="icon-link card inverted-${str(invert).lower()}" data-aos="fade">
             <a href="${link}">
                 <h5 class="title"><i class="fa ${icon} icon"></i> <span>${title}</span></h5>
                 <p tal:condition="text" >${text}</p>
@@ -2304,8 +2288,8 @@
     <div class="text">
         <metal:b define-slot="text" />
     </div>
-    <div class="file" tal:condition="model.file">
-        <a href="${request.link(model.file)}">${model.file.name}</a>
+    <div class="file" tal:repeat="file model.files">
+        <a href="${request.link(file)}">${file.name}</a>
     </div>
     <div class="actions">
         <metal:b define-slot="actions" />
@@ -3076,13 +3060,10 @@
 
 <metal:chat define-macro="chat" i18n:domain="onegov.town6">
     <tal:b define="enable_chat layout.org.meta.get('enable_chat', 'disabled')">
-        <div tal:condition="enable_chat == 'chatbot' or enable_chat == 'people_chat' and (layout.app.chat_open(request) or request.is_logged_in)" class="sticky floaty-chat" data-sticky  data-sticky-on="small" data-stick-to="bottom">
+        <div tal:condition="enable_chat == 'chatbot'" class="sticky floaty-chat" data-sticky  data-sticky-on="small" data-stick-to="bottom">
             <div class="grid-container">
-                <a tal:condition="enable_chat == 'people_chat'" class="chat-button no-icon" href="${chat_link}">
-                    <p><i class="fas fa-comments"></i> Chat</p>
-                </a>
                 <!-- Left Bottom -->
-                <a tal:condition="enable_chat == 'chatbot'" class="chat-button no-icon"  type="button" data-toggle="example-dropdown-left-bottom"><p><i class="fas fa-comments"></i> Chat</p></a>
+                <a class="chat-button no-icon"  type="button" data-toggle="example-dropdown-left-bottom"><p><i class="fas fa-comments"></i> Chat</p></a>
                 <div class="dropdown-pane" data-position="top" data-alignment="right" id="example-dropdown-left-bottom" data-dropdown data-auto-focus="true">
                     <!-- Close-->
                     <button class="close-button" data-close aria-label="Close" type="button">
@@ -3533,6 +3514,30 @@
         </div>
     </form>
 </metal:inline_search>
+
+<metal:filter_form define-macro="filter_form">
+    <form action="${request.path_url}" method="GET">
+        <h3 i18n:translate>Filters</h3>
+        <tal:b tal:repeat="param request.GET.items()">
+            <input type="hidden" name="${param[0]}" value="${param[1]}"
+                   tal:condition="param[0] not in filter_form and param[0] not in ('page', 'keywords')">
+        </tal:b>
+        <ul class="accordion" data-accordion data-allow-all-closed="true" data-multi-expand="${'true' if filter_form.requires_multi_expand else 'false'}">
+            <li class="accordion-item${' is-active' if field.data else ''}" data-accordion-item tal:repeat="field filter_form">
+                <a href="#" class="accordion-title">
+                    <span class="h5">${field.label.text}</span>
+                </a>
+                <div class="accordion-content" data-tab-content>
+                    ${field()}
+                </div>
+            </li>
+        </ul>
+
+        <div>
+            <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
+        </div>
+    </form>
+</metal:filter_form>
 
 <metal:directory_search define-macro="directory_search">
     <?python request.include('inline-search') ?>

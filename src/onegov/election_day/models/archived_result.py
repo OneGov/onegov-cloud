@@ -11,6 +11,7 @@ from onegov.core.orm.mixins import meta_property
 from onegov.core.orm.mixins import TimestampMixin
 from onegov.core.orm.mixins.content import dictionary_based_property_factory
 from onegov.core.orm.types import HSTORE
+from onegov.election_day import _
 from onegov.election_day.models.election import Election
 from onegov.election_day.models.election_compound import ElectionCompound
 from onegov.election_day.models.mixins import DomainOfInfluenceMixin
@@ -27,6 +28,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from builtins import type as _type
     from onegov.election_day.request import ElectionDayRequest
+    from onegov.election_day.types import BallotType
     from typing import Self
 
 
@@ -126,6 +128,17 @@ class ArchivedResult(Base, ContentMixin, TimestampMixin,
     )
     title_tie_breaker = translation_hybrid(title_tie_breaker_translations)
 
+    @property
+    def ballot_titles(self) -> tuple[tuple[BallotType, str], ...]:
+        if not self.is_complex_vote:
+            return ()
+        return (
+            ('proposal', self.title_proposal or _('Proposal')),
+            ('counter-proposal',
+             self.title_counter_proposal or _('Counter Proposal')),
+            ('tie-breaker', self.title_tie_breaker or _('Tie-Breaker')),
+        )
+
     def title_prefix(self, request: ElectionDayRequest) -> str:
         if self.is_fetched(request) and self.domain == 'municipality':
             return self.name or ''
@@ -142,6 +155,9 @@ class ArchivedResult(Base, ContentMixin, TimestampMixin,
 
     #: The id of the election/vote.
     external_id: dict_property[str | None] = meta_property('id')
+
+    #: The electoral system of an individual election.
+    election_type: dict_property[str | None] = meta_property('election_type')
 
     #: The names of the elected candidates.
     elected_candidates: dict_property[list[tuple[str, str]]] = meta_property(
@@ -222,6 +238,11 @@ class ArchivedResult(Base, ContentMixin, TimestampMixin,
     direct: dict_property[bool] = meta_property(
         'direct',
         default=True
+    )
+
+    #: A single ballot can use proposal/counter-proposal labels.
+    tie_breaker_vocabulary: dict_property[bool] = meta_property(
+        'tie_breaker_vocabulary', default=False
     )
 
     #: The local results (municipal results if fetched from cantonal instance)
@@ -311,6 +332,21 @@ class ArchivedResult(Base, ContentMixin, TimestampMixin,
         if self.is_fetched_by_municipality(request):
             return self.local_nays_percentage
         return self.nays_percentage
+
+    def vote_shares(
+        self,
+        request: ElectionDayRequest,
+        ballot: BallotType | None = None
+    ) -> tuple[float | None, float | None]:
+        """Return recorded percentages, leaving missing observations empty."""
+        values = self.meta or {}
+        if ballot is None and self.is_fetched_by_municipality(request):
+            values = self.local or {}
+        suffix = '_' + ballot.replace('-', '_') if ballot else ''
+        return (
+            values.get(f'yeas_percentage{suffix}'),
+            values.get(f'nays_percentage{suffix}'),
+        )
 
     def display_yeas_percentage(self, request: ElectionDayRequest) -> float:
         """ Returns the yeas rate (depending on the current instance). """

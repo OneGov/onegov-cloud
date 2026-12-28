@@ -208,8 +208,9 @@ def get_connections_data(
         count = count + 1
         nodes[key]['id'] = count
 
+    node_values: list[JSONObject_ro] = list(nodes.values())
     return {
-        'nodes': list(nodes.values()),
+        'nodes': node_values,
         'links': links,
         'title': election.title
     }

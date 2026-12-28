@@ -10,6 +10,7 @@ from onegov.core.security import Public, Private
 from onegov.core.utils import append_query_param
 from onegov.org import _, OrgApp
 from onegov.org.elements import Link
+from onegov.org.forms import NewsFilterForm
 from onegov.org.homepage_widgets import get_lead
 from onegov.org.layout import PageLayout, NewsLayout
 from onegov.org.models import News, NewsCollection, Topic
@@ -191,19 +192,16 @@ def view_news_collection(
         append_query_param(request.url, 'format', 'rss')
     )
 
-    year_links = [CoreLink(
-        text=str(year),
-        active=year in self.filter_years,
-        url=request.link(self.for_year(year)),
-        rounded=True
-    ) for year in self.all_years]
-
-    tag_links = [CoreLink(
-        text=str(tag),
-        active=tag in self.filter_tags,
-        url=request.link(self.for_tag(tag)),
-        rounded=True
-    ) for tag in self.all_tags]
+    filter_form = request.get_form(
+        NewsFilterForm,
+        model=self,
+        data={
+            'filter_tags': self.filter_tags,
+            'filter_years': self.filter_years,
+        },
+        csrf_support=False,
+        use_post=False
+    )
 
     layout = layout or NewsLayout(self.root, request)
 
@@ -221,8 +219,7 @@ def view_news_collection(
         'pagination': self,
         'children': children,
         'rss_link': rss_link_for_selected_tags,
-        'year_links': year_links,
-        'tag_links': tag_links,
+        'filter_form': filter_form,
         'get_lead': get_lead,
         'siblings': []
     }
@@ -260,8 +257,7 @@ def view_news(
         'pagination': None,
         'children': [],
         'rss_link': None,
-        'year_links': [],
-        'tag_links': [],
+        'filter_form': None,
         'get_lead': get_lead,
         'siblings': siblings
     }

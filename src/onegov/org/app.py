@@ -18,6 +18,7 @@ from onegov.core.i18n import default_locale_negotiator
 from onegov.core.orm.cache import orm_cached, request_cached
 from onegov.core.templates import PageTemplate, render_template
 from onegov.core.widgets import transform_structure
+from onegov.event.audit import register_event_auditing
 from onegov.file import DepotApp
 from onegov.form import FormApp
 from onegov.gis import MapboxApp
@@ -55,6 +56,7 @@ if TYPE_CHECKING:
     from onegov.pay import Price
     from onegov.ticket import Ticket
     from onegov.ticket.collection import TicketCount
+    from onegov.user import User
     from reg.types import KeyLookup
 
 
@@ -63,6 +65,10 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
 
     serve_static_files = True
     request_class: type[OrgRequest[Self]] = OrgRequest
+
+    #: whether the admin note about a missing data retention policy is shown;
+    #: limited to the base org and town apps, derived apps opt out
+    show_data_retention_note_hint: bool = True
 
     #: org directives
     homepage_widget = directive(directives.HomepageWidgetAction)
@@ -109,6 +115,7 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
         super().configure_application(**cfg)
         register_page_auditing()
         register_user_auditing()
+        register_event_auditing()
         self.known_schemas = set()
 
         if self.has_database_connection:
@@ -131,6 +138,15 @@ class OrgApp(Framework, LibresIntegration, SearchApp, MapboxApp, DepotApp,
         self.enable_user_registration = enable_user_registration
         self.enable_yubikey = enable_yubikey
         self.disable_password_reset = disable_password_reset
+
+    def on_login(
+        self,
+        request: OrgRequest,  # type:ignore[override]
+        user: User,
+    ) -> None:
+        super().on_login(request, user)
+        # a fresh session should see the data retention note again
+        request.browser_session.pop('dismissed_data_retention_note', None)
 
     def configure_plausible_api_token(
         self,

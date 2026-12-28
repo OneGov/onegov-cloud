@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Query
 
 
-class inherited_attribute[T]:  # ruff:ignore[invalid-class-name]
+class inherited_attribute[T]:  # ruff:ignore[non-camel-case-class-name]
 
     def __set_name__(
         self,

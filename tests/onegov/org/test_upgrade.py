@@ -7,8 +7,10 @@ from sqlalchemy.orm.attributes import flag_modified
 from onegov.core.utils import Bunch
 from onegov.directory import DirectoryCollection, DirectoryConfiguration
 from onegov.org.models import ExtendedDirectory
+from onegov.org.models.political_business import PoliticalBusiness
 from onegov.org.upgrade import enable_directory_search
 from onegov.org.upgrade import refresh_zeroed_reservation_invoices
+from onegov.org.upgrade import rename_political_business_chronology
 from onegov.reservation import ResourceCollection
 from onegov.ticket import TicketCollection
 
@@ -230,3 +232,43 @@ def test_enable_directory_search(client: Client) -> None:
         for d in session.query(ExtendedDirectory)
     }
     assert result == {'Unset': True, 'Disabled': False, 'Enabled': True}
+
+
+def test_rename_political_business_chronology(client: Client) -> None:
+    transaction.begin()
+    session = client.app.session()
+
+    with_value = PoliticalBusiness(
+        title='With', political_business_type='motion',
+        content={'chronology': '<p>beantwortet</p>', 'keep': 'me'},
+    )
+    without_value = PoliticalBusiness(
+        title='Without', political_business_type='motion',
+        content={'other': 'value'},
+    )
+    session.add(with_value)
+    session.add(without_value)
+    transaction.commit()
+
+    session = client.app.session()
+    rename_political_business_chronology(cast('UpgradeContext', Bunch(
+        session=session,
+        has_table=lambda table: True,
+    )))
+    transaction.commit()
+
+    session = client.app.session()
+    migrated = session.query(PoliticalBusiness).filter_by(title='With').one()
+    untouched = (
+        session.query(PoliticalBusiness).filter_by(title='Without').one()
+    )
+
+    # value moved to the new key, old key gone, siblings preserved
+    assert migrated.brief_minutes == '<p>beantwortet</p>'
+    assert 'chronology' not in migrated.content
+    assert migrated.content['keep'] == 'me'
+
+    # rows without the old key are left as they are
+    assert untouched.brief_minutes is None
+    assert 'chronology' not in untouched.content
+    assert untouched.content == {'other': 'value'}

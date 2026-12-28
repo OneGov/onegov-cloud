@@ -35,9 +35,7 @@ function handleBulkAddCommission() {
   // Store all parliamentarians by commission
   let commissionParliamentarians = {};
   let isInitialLoad = true;
-  const baseUrl = window.location.href.split("/").slice(0, -2).join("/");
-  fetch(commissionMembersUrl(baseUrl))
-    .then((response) => response.json())
+  fetchCommissionMembers()
     .then((data) => {
       commissionParliamentarians = data;
       // Filter commission options to only show those with parliamentarians
@@ -171,7 +169,8 @@ function handleParliamentarianCounter() {
 
 
 
-function commissionMembersUrl(baseUrl) {
+function fetchCommissionMembers() {
+  const baseUrl = window.location.href.split("/").slice(0, -2).join("/");
   const url = new URL(
     `${baseUrl}/commissions/commissions-parliamentarians-json`
   );
@@ -180,7 +179,32 @@ function commissionMembersUrl(baseUrl) {
   if (runId) {
     url.searchParams.set('settlement_run_id', runId);
   }
-  return url;
+  return fetch(url).then((response) => response.json());
+}
+
+
+function restrictSelectOptions(select, allowedValues) {
+  // Hides options not in allowedValues; null shows all options
+  let cleared = false;
+  const remaining = [];
+  select.querySelectorAll('option').forEach((option) => {
+    const allowed = !allowedValues || !option.value
+      || allowedValues.includes(option.value);
+    option.style.display = allowed ? '' : 'none';
+    option.disabled = !allowed;
+    if (!allowed && option.selected) {
+      option.selected = false;
+      cleared = true;
+    }
+    if (allowed && option.value) {
+      remaining.push(option);
+    }
+  });
+  if (cleared && !select.multiple) {
+    // auto-select a lone remaining option, otherwise clear the field
+    select.value = remaining.length === 1 ? remaining[0].value : '';
+  }
+  $(select).trigger('chosen:updated');
 }
 
 
@@ -205,13 +229,8 @@ function handleAttendanceFormSync() {
   let commissionParliamentarians = {};
   let parliamentarianCommissions = {};
   let loaded = false;
-  const baseUrl = window.location.href.split("/").slice(0, -2).join("/");
 
-
-  fetch(commissionMembersUrl(baseUrl))
-    .then((response) => {
-      return response.json();
-    })
+  fetchCommissionMembers()
     .then((data) => {
       commissionParliamentarians = data;
 
@@ -247,70 +266,24 @@ function handleAttendanceFormSync() {
     if (!loaded) {
       return;
     }
-    const parliamentarianOptions = parliamentarianSelect.querySelectorAll('option');
-
-    // Reset all options to visible
-    parliamentarianOptions.forEach((option) => {
-      option.style.display = '';
-      option.disabled = false;
-    });
-
-    if (!commissionId) {
-      // Update chosen dropdown
-      $(parliamentarianSelect).trigger('chosen:updated');
-      return;
-    }
-
-    const validParliamentarians = commissionParliamentarians[commissionId] || [];
-    const validIds = validParliamentarians.map((p) => p.id.toString());
-
-    parliamentarianOptions.forEach((option) => {
-      if (option.value && !validIds.includes(option.value)) {
-        option.style.display = 'none';
-        option.disabled = true;
-        // Unselect if currently selected
-        if (option.selected) {
-          option.selected = false;
-        }
-      }
-    });
-
-    // Update chosen dropdown
-    $(parliamentarianSelect).trigger('chosen:updated');
+    restrictSelectOptions(
+      parliamentarianSelect,
+      commissionId
+        ? (commissionParliamentarians[commissionId] || [])
+          .map((p) => p.id.toString())
+        : null
+    );
   }
 
   function filterCommissionsByParliamentarian(parliamentarianId) {
     if (!loaded) {
       return;
     }
-    const commissionOptions = commissionSelect.querySelectorAll('option');
-
-    // Reset all options to visible
-    commissionOptions.forEach((option) => {
-      option.style.display = '';
-      option.disabled = false;
-    });
-
-    if (!parliamentarianId) {
-      // Update chosen dropdown
-      $(commissionSelect).trigger('chosen:updated');
-      return;
-    }
-
-    const validCommissions = parliamentarianCommissions[parliamentarianId] || [];
-
-    commissionOptions.forEach((option) => {
-      if (option.value && !validCommissions.includes(option.value)) {
-        option.style.display = 'none';
-        option.disabled = true;
-        // Unselect if currently selected
-        if (option.selected) {
-          option.selected = false;
-        }
-      }
-    });
-
-    // Update chosen dropdown
-    $(commissionSelect).trigger('chosen:updated');
+    restrictSelectOptions(
+      commissionSelect,
+      parliamentarianId
+        ? parliamentarianCommissions[parliamentarianId] || []
+        : null
+    );
   }
 }

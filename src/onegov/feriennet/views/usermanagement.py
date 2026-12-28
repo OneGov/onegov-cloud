@@ -140,6 +140,7 @@ def delete_user(self: User, request: FeriennetRequest) -> None:
             session.delete(attendee)
 
         # Delete the user
+        self.logout_all_sessions(app)
         session.delete(self)
 
         name = self.realname or self.username

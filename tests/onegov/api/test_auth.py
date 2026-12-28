@@ -199,6 +199,25 @@ def test_jwt_auth_basic(client: Client) -> None:
     assert response.status_code == 200
 
 
+def test_jwt_malformed(client: Client) -> None:
+    # A malformed JWT on a protected endpoint must yield 401
+    headers = {"Authorization": "Bearer bogus"}
+    response = client.get('/api/endpoint/1', headers=headers, status=401)
+    assert response.status_code == 401
+
+
+def test_jwt_wrong_segments(client: Client) -> None:
+    malformed_tokens = (
+        'a.b',            # only two segments
+        '.',              # empty segments
+        'a.b.c.d',        # too many segments
+    )
+    for token in malformed_tokens:
+        headers = {"Authorization": f"Bearer {token}"}
+        response = client.get('/api/endpoint/1', headers=headers, status=401)
+        assert response.status_code == 401
+
+
 def test_jwt_expired(client: Client) -> None:
     with freeze_time('2019-01-01T00:00:00'):
         user = UserCollection(client.app.session()).add(

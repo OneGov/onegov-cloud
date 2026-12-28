@@ -1,3 +1,4 @@
+
 from freezegun import freeze_time
 from onegov.election_day.layouts import ElectionCompoundLayout
 from tests.onegov.election_day.common import create_election_compound
@@ -89,16 +90,23 @@ def test_view_election_compound_districts(
     client.get('/locale/de_CH').follow()
 
     login(client)
-    upload_election_compound(client)
+    with freeze_time('2026-12-08 10:26:22'):  # UTC
+        upload_election_compound(client)
 
-    districts = client.get('/elections/elections/districts')
-    assert "Alvaschein" in districts
-    assert "Belfort" in districts
-    assert '0 von 2' in districts
-    assert '0 von 15' in districts
-    assert "0 von 10" in districts
-    assert "0 von 5" in districts
-    assert "1 von 2" in districts
+    districts_page = client.get('/elections/elections/districts')
+    assert "Alvaschein" in districts_page
+    assert "Belfort" in districts_page
+    assert '0 von 2' in districts_page
+    assert '0 von 15' in districts_page
+    assert "0 von 10" in districts_page
+    assert "0 von 5" in districts_page
+    assert "1 von 2" in districts_page
+
+    # the status callout must carry the last result change date, not a blank
+    assert (
+        '<time datetime="2026-12-08T10:26:22+00:00">08.12.2026, 11:26:22'
+        '</time>'
+    ) in districts_page.text
 
     map = client.get('/elections/elections/districts-map')
     assert '/elections/elections/by-district' in map
@@ -157,7 +165,7 @@ def test_view_election_compound_party_strengths(
     upload_party_results(client, slug='elections/elections')
 
     main = client.get('/elections/elections/party-strengths')
-    assert '<h3>Parteistärken</h3>' in main
+    assert '<h3 class="visually-hidden">Parteistärken</h3>' in main
 
     parties = client.get('/elections/elections/party-strengths-data').json
     assert parties['groups'] == ['BDP', 'CVP', 'FDP']
@@ -467,7 +475,7 @@ def test_view_election_compound_seat_allocation(
     upload_party_results(client, slug='elections/elections')
 
     main = client.get('/elections/elections/seat-allocation')
-    assert '<h3>Sitzverteilung</h3>' in main
+    assert '<h3 class="visually-hidden">Sitzverteilung</h3>' in main
 
     parties = client.get('/elections/elections/seat-allocation-data').json
     assert parties['groups'] == ['BDP', 'CVP', 'FDP']
@@ -558,7 +566,7 @@ def test_view_election_compound_list_groups(
 
     # intermediate results
     main = client.get('/elections/elections/list-groups')
-    assert '<h3>Listengruppen</h3>' in main
+    assert '<h3 class="visually-hidden">Listengruppen</h3>' in main
     assert 'BDP' in main
     assert 'data-text="603.01"' in main
 
@@ -599,7 +607,7 @@ def test_view_election_compound_list_groups(
     edit.form.submit()
 
     main = client.get('/elections/elections/list-groups')
-    assert '<h3>Listengruppen</h3>' in main
+    assert '<h3 class="visually-hidden">Listengruppen</h3>' in main
     assert 'BDP' in main
 
     groups = client.get('/elections/elections/list-groups-data').json
@@ -649,7 +657,7 @@ def test_view_election_compound_parties_panachage(
     upload_party_results(client, slug='elections/elections')
 
     main = client.get('/elections/elections/parties-panachage')
-    assert '<h3>Panaschierstatistik</h3>' in main
+    assert '<h3 class="visually-hidden">Panaschierstatistik</h3>' in main
 
     data = client.get('/elections/elections/parties-panachage-data').json
 

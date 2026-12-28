@@ -984,28 +984,33 @@
 
 
 <metal:filters define-macro="filters" i18n:domain="onegov.feriennet">
+    <tal:b tal:condition="filter_form and list(filter_form)">
 
-    <div class="show-for-medium" id="filters-top" ic-push-url="true">
-        <tal:b tal:repeat="filter filters.keys()">
-            <button class="button hollow dropdown-button ${'active' if count_active(filters[filter]) else ''}" type="button" data-toggle="filter-${filter}" tal:condition="filters[filter]">
-                <i class="fa fa-chevron-down"></i>${filters[filter][0]} (${count_active(filters[filter])})
+    <form class="show-for-medium activity-filters" id="filters-top" action="${request.path_url}" method="GET">
+        <tal:b tal:repeat="param request.GET.items()">
+            <input type="hidden" name="${param[0]}" value="${param[1]}"
+                   tal:condition="param[0] not in filter_form and param[0] not in ('pages', 'filter')">
+        </tal:b>
+        <tal:b tal:repeat="field filter_form">
+            <button class="button hollow dropdown-button ${'active' if field.data else ''}" type="button" data-toggle="filter-${field.id}">
+                <i class="fa fa-chevron-down"></i>${field.label.text} (${len(field.data or ())})
             </button>
-            <div class="dropdown-pane" data-close-on-click="true" id="filter-${filter}" ic-select-from-response="#filter-${filter}" ic-target="#filter-${filter}" data-dropdown tal:condition="filters[filter][1]">
+            <div class="dropdown-pane" data-close-on-click="true" id="filter-${field.id}" data-dropdown>
                 <div class="filter-panel">
-                    <div metal:use-macro="layout.macros['tags']" tal:define="tags filters[filter][1]" />
+                    ${field()}
                     <div class="grid-x grid-padding-x align-center">
-                        <button  ic-select-from-response="#content" ic-target="#content" ic-get-from="${request.url.replace('/filters','',1)}" class="button apply-filters" type="button" data-toggle="filter-${filter}" i18n:translate>Apply filters</button>
+                        <button type="submit" class="button apply-filters" i18n:translate>Apply filters</button>
                     </div>
                 </div>
             </div>
         </tal:b>
-    </div>
+    </form>
 
     <button id="mobile-filters-button" class="button hollow show-for-small-only" type="button" data-toggle="offCanvasFilters">
         <i class="fas fa-sliders-h"></i><tal:b i18n:translate>Filters</tal:b>
     </button>
 
-    <div data-transition="overlap" data-off-canvas data-auto-focus="false" class="off-canvas position-right filters-mobile" id="offCanvasFilters" ic-push-url="true">
+    <div data-transition="overlap" data-off-canvas data-auto-focus="false" class="off-canvas position-right filters-mobile" id="offCanvasFilters">
         <!-- Close button -->
         <div class="button-area">
             <button class="off-canvas-close-button" aria-label="Close menu" type="button" data-close>
@@ -1016,28 +1021,36 @@
             <h3><i class="fas fa-sliders-h"></i> <tal:b i18n:translate>Filters</tal:b></h3>
         </div>
 
-        <div class="navigation-area">
-            <div class="menu-wrapper">
-                <ul class="accordion" data-accordion data-allow-all-closed="true" data-slide-speed="0">
-                    <tal:b tal:repeat="filter mobile_filters.keys()">
-                        <li class="accordion-item ${'is-active' if f'mobile-filter-{filter}' == active_filter else ''}" data-accordion-item>
+        <form class="activity-filters" action="${request.path_url}" method="GET">
+            <tal:b tal:repeat="param request.GET.items()">
+                <input type="hidden" name="${param[0]}" value="${param[1]}"
+                       tal:condition="param[0] not in filter_form and param[0] not in ('pages', 'filter')">
+            </tal:b>
+            <div class="navigation-area">
+                <div class="menu-wrapper">
+                    <ul class="accordion" data-accordion data-allow-all-closed="true" data-slide-speed="0" data-multi-expand="${'true' if filter_form.requires_multi_expand else 'false'}">
+                        <li class="accordion-item${' is-active' if field.data else ''}" data-accordion-item tal:repeat="field filter_form">
                             <a href="#" class="accordion-title">
-                                ${mobile_filters[filter][0]} (${count_active(filters[filter])})
+                                ${field.label.text} (${len(field.data or ())})
                             </a>
-                            <ul class="filter-panel accordion-content" data-tab-content id="mobile-filter-${filter}" ic-select-from-response="#offCanvasFilters" ic-target="#offCanvasFilters" data-tab-content >
-                                <div metal:use-macro="layout.macros['tags']" tal:define="tags mobile_filters[filter][1]"/>
-                            </ul>
+                            <div class="filter-panel accordion-content" data-tab-content>
+                                <!--! the ids are prefixed, so they don't clash with the desktop form -->
+                                <ul id="mobile-${field.id}">
+                                    <li tal:repeat="option field">${option(id='mobile-' + option.id)}${option.label(for_='mobile-' + option.id)}</li>
+                                </ul>
+                            </div>
                         </li>
-                    </tal:b>
-                </ul>
+                    </ul>
+                </div>
             </div>
-        </div>
 
-        <div class="grid-x align-center">
-            <button ic-select-from-response="#content" ic-target="#content" ic-get-from="${request.url.replace('/filters','',1)}" class="button apply-filters" type="button" i18n:translate data-close>Apply filters</button>
-        </div>
+            <div class="grid-x align-center">
+                <button type="submit" class="button apply-filters" i18n:translate>Apply filters</button>
+            </div>
+        </form>
     </div>
 
+    </tal:b>
 </metal:filters>
 
 

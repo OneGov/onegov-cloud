@@ -116,6 +116,15 @@
                                     </li>
                                     </ul>
                                 </div>
+                                <div tal:condition="layout.show_data_retention_note|nothing" data-alert class="callout warning callout-admin-notice" data-closable>
+                                    <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                                    <tal:b i18n:translate>Data minimisation isn't set up yet. To keep personal data minimal, please review your</tal:b>
+                                    <a href="${layout.data_retention_settings_url}" i18n:translate>Data retention settings</a>
+                                    <button class="close-button" aria-label="Dismiss alert" type="button" data-close
+                                            ic-post-to="${layout.csrf_protected_url(layout.dismiss_data_retention_note_url)}">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
                             </div>
                             </div>
                         </div>

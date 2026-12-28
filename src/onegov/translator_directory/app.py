@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 class TranslatorDirectoryApp(TownBsApp):
 
+    show_data_retention_note_hint = False
     send_ticket_statistics = False
     request_class: type[TranslatorAppRequest[Self]] = TranslatorAppRequest
 

@@ -256,15 +256,14 @@ def test_views_vote_municipal_and_municipality(
     assert 'Urnengang vom 18. Mai 2025' in page
     assert 'Kantonale Abstimmungen' in page
     assert 'Finanzausgleichsgesetz' in page
-    assert 'Kommunale Wahlen und Abstimmungen' in page
-    assert 'Zu den kommunalen Wahl- und Abstimmungsergebnissen' in page
+    assert 'Kommunale Ergebnisse' in page
+    assert 'Ergebnisse nach Gemeinde' in page
     assert '/archive/2025-05-18/municipal' in page
 
     # verify municipal results
-    municipal_page = page.click(
-        'Zu den kommunalen Wahl- und Abstimmungsergebnissen')
+    municipal_page = page.click('Ergebnisse nach Gemeinde')
     assert 'Urnengang vom 18. Mai 2025' in page
-    assert 'Kommunale Wahlen und Abstimmungen' in page
+    assert 'Kommunale Wahlen und Abstimmungen' in municipal_page
     for municipality in (
         'Au', 'Balgach', 'Gaiserwald', 'Gossau', 'Mosnang',
         'Niederhelfenschwil', 'Rheineck', 'St. Gallen',
@@ -278,11 +277,12 @@ def test_views_vote_municipal_and_municipality(
     assert 'Kommunale Wahlen und Abstimmungen' in balgach_page
     assert 'Balgach' in balgach_page
     assert 'Abstimmung' in balgach_page
-    t1 = 'betreffend die Hochwasserschutzprojekte «Wolfsbach und'
+    # the archive cards show the short titles of the votes
+    t1 = 'betreffend die Hochwasserschutzprojekte Wolfsbach und'
     assert t1 in balgach_page
     assert 'angenommen' in balgach_page
     assert '74.15' in balgach_page
-    t2 = 'Urnenabstimmung betreffend das Hochwasserschutzprojekt «Dorfbach»'
+    t2 = 'Urnenabstimmung betreffend das Hochwasserschutzprojekt Dorfbach'
     assert t2 in balgach_page
     assert '75.15' in balgach_page
     # municipality name must be capitalized in the vote header
@@ -291,7 +291,7 @@ def test_views_vote_municipal_and_municipality(
     assert 'Balgach' in vote_page
 
 
-def test_view_vote_shows_long_title(election_day_app_zg: TestApp) -> None:
+def test_view_vote_shows_short_title(election_day_app_zg: TestApp) -> None:
     client = Client(election_day_app_zg)
     client.get('/locale/de_CH').follow()
 
@@ -314,6 +314,7 @@ def test_view_vote_shows_long_title(election_day_app_zg: TestApp) -> None:
         'data.csv', csv.encode('utf-8'), 'text/plain')
     upload.form.submit()
 
+    # the archive cards prefer the short title if there is one
     archive = client.get('/archive/2022-01-01')
-    assert 'The Long Title of the Vote' in archive
-    assert 'Short Title' not in archive
+    assert 'Short Title' in archive
+    assert 'The Long Title of the Vote' not in archive

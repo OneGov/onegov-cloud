@@ -33,12 +33,6 @@ class InvoiceAction:
 
     @property
     def valid(self) -> bool:
-        if self.action not in ('mark-paid', 'mark-unpaid', 'remove-manual'):
-            return False
-
-        if self.extend_to not in (None, 'invoice', 'family'):
-            return False
-
         if not self.item:
             return False
 

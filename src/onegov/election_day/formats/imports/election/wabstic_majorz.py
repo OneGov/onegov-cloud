@@ -1,5 +1,6 @@
 from onegov.election_day import _
-from onegov.election_day.formats.imports.common import EXPATS
+from onegov.election_day.formats.imports.common import expats_hint_errors
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.formats.imports.common import get_gelfnrs
@@ -65,10 +66,10 @@ WABSTIC_MAJORZ_HEADERS_WM_KANDIDATENGDE = (
 )
 
 
-def get_entity_id(line: DefaultRow) -> int:
+def get_entity_id(line: DefaultRow, expats_hints: set[int]) -> int:
     col = 'bfsnrgemeinde'
     entity_id = validate_integer(line, col)
-    return 0 if entity_id in EXPATS else entity_id
+    return 0 if is_expats(entity_id, expats_hints) else entity_id
 
 
 def import_election_wabstic_majorz(
@@ -97,6 +98,7 @@ def import_election_wabstic_majorz(
 
     """
     errors = []
+    expats_hints: set[int] = set()
     entities = principal.entities[election.date.year]
     election_id = election.id
 
@@ -210,7 +212,7 @@ def import_election_wabstic_majorz(
 
         # Parse the id of the entity
         try:
-            entity_id = get_entity_id(line)
+            entity_id = get_entity_id(line, expats_hints)
         except ValueError as e:
             line_errors.append(e.args[0])
         else:
@@ -266,7 +268,7 @@ def import_election_wabstic_majorz(
 
         # Parse the id of the entity
         try:
-            entity_id = get_entity_id(line)
+            entity_id = get_entity_id(line, expats_hints)
         except ValueError as e:
             line_errors.append(e.args[0])
         else:
@@ -382,7 +384,7 @@ def import_election_wabstic_majorz(
             continue
 
         try:
-            entity_id = get_entity_id(line)
+            entity_id = get_entity_id(line, expats_hints)
             candidate_id = line.knr
             votes = validate_integer(line, 'stimmen', default=None)
         except ValueError:
@@ -424,7 +426,10 @@ def import_election_wabstic_majorz(
         errors.append(FileImportError(
             _('Ausmittlungsstand set to final but AnzPendentGde is not 0'))
         )
-    if errors:
+
+    errors.extend(expats_hint_errors(expats_hints))
+
+    if any(not e.warning for e in errors):
         return errors
 
     # Add the results to the DB
@@ -517,4 +522,4 @@ def import_election_wabstic_majorz(
     session.flush()
     session.expire_all()
 
-    return []
+    return errors

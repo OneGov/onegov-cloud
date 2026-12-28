@@ -35,6 +35,7 @@ from onegov.org.utils import extract_categories_and_subcategories
 from onegov.org.utils import ORDERED_ACCESS
 from onegov.org.views.utils import show_tags, show_filters
 from sedate import utcnow
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import undefer
 from string import Template
 from uuid import UUID
@@ -77,9 +78,9 @@ def get_newsletter_form(
     #        it seems that there are tests that rely on every occurrence being
     #        present, not just the next one, so it's unclear what this DISTINCT
     #        ON accomplishes. It's possible we can get rid of it altogether.
-    occurrences = occurrences.distinct(
+    occurrences = occurrences.ext(distinct_on(
         Occurrence.start, Occurrence.title, Occurrence.event_id
-    )
+    ))
     form = form.with_occurrences(request, occurrences)
 
     move_fields(

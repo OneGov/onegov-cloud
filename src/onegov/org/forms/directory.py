@@ -18,6 +18,7 @@ from onegov.form.validators import FileSizeLimit
 from onegov.org import _
 from onegov.org.forms.fields import HtmlField
 from onegov.org.forms.generic import PaymentForm, ChangeAdjacencyListUrlForm
+from onegov.org.forms.util import coerce_first_value
 from onegov.org.theme.org_theme import user_options
 from sqlalchemy.orm import object_session
 from wtforms.fields import BooleanField
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from onegov.form.parser.core import ParsedField
     from onegov.org.models import ExtendedDirectory, ExtendedDirectoryEntry
+    from onegov.org.models.directory import ExtendedDirectoryEntryCollection
     from onegov.org.request import OrgRequest
     from sqlalchemy.orm import Session
     from wtforms import Field
@@ -891,3 +893,65 @@ class DirectoryRecipientForm(Form):
         description='peter.muster@example.org',
         validators=[InputRequired(), Email()]
     )
+
+
+class DirectoryEntryFilterForm(Form):
+
+    model: ExtendedDirectoryEntryCollection
+    request: OrgRequest
+
+    @cached_property
+    def requires_multi_expand(self) -> bool:
+        return sum(1 for field in self if field.data) > 1
+
+    @classmethod
+    def with_keyword_filters(
+        cls,
+        model: ExtendedDirectoryEntryCollection
+    ) -> type[DirectoryEntryFilterForm]:
+
+        all_counts = model.keyword_counts()
+        if not all_counts:
+            return cls
+
+        radio_fields = {
+            f.id
+            for f in model.directory.fields
+            if f.type == 'radio'
+        }
+
+        fields = {
+            keyword: (
+                RadioField(
+                    label=title,
+                    # allows unselecting the filter again
+                    choices=[SelectChoice('', _('All')), *choices],
+                    coerce=coerce_first_value,
+                    default=''
+                )
+                if keyword in radio_fields
+                else MultiCheckboxField(label=title, choices=choices)
+            )
+            for keyword, title, values in model.available_filters()
+            if keyword not in {
+                # reserved URL parameters
+                'page',
+                'keywords',
+                'search',
+                'search_query',
+                'published_only',
+                'past_only',
+                'upcoming_only',
+            }
+            if (counts := all_counts.get(keyword))
+            if (choices := [
+                SelectChoice(value, f'{value} ({count})')
+                for value in values
+                if (count := counts.get(value, 0))
+            ])
+        }
+        if not fields:
+            return cls
+
+        form_cls = type('KeywordsForm', (Form, ), fields)
+        return merge_forms(form_cls, cls)

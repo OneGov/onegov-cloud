@@ -1,5 +1,6 @@
 from babel import Locale
 from functools import cached_property
+from itertools import groupby
 from onegov.core.i18n import SiteLocale
 from onegov.core.layout import ChameleonLayout
 from onegov.core.static import StaticFile
@@ -18,19 +19,31 @@ from sedate import utcnow
 
 
 from typing import Any
+from typing import NamedTuple
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
     from onegov.election_day.app import ElectionDayApp
+    from onegov.election_day.models import ArchivedResult
     from onegov.election_day.models import Canton
+    from onegov.election_day.models import Election
+    from onegov.election_day.models import ElectionCompound
+    from onegov.election_day.models import ElectionCompoundPart
     from onegov.election_day.models import Municipality
+    from onegov.election_day.models import Vote
     from onegov.election_day.request import ElectionDayRequest
     from typing import Protocol
 
     class HasName(Protocol):
         @property
         def name(self) -> str: ...
+
+
+class VoteGroupSummary(NamedTuple):
+    intermediate: bool
+    progress: tuple[int, int] | None
+    updated: datetime | None
 
 
 class DefaultLayout(ChameleonLayout):
@@ -48,6 +61,7 @@ class DefaultLayout(ChameleonLayout):
     def __init__(self, model: Any, request: ElectionDayRequest) -> None:
         super().__init__(model, request)
 
+        self.request.include('bootstrap')
         self.request.include('common')
         self.request.include('chosen')
         self.request.include('custom')
@@ -61,9 +75,65 @@ class DefaultLayout(ChameleonLayout):
     def title(self) -> str:
         return ''
 
+    def use_short_title(
+        self,
+        item: (
+            Election | ElectionCompound | ElectionCompoundPart
+            | Vote | ArchivedResult
+        )
+    ) -> bool:
+        """Prefer a title in the reader's language before falling back."""
+        locale = self.request.locale or ''
+        return bool(
+            (item.short_title or '').strip()
+            and (
+                (item.short_title_translations or {}).get(locale)
+                or not item.title_translations.get(locale)
+            )
+        )
+
     @property
     def is_root(self) -> bool:
         return isinstance(self.model, Principal)
+
+    @staticmethod
+    def vote_group_summary(votes: list[ArchivedResult]) -> VoteGroupSummary:
+        """Find shared vote metadata at the precision shown on the cards."""
+        if not votes or not all(vote.has_results for vote in votes):
+            return VoteGroupSummary(False, None, None)
+
+        progress = {
+            vote.progress if vote.total_entities else None for vote in votes
+        }
+        updated = {
+            vote.last_result_change.replace(second=0, microsecond=0)
+            if vote.last_result_change else None
+            for vote in votes
+        }
+        return VoteGroupSummary(
+            all(not vote.completed for vote in votes),
+            progress.pop() if len(progress) == 1 else None,
+            updated.pop() if len(updated) == 1 else None,
+        )
+
+    def archive_election_groups(
+        self, elections: list[ArchivedResult]
+    ) -> list[tuple[bool, list[ArchivedResult]]]:
+        """Group consecutive elections that share a card or table layout."""
+        if isinstance(self.model, (
+            MunicipalArchivedResultCollection,
+            MunicipalityArchivedResultCollection,
+        )):
+            return [(True, elections)]
+        return [
+            (cards, list(group))
+            for cards, group in groupby(
+                elections, key=lambda election: (
+                    election.type == 'election'
+                    and election.election_type == 'majorz'
+                )
+            )
+        ]
 
     @cached_property
     def principal(self) -> Canton | Municipality:
@@ -118,13 +188,6 @@ class DefaultLayout(ChameleonLayout):
     def format_description_link(self) -> str:
         lang = (self.request.locale or 'en')[:2]
         return f'{self.docs_base_url}/format__{lang}.md'
-
-    @cached_property
-    def font_awesome_path(self) -> str:
-        static_file = StaticFile.from_application(
-            self.app, 'font-awesome/css/font-awesome.min.css')
-
-        return self.request.link(static_file)
 
     @cached_property
     def sentry_init_path(self) -> str:
@@ -196,7 +259,7 @@ class DefaultLayout(ChameleonLayout):
         )
 
     @cached_property
-    def locales(self) -> list[tuple[str, str]]:
+    def locales(self) -> list[tuple[str, str, str]]:
         to = self.request.url
 
         def get_name(locale: str) -> str:
@@ -209,7 +272,7 @@ class DefaultLayout(ChameleonLayout):
             return SiteLocale(locale).link(self.request, to)
 
         return [
-            (get_name(locale), get_link(locale))
+            (locale.replace('_', '-'), get_name(locale), get_link(locale))
             for locale in sorted(self.app.locales)
         ]
 

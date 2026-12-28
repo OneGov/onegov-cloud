@@ -11,6 +11,7 @@ from onegov.core.security import Private
 from onegov.org import _, log, OrgApp
 from onegov.org import utils
 from onegov.reservation import Allocation, Resource
+from sqlalchemy import or_
 from webob import exc, Response
 
 
@@ -242,7 +243,12 @@ def adjust_blocker(
         or not request.session.query(
             blocker
             .target_allocations()
-            .filter(Allocation.partly_available.is_(True))
+            .filter(or_(
+                Allocation.partly_available.is_(True),
+                Allocation.data[
+                    'adjustable_reservation_range'
+                ].as_boolean().is_(True)
+            ))
             .exists()
         ).scalar()
     ):

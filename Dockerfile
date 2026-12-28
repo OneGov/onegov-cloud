@@ -23,8 +23,6 @@ RUN apt -qq update \
     libcairo2-dev \
     libcurl4 \
     libcurl4-openssl-dev \
-    libev-dev \
-    libev4 \
     libffi8 \
     libkrb5-dev \
     libmagic1 \

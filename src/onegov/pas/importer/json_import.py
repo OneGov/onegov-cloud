@@ -11,6 +11,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from onegov.pas.log import log
+from onegov.pas.utils import periods_overlap
 from onegov.pas.models import (
     PASCommission,
     PASCommissionMembership,
@@ -55,21 +56,6 @@ if TYPE_CHECKING:
     type MembershipBucket = tuple[UUID, UUID]
 
     type Match = Literal['kub', 'adopt', 'duplicate', 'create']
-
-
-def periods_overlap(
-    start_a: date | None,
-    end_a: date | None,
-    start_b: date | None,
-    end_b: date | None,
-) -> bool:
-    """Whether two possibly open ended date ranges have any day in common."""
-
-    if start_a and end_b and start_a > end_b:
-        return False
-    if start_b and end_a and start_b > end_a:
-        return False
-    return True
 
 
 class DataImporter:

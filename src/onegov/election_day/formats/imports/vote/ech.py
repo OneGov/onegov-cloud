@@ -1,12 +1,14 @@
 from onegov.election_day import _
 from onegov.election_day.formats.imports.common import convert_ech_domain
-from onegov.election_day.formats.imports.common import EXPATS
+from onegov.election_day.formats.imports.common import expats_hint_errors
+from onegov.election_day.formats.imports.common import is_expats
 from onegov.election_day.formats.imports.common import FileImportError
 from onegov.election_day.formats.imports.common import get_entity_and_district
 from onegov.election_day.models import Ballot
 from onegov.election_day.models import BallotResult
 from onegov.election_day.models import ComplexVote
 from onegov.election_day.models import Vote
+from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 from xsdata_ech.e_ch_0252_1_0 import VoterTypeType as VoterTypeTypeV1
 from xsdata_ech.e_ch_0252_2_0 import VoterTypeType as VoterTypeTypeV2
@@ -44,6 +46,7 @@ def import_votes_ech(
         return [], set(), set()
 
     errors = []
+    expats_hints: set[int] = set()
     vote_base_delivery = delivery.vote_base_delivery
     assert vote_base_delivery.polling_day is not None
     polling_day = vote_base_delivery.polling_day.to_date()
@@ -88,6 +91,16 @@ def import_votes_ech(
                 vote = existing
                 break
         if not vote:
+            # a vote with this identification may already exist under a
+            # different polling day (e.g. a corrected date); reuse it rather
+            # than inserting a duplicate primary key
+            vote = session.query(Vote).filter(
+                or_(
+                    Vote.external_id == identification,
+                    Vote.id == identification.lower()
+                )
+            ).first()
+        if not vote:
             vote = cls(
                 id=identification.lower(),
                 external_id=identification,
@@ -100,6 +113,8 @@ def import_votes_ech(
             return [
                 FileImportError(_('Changing types is not supported'))
             ], set(), set()
+        # a reused vote may have belonged to a different polling day
+        vote.date = polling_day
         votes[identification] = vote
 
     # delete obsolete votes
@@ -187,7 +202,7 @@ def import_votes_ech(
 
             # entity id
             entity_id = int(circle_info.counting_circle.counting_circle_id)
-            entity_id = 0 if entity_id in EXPATS else entity_id
+            entity_id = 0 if is_expats(entity_id, expats_hints) else entity_id
             ballot_result = existing_ballot_results.get(entity_id)
             if not ballot_result:
                 ballot_result = BallotResult(entity_id=entity_id)
@@ -272,5 +287,7 @@ def import_votes_ech(
         counted = all(result.counted for result in ballot.results)
         vote.status = 'final' if counted else 'interim'
         vote.last_result_change = vote.timestamp()
+
+    errors.extend(expats_hint_errors(expats_hints))
 
     return errors, set(votes.values()), deleted
