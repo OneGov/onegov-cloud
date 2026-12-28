@@ -167,7 +167,7 @@ class SubscriptionCollectionLayout(DefaultLayout):
             url=self.csrf_protected_url(
                 self.request.link(subscription)
             ),
-            attrs={'class': 'button tiny alert'},
+            attrs={'class': 'btn btn-sm btn-danger'},
             traits=(
                 confirm,
                 Intercooler(
@@ -202,7 +202,7 @@ class SubscriptionLayout(DefaultLayout):
                 url=self.csrf_protected_url(
                     self.request.link(self.model)
                 ),
-                attrs={'class': 'button tiny alert'},
+                attrs={'class': 'delete-link'},
                 traits=(
                     Confirm(
                         _('Do you want to cancel the subscription ?'),

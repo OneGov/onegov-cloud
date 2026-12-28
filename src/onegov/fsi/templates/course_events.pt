@@ -6,8 +6,7 @@
 
         <strong tal:condition="not: events" i18n:translate="">No entries found</strong>
         <tal:b tal:condition="events">
-            <h4 tal:condition="layout.course">${layout.course.name}</h4>
-            <br>
+            <h4 tal:condition="layout.course" class="mb-lg">${layout.course.name}</h4>
             <tal:b metal:use-macro="layout.macros['course_event_listing']"/>
         </tal:b>
 

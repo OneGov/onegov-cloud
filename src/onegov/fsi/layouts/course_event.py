@@ -284,7 +284,9 @@ class CourseEventLayout(DefaultLayout):
 
     @cached_property
     def intercooler_btn(self) -> Link:
-        btn_class = f'button {"disabled" if self.model.booked else ""}'
+        btn_class = 'btn btn-primary'
+        if self.model.booked:
+            btn_class += ' disabled'
         return Link(
             text=_('Subscribe'),
             url=self.csrf_protected_url(

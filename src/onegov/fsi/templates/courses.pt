@@ -12,7 +12,7 @@
                     </div>
                 </tal:b>
             </tal:b>
-            <a class="button" i18n:translate href="${request.link(model.toggled_hidden())}" tal:condition="request.is_admin">Toggle hidden</a>
+            <a class="btn btn-primary mt-md" i18n:translate href="${request.link(model.toggled_hidden())}" tal:condition="request.is_admin">Toggle hidden</a>
         </tal:b>
     </tal:b>
 </div>

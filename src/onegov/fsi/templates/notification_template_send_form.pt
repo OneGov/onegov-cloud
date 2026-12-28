@@ -5,7 +5,7 @@
 
     <tal:b metal:fill-slot="content">
 
-        <div class="panel callout">
+        <div class="alert alert-info">
             <tal:b tal:condition="form.has_recipients"  i18n:translate>
             Clicking "Send E-Mail Now" will send the e-mail below to all selected recipients. You will receive a copy of the e-mail if you are not already on the recipients list.
             </tal:b>
