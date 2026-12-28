@@ -5,7 +5,7 @@
     <tal:b metal:fill-slot="content">
         <div class="row">
             <div class="col-12">
-                <nav class="tab-navigation" tal:condition="layout.menu">
+                <nav class="tab-navigation my-md" tal:condition="layout.menu">
                     <ul class="nav nav-tabs ticket-filters">
                         <tal:b repeat="(title, link, active) layout.menu">
                             <li class="nav-item">

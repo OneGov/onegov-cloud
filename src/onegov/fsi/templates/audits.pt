@@ -15,7 +15,7 @@
             </div>
             <div class="col-12 col-md-4 offset-md-1">
                 <div class="sidebar-wrapper">
-                    <div class="info-panel d-print-none">
+                    <div class="bg-light-subtle p-xl rounded d-print-none">
                         <tal:b metal:use-macro="layout.macros['color_code_snippet']" />
                     </div>
                 </div>

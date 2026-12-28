@@ -24,7 +24,7 @@
                         <ul tal:case="True">
                             <tal:b tal:repeat="subscription layout.reservation_collection.query()">
                                 <tal:b tal:switch="subscription.is_placeholder">
-                                    <li tal:case="True" class="grayed-out" i18n:attributes="title" tal:attributes="title 'Placeholder Subscription'">${str(subscription)}</li>
+                                    <li tal:case="True" class="text-body-secondary" i18n:attributes="title" tal:attributes="title 'Placeholder Subscription'">${str(subscription)}</li>
                                     <li tal:case="False">${str(subscription)}</li>
                                 </tal:b>
                             </tal:b>

@@ -166,7 +166,7 @@
                         <tal:b tal:repeat="event events">
                             <tr>
                                 <td class="text-nowrap">
-                                    <a href="${request.link(event)}" class="${'grayed-out' if event.locked else ''}">
+                                    <a href="${request.link(event)}" class="${'text-body-secondary' if event.locked else ''}">
                                         <strong>${layout.format_date(event.start, 'date_long')}</strong>
                                     </a>
                                 </td>

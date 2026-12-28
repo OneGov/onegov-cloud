@@ -32,11 +32,7 @@ $lucide-square-check: "<rect width='18' height='18' x='3' y='3' rx='2'/><path d=
 // Removes margin for button inside a table td
 td {
     a.btn,
-    button.btn,
-    a.button,
-    button.button,
-    div.switch,
-    fieldset.switch {
+    button.btn {
         margin: 0;
     }
 }
@@ -72,10 +68,6 @@ td {
     Tables
 */
 
-.no-wrap {
-    white-space: nowrap;
-}
-
 .events-table {
     border: $border-width solid $border-color;
     border-width: $border-width $border-width 0;
@@ -85,14 +77,9 @@ td {
     }
 }
 
-.fullwidth {
-    width: 100%;
-}
-
 // Table icons
 
 .locked-icon::before { @include fsi-icon($lucide-lock); }
-.locked-icon-after::after { @include fsi-icon($lucide-lock); }
 .hidden-icon::before { @include fsi-icon($lucide-eye-off); }
 .check-icon::before { @include fsi-icon($lucide-check); }
 
@@ -105,21 +92,6 @@ a.grayed-out {
 
     &:hover {
         color: $gray-color;
-    }
-}
-
-/*
-    Navigation
-*/
-
-.tab-navigation {
-    margin-bottom: 1em;
-    margin-top: 1em;
-
-    .left {
-        li.active {
-            border-left: 2px solid $primary;
-        }
     }
 }
 
@@ -155,11 +127,8 @@ a.grayed-out {
         display: none;
     }
 
-    .subscription-table {
-        a.btn,
-        a.button {
-            display: none;
-        }
+    .subscription-table a.btn {
+        display: none;
     }
 }
 
