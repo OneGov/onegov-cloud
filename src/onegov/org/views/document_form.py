@@ -88,7 +88,8 @@ def handle_new_document_form_page(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.class_link(FormCollection),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
 
     return {
@@ -131,7 +132,8 @@ def handle_edit_document_form_page(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.class_link(FormCollection),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
 
     return {

@@ -977,11 +977,13 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
                 text=_('Save'),
                 attrs={'class': 'save-link', 'form': 'main-form',
                        'type': 'submit'},
+                icon='save',
             ),
             Link(
                 text=_('Cancel'),
                 url=self.request.link(self.model),
-                attrs={'class': 'cancel-link'}
+                attrs={'class': 'cancel-link'},
+                icon='x'
             ),]
 
 
@@ -3035,7 +3037,8 @@ class EventLayout(EventLayoutMixin, DefaultLayout):
         edit_link = Link(
             text=_('Edit'),
             url=self.request.link(self.model, 'edit'),
-            attrs={'class': 'edit-link'}
+            attrs={'class': 'edit-link'},
+            icon='pencil'
         )
 
         links: list[Link | LinkGroup] = []

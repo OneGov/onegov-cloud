@@ -326,7 +326,8 @@ def handle_edit_allocation(
 
     layout = layout or AllocationEditFormLayout(self, request)
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(attrs={'class': 'cancel-link'})
+    layout.editmode_links[1] = BackLink(attrs={'class': 'cancel-link'},
+                                        icon='x')
 
     return {
         'layout': layout,
@@ -621,7 +622,8 @@ def handle_edit_rule(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.link(self, name='rules'),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
     return {
         'layout': layout,
@@ -831,6 +833,7 @@ def handle_copy_rules(
         text=_('Cancel'),
         url=request.link(self, name='rules'),
         attrs={'class': 'cancel-link'},
+        icon='x',
     )
     return {
         'layout': layout,

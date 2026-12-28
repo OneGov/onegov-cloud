@@ -35,7 +35,8 @@ def set_cancel_link(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.return_to_url(request.link(page)),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
 
 
@@ -149,7 +150,8 @@ def handle_new_page(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.link(self.page),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
 
     return {
@@ -194,7 +196,8 @@ def handle_new_root_page(
     layout.editmode_links[1] = Link(
         text=_('Cancel'),
         url=request.class_link(Organisation),
-        attrs={'class': 'cancel-link'}
+        attrs={'class': 'cancel-link'},
+        icon='x'
     )
 
     return {

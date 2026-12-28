@@ -1779,12 +1779,14 @@ def view_tickets(
             request.class_link(
                 ArchivedTicketCollection, {
                     'handler': self.handler, 'group': self.group}),
-            attrs={'class': 'ticket-archive'}
+            attrs={'class': 'ticket-archive'},
+            icon='archive'
         ),
         Link(
                 _('Text modules'), request.class_link(
                     TextModuleCollection),
-                attrs={'class': 'text-modules'}
+                attrs={'class': 'text-modules'},
+                icon='text-quote'
             )
     ]
 
@@ -2006,7 +2008,8 @@ def view_my_tickets(
             actions.append(Link(
                 text='',
                 url=request.link(ticket, 'reservations-pdf'),
-                attrs={'class': 'ticket-pdf', 'title': _('PDF')}
+                attrs={'class': 'ticket-pdf', 'title': _('PDF')},
+                icon='file-text'
             ))
         return actions
 

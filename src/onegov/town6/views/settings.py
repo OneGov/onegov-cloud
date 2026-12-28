@@ -120,7 +120,8 @@ def view_town_settings(
     model=Organisation, name='organisation-settings', template='form.pt',
     permission=Secret, form=OrganisationProfileSettingsForm,
     setting=_('Organisation Profile'),
-    icon='fa-building', order=0, category=_('General'))
+    icon='fa-building',
+    lucide_icon='building-2', order=0, category=_('General'))
 def town_handle_organisation_settings(
     self: Organisation,
     request: TownRequest,
@@ -133,7 +134,7 @@ def town_handle_organisation_settings(
 @TownApp.setting_form(
     model=Organisation, name='ticket-settings', template='form.pt',
     permission=Secret, form=OrgTicketSettingsForm,
-    setting=_('Tickets'), order=10, icon='fa-ticket-alt'
+    setting=_('Tickets'), order=10, icon='fa-ticket-alt', lucide_icon='ticket'
 )
 def town_handle_ticket_settings(
     self: Organisation,
@@ -147,7 +148,7 @@ def town_handle_ticket_settings(
 @TownApp.setting_form(
     model=Organisation, name='homepage-settings', template='form.pt',
     permission=Secret, form=get_custom_settings_form,
-    setting=_('Homepage'), icon='fa-home', order=20)
+    setting=_('Homepage'), icon='fa-home', lucide_icon='house', order=20)
 def custom_handle_settings(
     self: Organisation,
     request: TownRequest,
@@ -162,7 +163,7 @@ def custom_handle_settings(
 @TownApp.setting_form(
     model=Organisation, name='appearance-settings', template='form.pt',
     permission=Secret, form=AppearanceSettingsForm, setting=_('Appearance'),
-    icon='fa-eye', order=30)
+    icon='fa-eye', lucide_icon='palette', order=30)
 def town_handle_appearance_settings(
     self: Organisation,
     request: TownRequest,
@@ -175,7 +176,7 @@ def town_handle_appearance_settings(
 @TownApp.setting_form(
     model=Organisation, name='header-settings', template='form.pt',
     permission=Secret, form=HeaderSettingsForm, setting=_('Header'),
-    icon='fa-window-maximize', order=40)
+    icon='fa-window-maximize', lucide_icon='panel-top', order=40)
 def town_handle_header_settings(
     self: Organisation,
     request: TownRequest,
@@ -188,7 +189,7 @@ def town_handle_header_settings(
 @TownApp.setting_form(
     model=Organisation, name='footer-settings', template='form.pt',
     permission=Secret, form=custom_footer_settings_form, setting=_('Footer'),
-    icon='fa-window-minimize', order=50)
+    icon='fa-window-minimize', lucide_icon='panel-bottom', order=50)
 def town_handle_footer_settings(
     self: Organisation,
     request: TownRequest,
@@ -202,7 +203,8 @@ def town_handle_footer_settings(
     model=Organisation, name='data-retention-settings',
     template='form.pt',
     permission=Secret, form=DataRetentionPolicyForm,
-    setting=_('Data Retention Policy'), icon='far fa-trash', order=60,
+    setting=_('Data Retention Policy'), icon='far fa-trash',
+    lucide_icon='trash-2', order=60,
 )
 def town_handle_ticket_data_retention_settings(
     self: Organisation,
@@ -230,7 +232,7 @@ def town_handle_ticket_data_retention_settings(
 @TownApp.setting_form(
     model=Organisation, name='vat-settings', template='form.pt',
     permission=Secret, form=VATSettingsForm, setting=_('Prices'),
-    icon='fa-file-invoice-dollar', order=70
+    icon='fa-file-invoice-dollar', lucide_icon='receipt', order=70
 )
 def handle_vat_settings(
         self: Organisation,
@@ -247,7 +249,7 @@ def handle_vat_settings(
 @TownApp.setting_form(
     model=Organisation, name='access-settings', template='form.pt',
     permission=Secret, form=AccessSettingsForm, setting=_('Access (mTAN)'),
-    icon='fa-lock', order=80)
+    icon='fa-lock', lucide_icon='lock', order=80)
 def town_handle_access_settings(
     self: Organisation,
     request: TownRequest,
@@ -260,7 +262,7 @@ def town_handle_access_settings(
 @TownApp.setting_form(
     model=Organisation, name='link-settings', template='form.pt',
     permission=Secret, form=LinksSettingsForm, setting=_('Links'),
-    icon='fa-link', order=90)
+    icon='fa-link', lucide_icon='link', order=90)
 def town_handle_links_settings(
     self: Organisation,
     request: TownRequest,
@@ -273,7 +275,7 @@ def town_handle_links_settings(
 @TownApp.setting_form(
     model=Organisation, name='holiday-settings', template='form.pt',
     permission=Secret, form=HolidaySettingsForm, setting=_('Holidays'),
-    icon='fa-calendar', order=500)
+    icon='fa-calendar', lucide_icon='calendar-off', order=500)
 def town_handle_holiday_settings(
     self: Organisation,
     request: TownRequest,
@@ -286,7 +288,7 @@ def town_handle_holiday_settings(
 @TownApp.setting_form(
     model=Organisation, name='map-settings', template='form.pt',
     permission=Secret, form=MapSettingsForm, setting=_('Map'),
-    icon='fa-map-marker-alt', order=100)
+    icon='fa-map-marker-alt', lucide_icon='map-pin', order=100)
 def town_handle_map_settings(
     self: Organisation,
     request: TownRequest,
@@ -299,7 +301,7 @@ def town_handle_map_settings(
 @TownApp.setting_form(
     model=Organisation, name='analytics-settings', template='form.pt',
     permission=Secret, form=AnalyticsSettingsForm, setting=_('Analytics'),
-    icon='fa-chart-bar ', order=110)
+    icon='fa-chart-bar ', lucide_icon='chart-column', order=110)
 def town_handle_analytics_settings(
     self: Organisation,
     request: TownRequest,
@@ -314,6 +316,7 @@ def town_handle_analytics_settings(
     model=Organisation, name='module-activation-settings', template='form.pt',
     permission=Secret, form=ModuleActivationSettingsForm,
     setting=_('Optional modules'), order=0, icon='far fa-th-large',
+    lucide_icon='toggle-right',
     category=_('Modules')
 )
 def town_handle_module_activation_settings(
@@ -330,6 +333,7 @@ def town_handle_module_activation_settings(
     model=Organisation, name='newsletter-settings', template='form.pt',
     permission=Secret, form=NewsletterSettingsForm,
     setting=_('Newsletter'), order=10, icon='far fa-paper-plane',
+    lucide_icon='mail',
     category=_('Modules')
 )
 def town_handle_newsletter_settings(
@@ -345,7 +349,8 @@ def town_handle_newsletter_settings(
 @TownApp.setting_form(
     model=Organisation, name='resource-settings', template='form.pt',
     permission=Secret, form=ResourceSettingsForm, setting=_('Resources'),
-    icon='fa-building', order=20, category=_('Modules'))
+    icon='fa-building',
+    lucide_icon='calendar-check', order=20, category=_('Modules'))
 def town_handle_resource(
     self: Organisation,
     request: TownRequest,
@@ -359,7 +364,7 @@ def town_handle_resource(
 @TownApp.setting_form(
     model=Organisation, name='people-settings', template='form.pt',
     permission=Secret, form=PeopleSettingsForm, setting=_('People directory'),
-    icon='fa-users', order=30, category=_('Modules')
+    icon='fa-users', lucide_icon='users', order=30, category=_('Modules')
 )
 def town_handle_people_settings(
     self: Organisation, request: TownRequest, form: PeopleSettingsForm
@@ -372,7 +377,8 @@ def town_handle_people_settings(
 @TownApp.setting_form(
     model=Organisation, name='event-settings', template='form.pt',
     permission=Secret, form=EventSettingsForm, setting=_('Events'),
-    icon='fa-calendar-alt', order=40, category=_('Modules'))
+    icon='fa-calendar-alt',
+    lucide_icon='calendar', order=40, category=_('Modules'))
 def town_handle_event(
     self: Organisation,
     request: TownRequest,
@@ -386,7 +392,8 @@ def town_handle_event(
 @TownApp.setting_form(
     model=Organisation, name='chat-settings', template='form.pt',
     permission=Secret, form=ChatSettingsForm,
-    setting=_('Chat'), icon='far fa-comments', order=50,
+    setting=_('Chat'), icon='far fa-comments',
+    lucide_icon='messages-square', order=50,
     category=_('Modules'))
 def town_handle_chat_settings(
     self: Organisation,
@@ -400,7 +407,8 @@ def town_handle_chat_settings(
 @TownApp.setting_form(
     model=Organisation, name='ris-settings', template='form.pt',
     permission=Secret, form=RISSettingsForm,
-    setting=_('Ratsinformationssystem'), icon='fa-landmark', order=500,
+    setting=_('Ratsinformationssystem'), icon='fa-landmark',
+    lucide_icon='landmark', order=500,
     category=_('Modules')
 )
 def town_handle_ris_enable(
@@ -418,7 +426,7 @@ def town_handle_ris_enable(
 @TownApp.setting_form(
     model=Organisation, name='gever-credentials', template='form.pt',
     permission=Secret, form=GeverSettingsForm,
-    setting='Gever API', icon='fa-key', order=30,
+    setting='Gever API', icon='fa-key', lucide_icon='key-round', order=30,
     category=_('Advanced Settings'))
 def town_handle_gever_settings(
     self: Organisation,
@@ -432,7 +440,7 @@ def town_handle_gever_settings(
 @TownApp.setting_form(
     model=Organisation, name='kaba-settings', template='form.pt',
     permission=Secret, form=KabaSettingsForm,
-    setting='dormakaba API', icon='fa-key', order=20,
+    setting='dormakaba API', icon='fa-key', lucide_icon='key-round', order=20,
     category=_('Advanced Settings'))
 def town_handle_kaba_settings(
     self: Organisation,
@@ -461,6 +469,7 @@ def town_preview_holiday_settings(
 @TownApp.setting_form(
     model=Organisation, name='api-keys', template='api_keys.pt',
     permission=Secret, form=OneGovApiSettingsForm, icon='fa-key',
+    lucide_icon='key-round',
     setting=_('OneGov API'), order=10, category=_('Advanced Settings'))
 def town_handle_api_keys(
     self: Organisation,
@@ -475,7 +484,8 @@ def town_handle_api_keys(
 @TownApp.setting_form(
     model=Organisation, name='firebase', template='form.pt',
     permission=Secret, form=FirebaseSettingsForm, setting=_('Firebase (App)'),
-    icon='fa-bell', order=40, category=_('Advanced Settings')
+    icon='fa-bell',
+    lucide_icon='bell', order=40, category=_('Advanced Settings')
 )
 def town_handle_firebase_settings(
     self: Organisation, request: TownRequest, form: FirebaseSettingsForm

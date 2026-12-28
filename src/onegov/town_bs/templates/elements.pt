@@ -17,11 +17,11 @@
 
 <!--! A generic button element -->
 <metal:b define-macro="button">
-    <button tal:attributes="e.attrs">${e.text or ''}<tal:b condition="e.access != 'public'"></tal:b></button>
+    <button tal:attributes="e.attrs"><i class="me-sm" tal:condition="e.icon|nothing" data-lucide="${e.icon}" aria-hidden="true"></i>${e.text or ''}<tal:b condition="e.access != 'public'"></tal:b></button>
 </metal:b>
 
 <metal:b define-macro="back_link">
-    <a class="cancel-link" tal:attributes="e.attrs" data-back-link="">
+    <a class="cancel-link" tal:attributes="e.attrs" data-back-link=""><i class="me-sm" tal:condition="e.icon|nothing" data-lucide="${e.icon}" aria-hidden="true"></i>
         <tal:b condition="e.text">
             ${e.text}
         </tal:b>
@@ -32,8 +32,7 @@
 </metal:b>
 
 <metal:b define-macro="qr_code_link">
-    <a tal:attributes="e.attrs" data-endpoint="${layout.qr_endpoint}">
-        ${e.text or ''}
+    <a tal:attributes="e.attrs" data-endpoint="${layout.qr_endpoint}"><i class="me-sm" tal:condition="e.icon|nothing" data-lucide="${e.icon}" aria-hidden="true"></i>${e.text or ''}
     </a>
     <tal:block metal:use-macro="layout.macros['modal']" tal:define="modal_id e.attrs['data-open']">
         <tal:block metal:fill-slot="modal_body">
@@ -45,8 +44,7 @@
 </metal:b>
 
 <metal:b define-macro="iframe_link">
-    <a tal:attributes="e.attrs" data-endpoint="${layout.qr_endpoint}">
-        ${e.text or ''}
+    <a tal:attributes="e.attrs" data-endpoint="${layout.qr_endpoint}"><i class="me-sm" tal:condition="e.icon|nothing" data-lucide="${e.icon}" aria-hidden="true"></i>${e.text or ''}
     </a>
     <tal:block metal:use-macro="layout.macros['modal']" tal:define="modal_id e.attrs['data-open'];">
         <tal:block metal:fill-slot="modal_body">
