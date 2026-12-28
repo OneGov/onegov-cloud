@@ -190,6 +190,7 @@ scan = "onegov"
 "onegov.swissvotes" = "onegov.swissvotes.upgrade"
 "onegov.ticket" = "onegov.ticket.upgrade"
 "onegov.town6" = "onegov.town6.upgrade"
+"onegov.town_bs" = "onegov.town_bs.upgrade"
 "onegov.translator_directory" = "onegov.translator_directory.upgrade"
 "onegov.user" = "onegov.user.upgrade"
 "onegov.winterthur" = "onegov.winterthur.upgrade"
@@ -292,6 +293,7 @@ packages = [
     "onegov.agency",
     "onegov.api",
     "onegov.async_http",
+    "onegov.bootstrap",
     "onegov.chat",
     "onegov.core",
     "onegov.directory",
@@ -328,6 +330,7 @@ packages = [
     "onegov.swissvotes",
     "onegov.ticket",
     "onegov.town6",
+    "onegov.town_bs",
     "onegov.translator_directory",
     "onegov.user",
     "onegov.websockets",
