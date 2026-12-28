@@ -1,7 +1,10 @@
 import json
 import logging
 from morepath import redirect
-from onegov.pas.importer.zug_kub_importer import import_zug_kub_data
+from onegov.pas.importer.zug_kub_importer import (
+    import_zug_kub_data,
+    is_serialization_conflict,
+)
 from onegov.pas.models import ImportLog
 from onegov.core.security import Private
 from onegov.core.utils import dictionary_to_binary
@@ -130,6 +133,9 @@ def handle_data_import(
             return redirect(request.link(self, name='pas-import'))
 
         except Exception as e:
+            if is_serialization_conflict(e):
+                # let more.transaction retry instead of swallowing the conflict
+                raise
             log.exception('Data import failed')
             # Provide a more user-friendly error message
             request.message(

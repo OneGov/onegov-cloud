@@ -17,6 +17,16 @@ if TYPE_CHECKING:
     )
 
 
+def is_serialization_conflict(exc: BaseException) -> bool:
+    """ True for a Postgres transaction-conflict (SQLSTATE class 40). Under
+    SERIALIZABLE these must propagate unchanged so more.transaction retries;
+    catching/logging/writing would defeat the retry and fail anyway (the
+    transaction is already aborted). """
+    orig = getattr(exc, 'orig', None)
+    sqlstate = getattr(orig, 'sqlstate', None)
+    return bool(sqlstate and sqlstate.startswith('40'))
+
+
 def _serialize_model_objects(obj_list: list[Any]) -> list[dict[str, Any]]:
     """Convert model objects to JSON-serializable dictionaries."""
     serialized = []
@@ -88,6 +98,7 @@ def import_zug_kub_data(
     log_status = 'failed'
     log_details: dict[str, Any] = {}
     final_error: Exception | None = None
+    conflict = False
 
     # Use provided logger or default to module logger
     if logger is None:
@@ -204,6 +215,10 @@ def import_zug_kub_data(
 
         log_status = 'completed'
     except Exception as e:
+        if is_serialization_conflict(e):
+            # let more.transaction retry; don't touch the aborted transaction
+            conflict = True
+            raise
         savepoint.rollback()
         final_error = e
         log_status = 'failed'
@@ -212,7 +227,7 @@ def import_zug_kub_data(
 
     finally:
         # Create ImportLog if requested (for web form imports)
-        if create_import_log:
+        if create_import_log and not conflict:
             try:
                 from onegov.pas.models import ImportLog
                 import_log = ImportLog(

@@ -10,7 +10,10 @@ from urllib.parse import urlparse, urlunparse
 from onegov.core.utils import binary_to_dictionary
 from onegov.pas.models.import_log import ImportLog
 from onegov.pas.views.data_import import load_and_concatenate_json
-from onegov.pas.importer.zug_kub_importer import import_zug_kub_data
+from onegov.pas.importer.zug_kub_importer import (
+    import_zug_kub_data,
+    is_serialization_conflict,
+)
 from onegov.pas.importer.types import OutputLogHandler
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -613,6 +616,7 @@ class KubImporter:
         organization_data: list[Any] = []
         membership_data: list[Any] = []
         import_results: dict[str, Any] = {}
+        conflict = False
 
         import_log = ImportLog(
             user_id=(
@@ -790,6 +794,10 @@ class KubImporter:
                 )
 
         except Exception as e:
+            if is_serialization_conflict(e):
+                # let more.transaction retry; don't touch the dead transaction
+                conflict = True
+                raise
             import_log.details.update({
                 'error': str(e),
                 'status': 'failed'
@@ -801,21 +809,23 @@ class KubImporter:
                 self.output.error(f'Import failed: {e}')
             raise
         finally:
-            # Always store output messages and source data for debugging
-            if hasattr(self.output, 'get_messages'):
-                output_messages = self.output.get_messages()  # type: ignore
-                import_log.details['output_messages'] = output_messages
-                flag_modified(import_log, 'details')
+            # skip on conflict: the transaction is aborted, writes would fail
+            if not conflict:
+                # Always store output messages and source data for debugging
+                if hasattr(self.output, 'get_messages'):
+                    output_messages = self.output.get_messages()  # type: ignore
+                    import_log.details['output_messages'] = output_messages
+                    flag_modified(import_log, 'details')
 
-            if import_log.import_type != 'automatic':
-                # Store response json for finding issues quickly, but
-                # not the automatic ones, as this would just fill up
-                # disk space
-                import_log.people_source = people_data
-                import_log.organizations_source = organization_data
-                import_log.memberships_source = membership_data
+                if import_log.import_type != 'automatic':
+                    # Store response json for finding issues quickly, but
+                    # not the automatic ones, as this would just fill up
+                    # disk space
+                    import_log.people_source = people_data
+                    import_log.organizations_source = organization_data
+                    import_log.memberships_source = membership_data
 
-            request.session.flush()
+                request.session.flush()
 
         return (
             import_results,
