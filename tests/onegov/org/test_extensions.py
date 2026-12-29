@@ -378,9 +378,8 @@ def test_contact_extension(org_app: TestOrgApp) -> None:
     )
 
     assert topic.contact_html == (
-        '<p><span class="title">'
-        'Steve Jobs</span></p>'
-        '<p><a href="mailto:steve@apple.com">steve@apple.com</a><br>'
+        '<p><span>Steve Jobs</span><br>'
+        '<a href="mailto:steve@apple.com">steve@apple.com</a><br>'
         '<a href="https://www.apple.com" rel="nofollow">'
         'https://www.apple.com</a>'
         '</p>'

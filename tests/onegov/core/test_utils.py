@@ -511,31 +511,33 @@ def test_to_html_ul() -> None:
             return "".join(f'<li>{i}</li>' for i in args)
         return f'<li>{args[0]}</li>'
 
+    # the first line is wrapped in a bare span so it can be styled as a title
     text = "\n".join(('Title', 'A'))
-    assert to_html_ul(text) == '<p>Title<br>A</p>'
+    assert to_html_ul(text) == '<p><span>Title</span><br>A</p>'
 
     text = "\n".join(('- Title', '-A', '-B'))
-    li_inner = li('Title', 'A', 'B')
+    li_inner = li('<span>Title</span>', 'A', 'B')
     assert to_html_ul(text) == f'<ul class="bulleted">{li_inner}</ul>'
 
     # list and paragraph combined
     text = "\n".join(('-A', 'B'))
-    assert to_html_ul(text) == f'<ul class="bulleted">{li("A")}</ul><p>B</p>'
+    assert to_html_ul(text) == (
+        f'<ul class="bulleted">{li("<span>A</span>")}</ul><p>B</p>'
+    )
     text = "\n".join(('A', '-B'))
-    assert to_html_ul(text) == f'<p>A</p><ul class="bulleted">{li("B")}</ul>'
-
-
-def test_to_html_ul_with_title() -> None:
-    # title is its own <p> so contact-panel CSS can tighten it (OGC-3748)
-    text = "\n".join(('Stadt Wil', 'Hauptstrasse 20', '9500 Wil'))
-    assert to_html_ul(text, with_title=True) == (
-        '<p><span class="title">Stadt Wil</span></p>'
-        '<p>Hauptstrasse 20<br>9500 Wil</p>'
+    assert to_html_ul(text) == (
+        f'<p><span>A</span></p><ul class="bulleted">{li("B")}</ul>'
     )
 
-    # without a title there is no title paragraph to tighten
-    assert to_html_ul(text, with_title=False) == (
-        '<p>Stadt Wil<br>Hauptstrasse 20<br>9500 Wil</p>'
+
+def test_to_html_ul_multiline() -> None:
+    # the first line is wrapped in a bare span, kept inline in the block
+    text = "\n".join(('Stadt Wil', 'Hauptstrasse 20', '9500 Wil'))
+    assert to_html_ul(text) == (
+        '<p><span>Stadt Wil</span><br>Hauptstrasse 20<br>9500 Wil</p>'
+    )
+    assert to_html_ul(text, convert_dashes=False) == (
+        '<p><span>Stadt Wil</span><br>Hauptstrasse 20<br>9500 Wil</p>'
     )
 
 
