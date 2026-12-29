@@ -156,8 +156,11 @@ def test_security_ticket_permissions(
         assert not permits(user, model, Secret)
 
     def assert_member(user: User, model: object) -> None:
+        # members (and managers downgraded to member via group permissions)
+        # may only reach the public ticket status page, not the management
+        # views that expose the submission data (OGC-3775)
         assert permits(user, model, Public)
-        assert permits(user, model, Personal)
+        assert not permits(user, model, Personal)
         assert not permits(user, model, Private)
         assert not permits(user, model, Secret)
 

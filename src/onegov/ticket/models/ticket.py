@@ -180,6 +180,9 @@ class Ticket(Base, TimestampMixin, ORMSearchable):
     #       so we just manually specify it for now.
     fts_type_title = TranslationString('Tickets', domain='onegov.org')
     fts_public = False
+    # tickets must never surface in the search of non-managers, who would
+    # otherwise reach the submission data through the result link (OGC-3775)
+    fts_access = 'private'
     fts_rank_modifier = 0.2
     fts_title_property = 'number'
     fts_properties = {
