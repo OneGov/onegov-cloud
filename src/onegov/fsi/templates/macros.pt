@@ -87,9 +87,8 @@
                 class="form-check-input"
                 type="checkbox"
                 role="switch"
-                tal:attributes="disabled python: not subscription.can_be_confirmed(request); checked completed; ic-post-to url|nothing"
-                ic_target="${switch_id}"
-                ic-trigger-on="click"
+                tal:attributes="disabled python: not subscription.can_be_confirmed(request); checked completed; hx-post url|nothing"
+                hx-swap="none"
         />
         <label class="form-check-label" for="${switch_id}"></label>
     </div>

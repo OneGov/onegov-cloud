@@ -167,7 +167,7 @@ class SubscriptionCollectionLayout(DefaultLayout):
             url=self.csrf_protected_url(
                 self.request.link(subscription)
             ),
-            attrs={'class': 'btn btn-sm btn-danger'},
+            attrs={'class': 'btn btn-sm btn-outline-danger'},
             traits=(
                 confirm,
                 Intercooler(

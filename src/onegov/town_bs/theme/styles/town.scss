@@ -78,16 +78,26 @@ input::placeholder {
     margin-bottom: 0;
 }
 
-.user-initials-small {
-    @include font-size($fs-2xs);
+.user-initials-small,
+.user-initials-large {
     color: white;
     font-weight: bold;
-    display:flex;
-    width: $s-xl;
-    height: $s-xl;
+    display: flex;
     align-items: center;
     justify-content: center;
     border-radius: $border-radius-pill;
+}
+
+.user-initials-small {
+    @include font-size($fs-2xs);
+    width: $s-xl;
+    height: $s-xl;
+}
+
+.user-initials-large {
+    @include font-size($fs-xs);
+    width: $s-3xl;
+    height: $s-3xl;
 }
 
 .news-item, .focus-item, .directory-item{

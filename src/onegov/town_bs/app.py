@@ -29,6 +29,9 @@ if TYPE_CHECKING:
 
 class TownBsApp(TownApp, BootstrapApp):
 
+    # Modules building on town_bs should turn this off
+    show_online_counter = True
+
     @property
     def framework_asset(self) -> str:
         return 'bootstrap'

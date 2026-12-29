@@ -63,7 +63,7 @@
                     </div>
                     <div class="col-12 col-md-4 offset-md-1">
                         <div class="sidebar-wrapper">
-                            <div class="bg-light p-xl rounded">
+                            <div class="bg-light-subtle p-xl rounded">
                                 <metal:b use-macro="layout.macros['role_snippet']" />
                             </div>
                         </div>
