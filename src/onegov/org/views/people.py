@@ -1,6 +1,7 @@
 import morepath
 from morepath.request import Response
 from sqlalchemy import and_, func, type_coerce
+from sqlalchemy.exc import InternalError, OperationalError
 from sqlalchemy.orm import undefer
 from onegov.core.orm.types import JSON
 from onegov.core.security import Public, Private
@@ -10,7 +11,7 @@ from onegov.org.forms import PersonForm
 from onegov.org.layout import PersonLayout, PersonCollectionLayout
 from onegov.org.models import AtoZ, Topic
 from onegov.people import Person, PersonCollection
-from onegov.search import SearchIndex, suppress_overcomplex_tsquery_error
+from onegov.search import SearchIndex
 from onegov.search.utils import language_from_locale
 from markupsafe import Markup
 
@@ -139,8 +140,11 @@ def view_people(
     query = people_by_organisation(query, selected_org, selected_sub_org)
     query = people_by_search_term(query, selected_search, request.locale)
     people: list[Person] = []
-    with suppress_overcomplex_tsquery_error(request.session):
+    try:
         people = query.all()
+    except (InternalError, OperationalError):
+        # over-complex tsquery; roll back the doomed transaction, show nothing
+        request.session.rollback()
 
     class AtoZPeople(AtoZ[Person]):
 

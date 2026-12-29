@@ -82,7 +82,6 @@ def test_pagination_without_search(things_session: Session) -> None:
 
     assert collection.subset_count == 5
     assert len(collection.batch) == 2  # batch_size
-    assert collection.search_aborted is False
 
 
 def test_pagination_with_search(things_session: Session) -> None:
@@ -91,7 +90,6 @@ def test_pagination_with_search(things_session: Session) -> None:
     # 'Paul' is an exact lexeme, so 'Paula' does not match
     assert collection.subset_count == 1
     assert {thing.name for thing in collection.batch} == {'Paul'}
-    assert collection.search_aborted is False
 
 
 def test_overcomplex_tsquery_degrades_to_empty(
@@ -99,11 +97,9 @@ def test_overcomplex_tsquery_degrades_to_empty(
 ) -> None:
     collection = ThingCollection(things_session, term=OVERCOMPLEX_TERM)
 
-    # instead of raising, the search degrades to an empty result ...
+    # instead of raising, the search degrades to an empty result
     assert collection.subset_count == 0
     assert collection.batch == ()
-    # ... and flags that it was aborted
-    assert collection.search_aborted is True
 
 
 def test_overcomplex_tsquery_rolls_back_session(
@@ -113,7 +109,6 @@ def test_overcomplex_tsquery_rolls_back_session(
 
     # trigger the aborted search
     assert collection.batch == ()
-    assert collection.search_aborted is True
 
     # the doomed transaction was rolled back, so the session works again
     assert things_session.query(Thing).count() == 5

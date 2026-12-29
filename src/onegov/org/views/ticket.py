@@ -1703,6 +1703,9 @@ def get_submitters(
 ) -> Iterator[Link]:
 
     all_submitters = self.for_submitter('*')
+    # drop the search term: the submitter facet is about who submitted, not
+    # the current search, so we avoid running the expensive tsquery twice
+    all_submitters.term = None
     if hasattr(self, 'request'):
         # ensure ticket permission filters are set
         all_submitters.request = self.request  # type: ignore[union-attr]
@@ -1763,16 +1766,10 @@ def view_tickets(
         'extra_parameters': self.extra_parameters,
     }
 
-    # force the search to run so we know whether it was aborted before we
-    # compute facets that would re-run (and re-abort on) the same tsquery
-    __ = self.subset_count
-
     groups = groups_by_handler_code(self)
     handlers = tuple(get_handlers(self, request, groups))
     owners = tuple(get_owners(self, request))
-    submitters = (
-        () if self.search_aborted else tuple(get_submitters(self, request))
-    )
+    submitters = tuple(get_submitters(self, request))
     filters = tuple(get_filters(self, request))
     handler = next((h for h in handlers if h.active), None)
     owner = next((o for o in owners if o.active), None)

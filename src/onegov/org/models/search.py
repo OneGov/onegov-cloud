@@ -52,7 +52,6 @@ class Search(SearchableModelPagination[Any]):
         self.plain = plain
         self.page = page  # page index
 
-        self.number_of_results: int | None = None
         self.session = request.session
 
     # for morepath link generation
@@ -119,9 +118,6 @@ class Search(SearchableModelPagination[Any]):
 
     @cached_property
     def available_results(self) -> int:
-        if self.number_of_results is None:
-            _ = self.batch
-            assert self.number_of_results is not None
         return self.number_of_results
 
     @property
@@ -159,28 +155,25 @@ class Search(SearchableModelPagination[Any]):
         )
 
     @cached_property
-    def batch(self) -> tuple[Any, ...]:
+    @suppress_overcomplex_tsquery_error(fallback=0)
+    def number_of_results(self) -> int:
         if not self.query.lstrip('#'):
-            self.number_of_results = 0
-            return ()
+            return 0
 
-        result: tuple[Any, ...] = ()
-        self.number_of_results = 0
-        self.search_aborted = True
-        with suppress_overcomplex_tsquery_error(self.session):
-            query = self.cached_subset
-            # compute the number of results for this query
-            self.number_of_results = (
-                query
-                # remove order for speed
-                .order_by(None)
-                .with_entities(func.count(SearchIndex.id))
-                .scalar()
-            )
-            if self.number_of_results:
-                result = self.load_batch(query)
-            self.search_aborted = False
-        return result
+        return (
+            self.cached_subset
+            # remove order for speed
+            .order_by(None)
+            .with_entities(func.count(SearchIndex.id))
+            .scalar()
+        )
+
+    @cached_property
+    @suppress_overcomplex_tsquery_error(fallback=())
+    def batch(self) -> tuple[Any, ...]:
+        if not self.number_of_results:
+            return ()
+        return self.load_batch(self.cached_subset)
 
     @cached_property
     def load_batch_results(self) -> tuple[Any, ...]:

@@ -8,9 +8,9 @@ from onegov.form import as_internal_id
 from onegov.org.app import OrgApp
 from onegov.org.models.directory import ExtendedDirectoryEntryCollection
 from onegov.org.models.search import Search
-from onegov.search import suppress_overcomplex_tsquery_error
 from onegov.search.search_index import SearchIndex
 from sqlalchemy import func
+from sqlalchemy.exc import InternalError, OperationalError
 from sqlalchemy.dialects.postgresql import array
 
 
@@ -72,13 +72,16 @@ class InlineDirectorySearch:
             & (DirectoryEntry.directory_id == self.directory.id)
         ).limit(100)  # TODO: We may be able to get rid of this limit
         entry_ids: tuple[UUID, ...] = ()
-        with suppress_overcomplex_tsquery_error(self.request.session):
+        try:
             entry_ids = tuple(
                 entry_id
                 for entry_id, in query.with_entities(
                     SearchIndex.owner_id_uuid
                 )
             )
+        except (InternalError, OperationalError):
+            # over-complex tsquery; roll back the doomed transaction, show none
+            self.request.session.rollback()
         return entry_ids
 
     def html(self, layout: DefaultLayout) -> Markup:

@@ -19,36 +19,23 @@ class SearchableModelPagination[M: DeclarativeBase](Pagination[M]):
     instead of erroring out the view. Subclasses only have to implement
     ``subset`` (and expose a ``session``) as with any pagination.
 
-    Once the search ran, ``search_aborted`` tells the view whether results
-    were degraded, so it can skip facet queries that would re-run (and re-
-    abort on) the same doomed tsquery.
-
     """
-
-    #: True once a search was aborted and its results degraded to empty.
-    search_aborted: bool = False
 
     if TYPE_CHECKING:
         # Provided by subclasses, usually as a plain instance attribute.
         session: Session
 
     @cached_property
+    @suppress_overcomplex_tsquery_error(fallback=0)
     def subset_count(self) -> int:
-        count = 0
-        self.search_aborted = True
-        with suppress_overcomplex_tsquery_error(self.session):
-            count = self.cached_subset.order_by(None).count()
-            self.search_aborted = False
-        return count
+        return self.cached_subset.order_by(None).count()
 
     @cached_property
+    @suppress_overcomplex_tsquery_error(fallback=())
     def batch(self) -> tuple[M, ...]:
-        batch: tuple[M, ...] = ()
-        self.search_aborted = True
-        with suppress_overcomplex_tsquery_error(self.session):
-            query = self.cached_subset.slice(
-                self.offset, self.offset + self.batch_size
-            )
-            batch = tuple(self.transform_batch_query(query))
-            self.search_aborted = False
-        return batch
+        if not self.subset_count:
+            return ()
+        query = self.cached_subset.slice(
+            self.offset, self.offset + self.batch_size
+        )
+        return tuple(self.transform_batch_query(query))
