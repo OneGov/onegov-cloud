@@ -106,7 +106,9 @@
             flex-shrink: 0;
         }
 
-        &:hover {
+        // Active: selected with the arrow keys, see typeahead.jsx
+        &:hover,
+        &.active {
             border-bottom-color: var(--styled-list-accent-color);
 
             .styled-list-link {
