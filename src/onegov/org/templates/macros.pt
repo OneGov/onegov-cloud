@@ -2602,7 +2602,7 @@
 </metal:inline_search>
 
 <metal:filter_form define-macro="filter_form">
-    <form action="${request.path_url}" method="GET"
+    <form action="${request.path_url}" method="GET" class="sidebar-filter-form"
           tal:define="urlencode import:urllib.parse.urlencode;
                       filters_active python: any(k in filter_form for k in request.GET);
                       reset_params python: [i for i in request.GET.items() if i[0] not in filter_form and i[0] not in ('page', 'keywords')];
@@ -2623,7 +2623,7 @@
             </li>
         </ul>
 
-        <input type="submit" value="Apply Filters" class="button" style="margin-right: 1rem" i18n:attributes="value" />
+        <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
         <a href="${reset_url}" class="button hollow" tal:condition="filters_active" i18n:translate>Reset</a>
     </form>
 </metal:filter_form>
