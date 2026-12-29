@@ -5,7 +5,7 @@
     <tal:b metal:fill-slot="content">
 
         <div class="grid-x grid-padding-x reverse-on-mobile wrapper">
-            <div class="cell medium-9 large-8 content">
+            <div class="cell medium-8 large-7 content">
                 <div tal:condition="directory.enable_map == 'everywhere'">
                     <div class="geojson-map directories-map"
                         data-geojson="${geojson}"
@@ -93,7 +93,7 @@
                 </div>
             </div>
 
-            <div class="cell medium-3 large-offset-1 sidebar">
+            <div class="cell large-4 medium-4 large-offset-1 sidebar">
                 <div class="sidebar-wrapper">
                     <div class="side-panel contact-panel" tal:condition="directory.contact_html">
                         <h3 i18n:translate>Contact</h3>
