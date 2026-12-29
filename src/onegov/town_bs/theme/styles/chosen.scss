@@ -1,0 +1,151 @@
+// Chosen generates its own markup, so bootstrap's form classes can't be used.
+// The doubled container class outweighs chosen.css, which is loaded later.
+.chosen-container.chosen-container {
+    font-size: $input-font-size;
+
+    // Field
+    .chosen-single,
+    .chosen-choices {
+        min-height: $form-floating-height;
+        padding: $form-floating-input-padding-t $form-floating-padding-x $form-floating-input-padding-b;
+        background: $input-bg;
+        border: $input-border-width solid $input-border-color;
+        border-radius: $input-border-radius;
+        box-shadow: none;
+        color: $input-color;
+        line-height: $form-floating-line-height;
+        transition: $input-transition;
+    }
+
+    &.chosen-container-active .chosen-single,
+    &.chosen-container-active .chosen-choices {
+        border-color: $input-focus-border-color;
+        border-radius: $input-border-radius;
+        box-shadow: $input-focus-box-shadow;
+    }
+
+    // Keep the indicator while the dropdown is open
+    &.chosen-container-active .chosen-single {
+        background-image: escape-svg($form-select-indicator);
+    }
+
+    .chosen-single {
+        height: auto;
+        padding-right: $form-select-indicator-padding;
+        background: $input-bg escape-svg($form-select-indicator) no-repeat $form-select-bg-position / $form-select-bg-size;
+
+        span {
+            margin-right: $s-md;
+        }
+
+        // Replaced by the bootstrap indicator
+        div {
+            display: none;
+        }
+
+        abbr {
+            top: calc(50% - 6px);
+            right: $form-select-indicator-padding;
+        }
+    }
+
+    // Selected options
+    .chosen-choices {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $s-xs;
+
+        li.search-choice {
+            display: flex;
+            align-items: center;
+            gap: $s-sm;
+            margin: $s-xs 0 0 0;
+            padding: $s-xs $s-sm;
+            background: $light-subtle;
+            border: 0;
+            border-radius: $border-radius-sm;
+            box-shadow: none;
+            color: $body-color;
+            line-height: $form-floating-line-height;
+
+            .search-choice-close {
+                position: static;
+                flex-shrink: 0;
+                width: .625rem;
+                height: .625rem;
+                // chosen.css forces its sprite with !important on high-dpi screens
+                background: escape-svg($btn-close-bg) center / contain no-repeat !important;
+                opacity: .4;
+
+                &:hover {
+                    opacity: 1;
+                }
+            }
+        }
+
+        li.search-choice-focus {
+            background: $light;
+        }
+
+        li.search-field input[type="text"] {
+            height: auto;
+            margin: 0;
+            color: $input-color;
+            font-family: inherit;
+            line-height: inherit;
+        }
+    }
+
+    // Dropdown
+    .chosen-drop {
+        margin-top: $s-xs;
+        overflow: hidden;
+        background: $dropdown-bg;
+        border: $dropdown-border-width solid $dropdown-border-color;
+        border-radius: $input-border-radius;
+        box-shadow: $dropdown-box-shadow;
+    }
+
+    .chosen-search {
+        padding: $s-sm;
+
+        input[type="text"] {
+            margin: 0;
+            padding: $input-padding-y $input-padding-x;
+            background: $input-bg !important;
+            border: $input-border-width solid $input-border-color;
+            border-radius: $border-radius-sm;
+            font-family: inherit;
+        }
+    }
+
+    .chosen-results {
+        margin: 0;
+        padding: 0;
+        color: $body-color;
+
+        li {
+            padding: $s-sm $form-floating-padding-x;
+            line-height: $form-floating-line-height;
+
+            &.group-option {
+                padding-left: $s-xl;
+            }
+
+            &.highlighted {
+                background: $light-subtle;
+                color: $body-color;
+            }
+
+            &.no-results {
+                background: none;
+                color: $body-secondary-color;
+            }
+        }
+    }
+
+    &.chosen-container-multi .chosen-results .result-selected {
+        color: $light;
+    }
+}

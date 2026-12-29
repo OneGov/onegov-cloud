@@ -109,6 +109,7 @@ class TownBsTheme(BootstrapBaseTheme):
             'navigation',
             'events_page',
             'forms_style',
+            'chosen',
             'search',
             'filters',
             'timeline',

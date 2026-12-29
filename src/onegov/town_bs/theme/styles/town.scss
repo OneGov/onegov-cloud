@@ -139,3 +139,17 @@ input::placeholder {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+/*
+    Hide the spam bot honeypot field
+*/
+form .field-roboter_falle {
+    display: none;
+}
+
+/*
+    Hide hidden fields
+*/
+form .field-hidden {
+    display: none;
+}
