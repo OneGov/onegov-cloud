@@ -124,7 +124,7 @@ def booking_order(
     return booking.score * - 1, booking.priority * -1, booking.id
 
 
-def unblockable[  # type: ignore[misc]
+def unblockable[
     BookingT: Booking | MatchableBooking,
     OrderT: SupportsHashableAndRichComparison = DefaultOrder
 ](
