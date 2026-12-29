@@ -58,3 +58,16 @@ $container-selectors: ".container, .container-fluid";
 .card-body > * > *:last-child {
   margin-bottom: 0 !important;
 }
+
+// Lists
+// Lists with a class (e.g. navigation, more-list) bring their own styling,
+// checkbox and radio lists have no marker
+ul:not([class], :has(> .form-check)),
+ul.bulleted {
+  padding-left: 1.25em;
+  list-style-type: '—\00a0';
+
+  > li::marker {
+    color: $primary;
+  }
+}
