@@ -275,6 +275,7 @@ def get_common_asset() -> Iterator[str]:
     yield 'aos.css'
     yield 'notifications.js'
     yield 'main_navigation_drilldown.js'
+    yield 'header_search.js'
     yield 'chosen_select_hierarchy.js'
     yield 'iframe_request_parameters.js'
     yield 'ai_formcoder.js'

@@ -114,7 +114,7 @@
                 <div class="collapse navbar-collapse" id="topNav">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item" tal:repeat="link links">
-                            <a class="nav-link link-light text-decoration-none small px-2" href="${link[1]}">${link[0] if link[0] else link[1]}</a>
+                            <a class="nav-link link-light text-decoration-none small px-sm" href="${link[1]}">${link[0] if link[0] else link[1]}</a>
                         </li>
                     </ul>
                 </div>
@@ -122,6 +122,16 @@
         </nav>
     </div>
 </metal:header_links>
+
+<!--! Online counter and menu, shown in the header and the open header search -->
+<metal:header_tools define-macro="header_tools" i18n:domain="onegov.town_bs">
+    <a tal:condition="request.app.has_forms" href="${layout.online_counter_url}" class="btn btn-primary" i18n:translate="">
+        Online Counter
+    </a>
+    <a tal:condition="top_navigation|layout.top_navigation" data-bs-toggle="offcanvas" href="#offCanvasMainMenu" role="button" aria-controls="offCanvasMainMenu">
+        <i data-lucide="menu"></i>
+    </a>
+</metal:header_tools>
 
 <metal:header_text define-macro="header_text">
     <div id="header_text" tal:condition="header_options['left_header_name']|nothing" class="bg-dark" tal:define="color header_options.get('left_header_color'); rem_size header_options.get('left_header_rem', 1)">
@@ -2865,22 +2875,22 @@
 
         <metal:b define-slot="before-submit" />
 
-        <div class="d-flex justify-content-between align-items-center mt-5" tal:condition="not: layout.edit_mode|False">
+        <div class="d-flex justify-content-between align-items-center mt-3xl" tal:condition="not: layout.edit_mode|False">
             <a tal:condition="not hide_cancel|False" class="text-muted text-decoration-none" href="#" data-back-link>
-            <i class="me-1" data-lucide="arrow-left"></i>
+            <i class="me-xs" data-lucide="arrow-left"></i>
             <span i18n:translate="">zurück</span>
             </a>
             <div class="ms-auto" tal:condition="cancel|nothing">
-            <a class="btn btn-outline-secondary me-2" href="${cancel}" role="button">
+            <a class="btn btn-outline-secondary me-sm" href="${cancel}" role="button">
                 <tal:b condition="not:cancel_text|nothing" i18n:translate="">Cancel</tal:b>
                 <tal:b condition="cancel_text|nothing">${cancel_text}</tal:b>
             </a>
             </div>
             <tal:b condition="not: button_text|nothing">
-            <input type="submit" value="Continue" class="btn btn-dark rounded-pill px-4" i18n:attributes="value">
+            <input type="submit" value="Continue" class="btn btn-dark rounded-pill px-lg" i18n:attributes="value">
             </tal:b>
             <tal:b condition="button_text|nothing">
-            <input type="submit" value="${button_text}" class="btn btn-dark rounded-pill px-4" role="button">
+            <input type="submit" value="${button_text}" class="btn btn-dark rounded-pill px-lg" role="button">
             </tal:b>
         </div>
     </form>
@@ -3986,7 +3996,7 @@
 </metal:inline_search>
 
 <metal:typeahead define-macro="typeahead_container">
-    <div class="typeahead position-absolute top-100 start-0 mt-2 z-3 bg-white rounded-2 shadow-sm overflow-hidden">
+    <div class="typeahead position-absolute top-100 start-0 mt-sm z-3 bg-white rounded-2 shadow-sm overflow-hidden">
         <div data-typeahead-container></div>
     </div>
 </metal:typeahead>

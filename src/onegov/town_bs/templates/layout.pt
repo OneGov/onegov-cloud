@@ -42,23 +42,33 @@
 
 <body id="${layout.page_id}" class="${' '.join(cls for cls in layout.body_classes)} town-6 d-flex flex-column min-vh-100" data-default-marker-color="${layout.primary_color}" data-default-lat="${layout.default_map_view.lat|nothing}" data-default-lon="${layout.default_map_view.lon|nothing}" data-default-zoom="${layout.default_map_view.zoom|nothing}" tal:attributes="layout.custom_body_attributes">
 
-    <div id="searchModal" class="modal fade" tabindex="-1" aria-labelledby="searchModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+    <div id="searchModal" class="modal fade header-search" tabindex="-1" aria-label="Search" i18n:attributes="aria-label" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen-lg-down">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h1 id="searchModalLabel" class="modal-title">Search</h1>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form class="searchbox header-searchbox" action="${layout.search_url}" method="GET" data-typeahead="on" data-typeahead-source="${layout.suggestions_url}" data-typeahead-target="${layout.search_url}" data-typeahead-all-results="All results" i18n:attributes="data-typeahead-all-results">
-                        <div class="input-group">
-                            <input id="search" class="form-control" type="search" data-typeahead-subject name="q" autocomplete="off" autocorrect="off" required maxlength="200" placeholder="Search term" i18n:attributes="placeholder">
-                            <button class="btn btn-primary" type="submit">
-                                <i data-lucide="search"></i>
-                            </button>
+                <div class="container py-md">
+                    <div class="header-search-grid">
+                        <a class="navbar-brand" href="${layout.homepage_url}" tal:define="logo_url layout.org.logo_url|nothing" aria-label="Back to the homepage" i18n:attributes="aria-label">
+                            <img tal:condition="logo_url" height="100" src="${layout.org.logo_url}" alt="Logo" title="${layout.org.title}" i18n:attributes="alt"/>
+                            <div tal:condition="not:logo_url" metal:use-macro="layout.svg['default_logo']"></div>
+                        </a>
+                        <form class="searchbox header-searchbox" action="${layout.search_url}" method="GET" data-typeahead="on" data-typeahead-source="${layout.suggestions_url}" data-typeahead-target="${layout.search_url}" data-typeahead-all-results="All results" i18n:attributes="data-typeahead-all-results">
+                            <div class="header-search-field">
+                                <label for="header-search-input" class="text-primary fs-lg d-flex">
+                                    <i data-lucide="search" aria-hidden="true"></i>
+                                    <span class="visually-hidden" i18n:translate="">Search term</span>
+                                </label>
+                                <input id="header-search-input" class="form-control" type="search" data-typeahead-subject name="q" autocomplete="off" autocorrect="off" required maxlength="200" placeholder="Search term" i18n:attributes="placeholder">
+                                <button class="btn btn-primary btn-sm" type="submit" i18n:translate="">Search</button>
+                            </div>
+                            <div class="typeahead">
+                                <div data-typeahead-container></div>
+                            </div>
+                        </form>
+                        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="modal" aria-label="Close" i18n:attributes="aria-label"></button>
+                        <div class="header-search-tools d-none d-lg-flex align-items-center gap-md fs-lg">
+                            <metal:b use-macro="layout.macros['header_tools']"/>
                         </div>
-                        <metal:b use-macro="layout.macros['typeahead_container']"/>
-                    </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -119,7 +129,7 @@
                         <tal:b metal:use-macro="layout.macros['header_links']"></tal:b>
                     </tal:b>
 
-                    <nav class="main-menu navbar sticky-top navbar-light bg-white py-3">
+                    <nav class="main-menu navbar sticky-top navbar-light bg-white py-md">
                         <div class="container align-items-end">
 
                             <a class="navbar-brand" href="${layout.homepage_url}" tal:define="logo_url layout.org.logo_url|nothing" aria-label="Back to the homepage" i18n:attributes="aria-label">
@@ -127,17 +137,11 @@
                                 <div tal:condition="not:logo_url" metal:use-macro="layout.svg['default_logo']"></div>
                             </a>
 
-                            <div class="d-flex align-items-center gap-3 fs-lg">
+                            <div class="d-flex align-items-center gap-md fs-lg">
                                 <a href="#" class="" data-bs-toggle="modal" data-bs-target="#searchModal">
                                     <i data-lucide="search"></i>
                                 </a>
-                                <a tal:condition="request.app.has_forms" href="${layout.online_counter_url}" class="btn btn-primary" i18n:translate="">
-                                    Online Counter
-                                </a>
-                                <a tal:condition="top_navigation|layout.top_navigation" data-bs-toggle="offcanvas" href="#offCanvasMainMenu" role="button" aria-controls="offCanvasMainMenu">
-                                    <i data-lucide="menu"></i>
-                                </a>
-
+                                <metal:b use-macro="layout.macros['header_tools']"/>
                             </div>
 
                         </div>

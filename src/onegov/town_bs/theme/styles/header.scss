@@ -7,3 +7,111 @@
 #navbarGlobals ul {
     z-index: $zindex-fixed;
 }
+
+// Header search: on desktop it covers the header, while everything above
+// stays usable. On smaller screens it covers everything.
+@include media-breakpoint-up(lg) {
+    .header-search-open {
+        .header-search,
+        .modal-backdrop {
+            top: var(--header-search-top, 0);
+            height: calc(100% - var(--header-search-top, 0px));
+        }
+
+        // The dropdowns open on top of the search
+        #globals {
+            position: relative;
+            z-index: $zindex-modal + 1;
+        }
+    }
+}
+
+.header-search {
+    .modal-dialog {
+        max-width: none;
+        margin: 0;
+        transform: none !important;
+    }
+
+    .modal-content {
+        border: 0;
+        border-radius: 0;
+        padding-right: var(--header-search-scrollbar, 0);
+    }
+
+    .header-search-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+
+        @include media-breakpoint-up(lg) {
+            grid-template-columns: auto 1fr auto;
+            column-gap: $s-lg;
+        }
+    }
+
+    // Same height as in the header, so the logo stays in place
+    .navbar-brand {
+        padding-block: $navbar-brand-padding-y;
+    }
+
+    // The field and the typeahead are placed on the grid
+    form {
+        display: contents;
+    }
+
+    .btn-close {
+        grid-row: 1;
+        grid-column: -2;
+    }
+
+    .header-search-tools {
+        grid-row: 1;
+        grid-column: 3;
+        align-self: end;
+    }
+
+    .header-search-field {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: $s-md;
+        margin-top: $s-lg;
+        padding-bottom: $s-sm;
+        border-bottom: 2px solid $primary;
+
+        .form-control {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            box-shadow: none;
+        }
+
+        @include media-breakpoint-up(lg) {
+            grid-row: 1;
+            grid-column: 2;
+            align-self: end;
+            margin-top: 0;
+        }
+    }
+
+    .typeahead {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        width: auto;
+        // The results line up with the field
+        margin: $s-md (-$s-lg) 0;
+
+        @include media-breakpoint-up(lg) {
+            grid-row: 2;
+            grid-column: 2;
+            max-width: 50%;
+        }
+
+        &:not(:has([data-typeahead-container] > *)) {
+            display: none;
+        }
+    }
+}

@@ -15,7 +15,7 @@
                        role="combobox" aria-autocomplete="list"
                        aria-controls="settings-search-results"
                        aria-expanded="false" />
-                <div class="typeahead max-height-4xl overflow-y-auto position-absolute top-100 start-0 mt-2 z-3 bg-white rounded-2 shadow-sm px-lg pt-sm pb-lg"
+                <div class="typeahead max-height-4xl overflow-y-auto position-absolute top-100 start-0 mt-sm z-3 bg-white rounded-2 shadow-sm px-lg pt-sm pb-lg"
                      data-settings-search-results="" hidden="hidden">
                     <ul id="settings-search-results" class="styled-list mt-0" role="listbox">
                         <tal:s tal:repeat="setting settings_search_results">
@@ -67,7 +67,7 @@
             <div tal:repeat="item settings_by_category"
                  class="settings-category">
                 <h2 class="h3 mt-xl" tal:content="item[0]" />
-                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3">
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-md">
                     <div tal:repeat="setting item[1]" class="${setting.name} col" data-settings-item="">
                         <a class="link-underline link-underline-opacity-0 " href="${setting.link}">
                             <div class="card border-hover">
