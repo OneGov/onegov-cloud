@@ -5,7 +5,11 @@ from onegov.core.security import Personal
 from onegov.core.security import Private
 from onegov.core.security import Public
 from onegov.core.security import Secret
+from onegov.org.models import DirectorySubmissionAction
+from onegov.org.models import TicketNote
+from onegov.pay import Payment
 from onegov.ticket import Ticket
+from onegov.ticket import TicketInvoice
 from onegov.ticket import TicketPermission
 from onegov.user.models import User
 from onegov.user.models import UserGroup
@@ -485,3 +489,48 @@ def test_security_ticket_permissions(
     for group_name in groups:
         assert_visible_tickets(f'{group_name}-member', [], status=403)
         assert_visible_tickets(f'{group_name}-anonymous', [], status=403)
+
+
+def test_security_ticket_related_model_permissions(
+    client: Client[TestOrgApp]
+) -> None:
+    # OGC-3775: Payment, TicketInvoice, TicketNote and DirectorySubmission-
+    # Action delegate their permissions to the ticket they belong to, so a
+    # member must not reach ticket data through any of them either
+    app = client.app
+
+    def permits(role: str, model: object, permission: object) -> bool:
+        return app._permits(
+            Identity(
+                uid='x',
+                userid='x@example.org',
+                groupids=frozenset(),
+                role=role,
+                application_id=app.application_id
+            ),
+            model,
+            permission
+        )
+
+    # a transient, unrestricted ticket is enough: the rule only reads its
+    # attributes, so nothing has to be flushed
+    ticket = Ticket(handler_code='EVN', group='')
+
+    note = TicketNote(channel_id='EVN-1')
+    payment = Payment()
+    invoice = TicketInvoice()
+    dsa = DirectorySubmissionAction(app.session(), uuid4(), 'accept', uuid4())
+
+    for related in (note, payment, invoice, dsa):
+        related.ticket = ticket  # type:ignore[attr-defined]
+
+        # member: only the public status page, never the ticket data
+        assert permits('member', related, Public)
+        assert not permits('member', related, Personal)
+        assert not permits('member', related, Private)
+        assert not permits('member', related, Secret)
+
+        # managers still reach them
+        assert permits('editor', related, Personal)
+        assert permits('editor', related, Private)
+        assert permits('admin', related, Secret)
