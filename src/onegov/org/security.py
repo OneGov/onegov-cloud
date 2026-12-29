@@ -93,10 +93,7 @@ def has_permission_ticket(
     if role == 'member':
         if getattr(model, 'access', None) == 'private':
             return False
-        # members (and managers downgraded to member via group permissions)
-        # may only reach the public status page of a ticket, never its
-        # management views, which would otherwise leak the submission data
-        # (OGC-3775)
+        # members only get the public status page, not data views
         return permission is Public
 
     # Supporter has elevated permissions for tickets

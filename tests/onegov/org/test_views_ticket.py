@@ -293,10 +293,8 @@ def test_tickets_search(client_with_fts: Client) -> None:
 def test_member_cannot_access_tickets_via_search(
     client_with_fts: Client
 ) -> None:
-    # OGC-3775 (VDP report): a user with the role "member" gets HTTP 403 on
-    # the ticket list. The site search must not surface tickets to that user,
-    # and the direct ticket link (and its PDF export) must be forbidden too -
-    # otherwise the member reads the full submission and contact data.
+    # OGC-3775: a member gets 403 on the ticket list, so search, the direct
+    # link and the PDF export must not expose tickets to them either
     client = client_with_fts
     client.login_editor()
 
@@ -315,29 +313,24 @@ def test_member_cannot_access_tickets_via_search(
     form_page.form['name'] = 'Hans Geheim'
     form_page.form.submit().follow().form.submit().follow()
 
-    # grab the ticket url as the editor sees it
+    # ticket url as the editor sees it
     client.login_editor()
     tickets_page = client.get('/tickets/ALL/open')
     ticket_url = tickets_page.pyquery('tr.ticket a').attr('href')
     assert ticket_url
     client.logout()
 
-    # now act as a plain member
     client.login_member()
 
-    # the ticket list itself is forbidden
+    # list, search, direct link and pdf must all stay closed to the member
     assert client.get('/tickets/ALL/open', expect_errors=True).status_code \
         == 403
 
-    # the site search must not leak the ticket or the citizen's data
     search_page = client.get('/search?q=Wohnsitzbestaetigung')
     assert 'Hans Geheim' not in search_page
     assert ticket_url not in search_page
 
-    # the direct link to the ticket must be forbidden too
     assert client.get(ticket_url, expect_errors=True).status_code == 403
-
-    # as must the PDF export
     assert client.get(
         ticket_url + '/pdf', expect_errors=True
     ).status_code == 403
