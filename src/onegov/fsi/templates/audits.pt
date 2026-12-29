@@ -23,7 +23,7 @@
         </div>
         <div class="row d-print-none mb-lg">
             <div class="col-12 col-md-8">
-                <a class="btn btn-primary ${'' if email_recipients else 'disabled'}" tal:attributes="href python: f'mailto:{email_recipients}?subject={subject}' if email_recipients else None; aria-disabled python: None if email_recipients else 'true'"><i data-lucide="mail" class="me-sm" aria-hidden="true"></i><tal:b i18n:translate>Reminder mails</tal:b></a>
+                <a class="btn btn-primary mb-md ${'' if email_recipients else 'disabled'}" tal:attributes="href python: f'mailto:{email_recipients}?subject={subject}' if email_recipients else None; aria-disabled python: None if email_recipients else 'true'"><i data-lucide="mail" class="me-sm" aria-hidden="true"></i><tal:b i18n:translate>Reminder mails</tal:b></a>
                 <p tal:condition="email_recipients" i18n:translate>Opens an empty message in your mail program with the course participants filtered visibly here, who have neither attended the course due nor are registered (next attendance).</p>
                 <p tal:condition="not email_recipients" i18n:translate>Select one or more organizations. If people in the filtered view have neither attended the due course nor are registered (next attendance), the button can be used to send a reminder email to them.</p>
             </div>
