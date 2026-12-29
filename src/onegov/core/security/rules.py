@@ -1,5 +1,6 @@
 from onegov.core.cronjobs import Job
 from onegov.core.framework import Framework
+from onegov.core.security import Private
 from onegov.core.security import Public
 from webob.exc import HTTPException
 
@@ -53,15 +54,17 @@ def has_permission_logged_in(
         the identity needs to implement a role property
     """
 
-    # basic members are mostly treated like anonymous users
-    if identity.role == 'member':
+    permissions = getattr(app.settings.roles, identity.role)
+
+    # roles without Private access are mostly treated like anonymous users
+    if Private not in permissions:
         if getattr(model, 'access', None) == 'private':
             return False
 
         if getattr(model, 'published', None) is False:
             return False
 
-    return permission in getattr(app.settings.roles, identity.role)
+    return permission in permissions
 
 
 @Framework.permission_rule(

@@ -2,7 +2,7 @@ from onegov.activity.models import Attendee
 from onegov.core.collection import GenericCollection
 
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import date
     from onegov.user import User
@@ -34,7 +34,8 @@ class AttendeeCollection(GenericCollection[Attendee, 'UUID']):
         address: str | None = None,
         zip_code: str | None = None,
         place: str | None = None,
-        political_municipality: str | None = None
+        political_municipality: str | None = None,
+        data: dict[str, Any] | None = None
     ) -> Attendee:
 
         return super().add(
@@ -48,5 +49,6 @@ class AttendeeCollection(GenericCollection[Attendee, 'UUID']):
             address=address,
             zip_code=zip_code,
             place=place,
-            political_municipality=political_municipality
+            political_municipality=political_municipality,
+            data=data or {}
         )

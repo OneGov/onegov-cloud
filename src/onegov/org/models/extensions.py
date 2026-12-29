@@ -271,7 +271,7 @@ class ContactExtension(ContentExtension):
 
         # update cache
         self.__dict__['contact_html'] = to_html_ul(
-            value, convert_dashes=True, with_title=True
+            value, convert_dashes=True
         ) if value is not None else None
 
     inherit_contact: dict_property[bool] = content_property(default=False)
@@ -313,7 +313,7 @@ class ContactExtension(ContentExtension):
 
         if contact is None:
             return None
-        return to_html_ul(contact, convert_dashes=True, with_title=True)
+        return to_html_ul(contact, convert_dashes=True)
 
     def extend_form[T: Form](
         self,

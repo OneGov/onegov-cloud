@@ -792,6 +792,28 @@ class CoreRequest(
         return self.current_role in roles
 
     @cached_property
+    def available_accesses(self) -> tuple[str, ...]:
+        """ The access levels of the models that should be listed for the
+        current user. An empty tuple means that there are no restrictions.
+
+        This is derived from the permissions of the current role, so it stays
+        consistent with the default permission rules, regardless of which
+        roles have been configured. Like in those rules, unpublished models
+        should only be listed if there are no restrictions.
+
+        """
+        role = self.current_role
+        if role is None:
+            return ('mtan', 'public')
+
+        if self.app.modules.security.Private in getattr(
+            self.app.settings.roles, role
+        ):
+            return ()
+
+        return ('member', 'mtan', 'public')
+
+    @cached_property
     def csrf_salt(self) -> str:
         if not self.browser_session.has('csrf_salt'):
             self.browser_session['csrf_salt'] = random_token()

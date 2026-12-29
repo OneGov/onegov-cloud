@@ -355,16 +355,8 @@ class PoliticalBusinessCollection(
             and self.page == other.page
         )
 
-    @property
-    def available_accesses(self) -> tuple[str, ...]:
-        if self.request.is_manager:
-            return ()
-        if self.request.is_member:
-            return ('member', 'mtan', 'public')
-        return ('mtan', 'public')
-
     def is_listed(self, business: PoliticalBusiness) -> bool:
-        accesses = self.available_accesses
+        accesses = self.request.available_accesses
         return not accesses or (
             business.access in accesses and business.published
         )
@@ -374,7 +366,7 @@ class PoliticalBusinessCollection(
         include_unlisted: bool = False,
     ) -> Query[PoliticalBusiness]:
         query = super().query()
-        available_accesses = self.available_accesses
+        available_accesses = self.request.available_accesses
 
         if include_unlisted and available_accesses:
             available_accesses += ('secret', 'secret_mtan')
@@ -387,8 +379,6 @@ class PoliticalBusinessCollection(
                 ),
                 PoliticalBusiness.meta['access'].is_(None)
             ))
-
-        if not self.request.is_manager:
             query = query.filter(PoliticalBusiness.published.is_(True))
 
         if self.term:

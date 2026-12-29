@@ -760,6 +760,11 @@ def test_ticket_notes(client: Client) -> None:
     assert page.cache_control.private
     assert client.spawn().get(file_url, expect_errors=True).status_code == 404
 
+    # supporters do
+    supporter = client.spawn()
+    supporter.login_supporter()
+    assert supporter.get(file_url).body == b"Proof"
+
     # make sure we see it in the timeline as well
     page = client.get('/timeline')
     assert "The profile is actually okay" in page

@@ -6,6 +6,7 @@ from onegov.api.models import ApiEndpoint, ApiEndpointItem
 from onegov.api.models import ApiException, ApiInvalidParamException
 from onegov.core.collection import Pagination
 from onegov.core.converters import extended_date_decode
+from onegov.core.orm.mixins import UTCPublicationMixin
 from onegov.event.collections import OccurrenceCollection
 from onegov.event.models import Event, Occurrence
 from onegov.form import Form, FormCollection
@@ -69,13 +70,7 @@ def apply_visibility_filters[T: DeclarativeBase](
     query: Query[T],
     model_class: type[T],
 ) -> Query[T]:
-    available_accesses: tuple[str, ...]
-    if request.is_manager:
-        available_accesses = ()  # can see everything
-    elif request.is_member:
-        available_accesses = ('member', 'mtan', 'public')
-    else:
-        available_accesses = ('mtan', 'public')
+    available_accesses = request.available_accesses
     if hasattr(model_class, 'meta') and available_accesses:
         query = query.filter(or_(
             *(
@@ -85,15 +80,8 @@ def apply_visibility_filters[T: DeclarativeBase](
             model_class.meta['access'].is_(None)  # type: ignore[attr-defined]
         ))
 
-    if (
-        not request.is_manager
-        and hasattr(model_class, 'publication_started')
-        and hasattr(model_class, 'publication_ended')
-    ):
-        query = query.filter(
-            model_class.publication_started == True,  # type: ignore[attr-defined]
-            model_class.publication_ended == False  # type: ignore[attr-defined]
-        )
+    if available_accesses and issubclass(model_class, UTCPublicationMixin):
+        query = query.filter(model_class.published)  # type: ignore[unreachable]
 
     return query
 
@@ -319,17 +307,10 @@ class EventApiEndpoint(ApiEndpoint['Occurrence', UUID]):
     #       step is sufficient for determining the filters.
     @cached_property
     def _base_collection(self) -> OccurrenceCollection:
-        available_accesses: tuple[str, ...]
-        if self.request.is_manager:
-            available_accesses = ()  # can see everything
-        elif self.request.is_member:
-            available_accesses = ('member', 'mtan', 'public')
-        else:
-            available_accesses = ('mtan', 'public')
         result = OccurrenceCollection(
             self.session,
             page=self.page or 0,
-            available_accesses=available_accesses
+            available_accesses=self.request.available_accesses
         )
         result.batch_size = self.batch_size
 

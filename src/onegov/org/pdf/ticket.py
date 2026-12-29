@@ -305,7 +305,7 @@ class TicketPdf(TicketBasePdf):
         else:
             subject = ticket.title
 
-        submitter = ticket_submitter(ticket)
+        submitter = ticket_submitter(ticket) or ''
         ticket_state = self.translate(TICKET_STATES[ticket.state])
         owner = ticket.user.username if ticket.user else ''
 

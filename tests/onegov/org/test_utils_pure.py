@@ -49,6 +49,8 @@ def test_render_time_range() -> None:
 
 def test_complete_url() -> None:
     assert complete_url(None) is None
+    assert complete_url('') is None
+    assert complete_url('   ') is None
     assert complete_url('https://') is None
     assert complete_url('https://keine') is None
     assert complete_url('http://example.org') == 'http://example.org'

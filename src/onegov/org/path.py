@@ -421,7 +421,7 @@ def get_file_for_org(
     )
 
     if obj.type in protected_filetypes and not public_ticket_attachment:
-        if not request.has_role('editor', 'admin'):
+        if not (request.is_manager or request.is_supporter):
             obj = None
         else:
             @request.after
@@ -872,12 +872,6 @@ def get_occurrences(
                     values.append(value)
         filter_keywords |= get_keywords
 
-    role = getattr(request.identity, 'role', 'anonymous')
-    available_accesses = {
-        'admin': (),  # can see everything
-        'editor': (),  # can see everything
-        'member': ('member', 'mtan', 'public')
-    }.get(role, ('mtan', 'public'))
     return OccurrenceCollection(
         app.session(),
         page=page,
@@ -887,7 +881,7 @@ def get_occurrences(
         tags=tags,
         filter_keywords=filter_keywords,
         locations=locations,
-        available_accesses=available_accesses,
+        available_accesses=request.available_accesses,
         search_widget=search_widget,
     )
 

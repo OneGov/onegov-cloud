@@ -3,13 +3,15 @@ from onegov.core.security import Secret
 from onegov.feriennet import _
 from onegov.feriennet.app import FeriennetApp
 from onegov.feriennet.const import DEFAULT_DONATION_AMOUNTS
+from onegov.feriennet.forms import AttendeeForm, AttendeeSignupForm
 from onegov.feriennet.qrbill import beneficiary_to_creditor
 from onegov.feriennet.qrbill import qr_iban
 from onegov.feriennet.qrbill import swiss_iban
 from onegov.feriennet.utils import format_donation_amounts
 from onegov.feriennet.utils import parse_donation_amounts
 from onegov.form import Form
-from onegov.form.fields import MultiCheckboxField, PanelField
+from onegov.form.fields import MultiCheckboxField, PanelField, FormcodeField
+from onegov.form.parser import ParsedForm
 from onegov.form.validators import Stdnum
 from onegov.org.forms.fields import HtmlField
 from onegov.org.models import Organisation
@@ -22,6 +24,7 @@ from wtforms.fields import SelectChoice
 from wtforms.fields import StringField
 from wtforms.fields import TextAreaField
 from wtforms.fields import URLField
+from wtforms.fields.core import UnboundField
 from wtforms.validators import InputRequired
 from wtforms.validators import URL
 from wtforms.validators import Optional
@@ -34,6 +37,16 @@ if TYPE_CHECKING:
     from onegov.core.types import RenderData
     from onegov.feriennet.request import FeriennetRequest
     from webob import Response
+
+
+# the additional attendee fields must not clash with the existing fields
+# of the attendee forms
+RESERVED_ATTENDEE_FIELDS = frozenset({
+    name
+    for form_class in (AttendeeForm, AttendeeSignupForm)
+    for name in dir(form_class)
+    if isinstance(getattr(form_class, name), UnboundField)
+} | {'name', 'additional_fields', 'additional_data'})
 
 
 class FeriennetSettingsForm(Form):
@@ -92,8 +105,20 @@ class FeriennetSettingsForm(Form):
 
     require_swisspass = BooleanField(
         label=_('Require a SwissPass ID of attendees'),
-        fieldset=_('SwissPass ID'),
+        fieldset=_('Attendees'),
         default=False
+    )
+
+    additional_attendee_fields = FormcodeField(
+        label=_('Definition for extra fields of attendees'),
+        description=_(
+            'You can use the plus button to add new fields and then rename '
+            'them as you need.'),
+        name='definition',
+        fieldset=_('Attendees'),
+        require_email_field=False,
+        reserved_fields=RESERVED_ATTENDEE_FIELDS,
+        validators=[Optional()],
     )
 
     cancellation_conditions = HtmlField(
@@ -342,6 +367,11 @@ class FeriennetSettingsForm(Form):
 
             self[attr].data = value
 
+        definition = obj.meta.get('additional_attendee_fields_json')
+        self.additional_attendee_fields.data = (
+            ParsedForm.model_validate(definition) if definition else None
+        )
+
     def populate_obj(self, obj: Organisation) -> None:  # type:ignore[override]
 
         attributes = (
@@ -368,7 +398,13 @@ class FeriennetSettingsForm(Form):
             'after_status_list_text'
         )
 
-        super().populate_obj(obj, exclude=attributes)
+        super().populate_obj(
+            obj, exclude=(*attributes, 'additional_attendee_fields'))
+
+        parsed = self.additional_attendee_fields.data
+        obj.meta['additional_attendee_fields_json'] = (
+            parsed.model_dump(mode='json') if parsed else None
+        )
 
         for attr in attributes:
             value = self[attr].data

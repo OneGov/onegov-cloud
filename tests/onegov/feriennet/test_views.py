@@ -8,7 +8,7 @@ import transaction
 from datetime import datetime, timedelta, date, time
 from freezegun import freeze_time
 from onegov.activity import Booking, BookingPeriodInvoice, ActivityInvoiceItem
-from onegov.activity import Activity
+from onegov.activity import Activity, Attendee
 from onegov.activity.types import BoundedIntegerRange
 from onegov.activity.utils import generate_xml
 from onegov.core.custom import json
@@ -2009,6 +2009,105 @@ def test_userprofile_carpooling_disabled(
     assert profile.form['show_contact_data_to_others'].checked is consent
     assert profile.form['place'].value == 'New Place'
     assert profile.form['organisation'].value == 'Parent Organisation'
+
+
+def test_attendee_additional_fields(
+    client: Client,
+    scenario: Scenario
+) -> None:
+
+    scenario.add_period(title="2019", confirmed=True, finalized=False,
+                        phase="booking")
+    scenario.add_activity(title="Drawing", state='accepted')
+    scenario.add_occasion(cost=100)
+    scenario.commit()
+
+    client.login_admin()
+    client.fill_out_profile()
+
+    # existing attendee fields are reserved
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = 'Notes = ___'
+    page = settings.form.submit()
+    assert 'ist ein reservierter Name' in page
+
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = (
+        '# Weitere Angaben\n'
+        'Allergien = ___\n'
+        'T-Shirt Grösse *=\n'
+        '    ( ) S\n'
+        '    ( ) M\n'
+    )
+    settings.form.submit().follow()
+    assert 'Allergien = ___' in client.get(
+        '/feriennet-settings').form['definition'].value
+
+    # the fields are not part of the userprofile
+    profile = client.get('/userprofile')
+    assert 'weitere_angaben_allergien' not in profile.form.fields
+
+    # the fields are only shown when adding a new attendee
+    page = client.get('/activities').click('Drawing').click('Anmelden')
+    assert 'Weitere Angaben' in page
+    field = page.pyquery('#weitere_angaben_allergien')
+    assert field.attr('data-depends-on') == 'attendee/other'
+
+    # the administrative fields stay at the end of the form
+    fields = list(page.form.fields)
+    assert fields.index('weitere_angaben_allergien') < fields.index(
+        'ignore_age')
+
+    page.form['attendee'] = 'other'
+    page.form['first_name'] = 'Susan'
+    page.form['last_name'] = 'Golding'
+    page.form['birth_date'] = date.today() - timedelta(weeks=-12 * 52)
+    page.form['gender'] = 'female'
+    page.form['ignore_age'] = 'y'
+    page.form['weitere_angaben_allergien'] = 'Nüsse'
+    page.form['weitere_angaben_t_shirt_grosse'] = 'M'
+    page = page.form.submit().follow()
+    assert "war erfolgreich" in page
+
+    attendee = scenario.session.query(Attendee).one()
+    attendee_id = attendee.id
+    assert attendee.data == {
+        'weitere_angaben_allergien': 'Nüsse',
+        'weitere_angaben_t_shirt_grosse': 'M',
+    }
+    scenario.commit()
+
+    # the values can be edited on the attendee
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Nüsse'
+    assert page.form['weitere_angaben_t_shirt_grosse'].value == 'M'
+    page.form['weitere_angaben_allergien'] = 'Keine'
+    page.form.submit()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert page.form['weitere_angaben_allergien'].value == 'Keine'
+
+    # the values are part of the bookings export
+    page = client.get('/export/buchungen')
+    page.form['file_format'] = 'json'
+    data = page.form.submit().json
+    assert data[0]['Teilnehmende Weitere Angaben/Allergien'] == 'Keine'
+    assert data[0]['Teilnehmende Weitere Angaben/T-Shirt Grösse'] == 'M'
+
+    # removing the definition removes the fields again
+    settings = client.get('/feriennet-settings')
+    settings.form['definition'] = ''
+    settings.form.submit().follow()
+
+    page = client.get(f'/attendee/{attendee_id.hex}')
+    assert 'weitere_angaben_allergien' not in page.form.fields
+    page.form['first_name'] = 'Sue'
+    page.form.submit()
+
+    # but the stored values are kept
+    attendee = scenario.session.query(Attendee).one()
+    assert attendee.name == f'Sue{NAME_SEPARATOR}Golding'
+    assert attendee.data['weitere_angaben_allergien'] == 'Keine'
 
 
 def test_provide_activity_again(client: Client, scenario: Scenario) -> None:

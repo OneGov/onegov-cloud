@@ -3359,3 +3359,31 @@ form.activity-filters {
         }
     }
 }
+
+.field-definition {
+    #formcode-snippet-date-and-time,
+    #formcode-snippet-date,
+    #formcode-snippet-time,
+    #formcode-snippet-files,
+    #formcode-snippet-image,
+    #formcode-snippet-document,
+    #formcode-snippet-extended,
+    #formcode-snippet-iban,
+    #formcode-snippet-swiss-social-security-number,
+    #formcode-snippet-swiss-business-identifier,
+    #formcode-snippet-swiss-vat-number,
+    #formcode-snippet-markdown,
+    #formcode-snippet-documents--multiple-upload,
+    #formcode-snippet-percentage,
+    #formcode-snippet-amount-with-price,
+    #formcode-snippet-animal-identification-number--microchip-nr--,
+    #formcode-snippet-password,
+    #formcode-snippet-subfields-depending-on-choice,
+    #formcode-snippet-website,
+    #formcode-snippet-video-link,
+    #formcode-snippet-comment,
+    #formcode-snippet-example-comment
+     {
+        display: none;
+    }
+}

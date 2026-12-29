@@ -611,6 +611,16 @@ def test_directory_visibility(client: Client) -> None:
     assert anon.get('/directories/clubs/soccer-club', status=403)
 
     page = client.get('/directories/clubs/soccer-club').click("Bearbeiten")
+    page.form['access'] = 'member'
+    page.form.submit()
+
+    supporter = client.spawn()
+    supporter.login_supporter()
+    assert "Soccer" in supporter.get('/directories/clubs')
+    assert "Soccer" in supporter.get('/directories/clubs/soccer-club')
+    assert "Soccer" not in anon.get('/directories/clubs')
+
+    page = client.get('/directories/clubs/soccer-club').click("Bearbeiten")
     page.form['access'] = 'public'
     page.form.submit()
 
