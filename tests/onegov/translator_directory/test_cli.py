@@ -1,13 +1,66 @@
 from click.testing import CliRunner
-from onegov.translator_directory.cli import cli, LANGUAGES
+from onegov.translator_directory.cli import cli, fetch_users, LANGUAGES
 from onegov.translator_directory.models.language import Language
+from onegov.user import UserCollection
 from transaction import commit
+from unittest.mock import patch
 
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from onegov.core.orm import SessionManager
     from sqlalchemy.orm import Query, Session
+
+
+class FakeLDAPConnection:
+    entries: list[object] = []
+
+    def search(self, *args: object, **kwargs: object) -> bool:
+        return True
+
+
+class FakeLDAPClient:
+    """ Stands in for an LDAP server that returns no users, so fetch-users
+    deactivates all previously synced users. """
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        self.connection = FakeLDAPConnection()
+
+    def try_configuration(self) -> None:
+        pass
+
+
+class FakeRequest:
+    def __init__(self, app: object, session: object) -> None:
+        self.app = app
+        self.session = session
+
+
+def test_fetch_users_deactivation_clears_source(
+    translator_app: object
+) -> None:
+    # a user deactivated by the LDAP import must have its source cleared,
+    # otherwise it can no longer be reactivated through the UI (OGC-2682)
+    session = translator_app.session()  # type: ignore[attr-defined]
+    users = UserCollection(session)
+    user = users.add('ldap@example.org', 'pw', role='editor', active=True)
+    user.source = 'ldap'
+    user.source_id = 'x'
+
+    with patch(
+        'onegov.translator_directory.cli.LDAPClient', FakeLDAPClient
+    ):
+        fetch_users(
+            FakeRequest(translator_app, session),  # type: ignore[arg-type]
+            'ldap-server', 'user', 'password',
+            'admin-group', 'editor-group',
+        )
+
+    disabled = users.by_username('ldap@example.org')
+    assert disabled is not None
+    assert disabled.active is False
+    assert disabled.source is None
+    assert disabled.source_id is None
 
 
 def test_create_languages(
