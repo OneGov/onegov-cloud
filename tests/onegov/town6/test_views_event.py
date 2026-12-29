@@ -331,6 +331,43 @@ def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
     assert filtered < unfiltered
 
 
+def test_view_occurrences_filter_reset(client: Client) -> None:
+    # enable keyword filters and assign one to an event so it renders
+    client.login_admin()
+    settings = client.get('/event-settings')
+    settings.form['event_filter_type'] = 'tags_and_filters'
+    settings.form['event_filter_definition'] = """
+        Kategorie =
+            [ ] Sport
+    """
+    settings.form['keyword_fields'].value = 'Kategorie'
+    settings.form.submit()
+    event = client.get('/events').click('Fussballturnier').click('Bearbeiten')
+    event.form['kategorie'] = ['Sport']
+    event.form.submit()
+    client.logout()
+
+    # no reset link is shown when no filter is active
+    page = client.get('/events')
+    assert not page.pyquery('.filter-panel a.button.hollow')
+
+    # the reset link clears all filters (there is no search term to keep)
+    page = client.get('/events?kategorie=Sport&page=0')
+    filtered = {e.text for e in page.pyquery('.occurrence h5')}
+    assert filtered
+
+    reset_url = page.pyquery('.filter-panel a.button.hollow')[0].get('href')
+    assert '?' not in reset_url
+
+    page = client.get(reset_url)
+    assert not page.pyquery(
+        '.filter-panel input[name="kategorie"][value="Sport"]:checked')
+    unfiltered = {e.text for e in page.pyquery('.occurrence h5')}
+    assert filtered < unfiltered
+    # no filter is active anymore, so no reset link is shown
+    assert not page.pyquery('.filter-panel a.button.hollow')
+
+
 def test_view_occurrences_event_documents(client: Client) -> None:
     page = client.get('/events')
     assert "Dokumente" not in page
