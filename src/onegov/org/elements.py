@@ -36,6 +36,7 @@ class Link(_Base):
         'active',
         'attributes',
         'classes',
+        'icon',
         'model',
         'request_method',
         'subtitle',
@@ -52,7 +53,8 @@ class Link(_Base):
         attributes: dict[str, Any] | None = None,
         active: bool = False,
         model: Any | None = None,
-        subtitle: str | None = None
+        subtitle: str | None = None,
+        icon: str | None = None
     ) -> None:
 
         #: The text of the link
@@ -81,6 +83,9 @@ class Link(_Base):
         #: Shown as a subtitle below certain links (not automatically rendered)
         self.subtitle = subtitle
 
+        #: Name of the lucide icon, only rendered by bootstrap based apps
+        self.icon = icon
+
     def __eq__(self, other: object) -> bool:
         for attr in self.__slots__:
             if getattr(self, attr) != getattr(other, attr, None):
@@ -99,6 +104,18 @@ class Link(_Base):
             request = request.request
 
         a = builder.A(request.translate(self.text))
+
+        if self.icon and getattr(
+            getattr(request, 'app', None), 'framework_asset', None
+        ) == 'bootstrap':
+            # corresponds to the link macro in the elements.pt of town_bs
+            icon = builder.I()
+            icon.attrib['class'] = 'me-sm'
+            icon.attrib['data-lucide'] = self.icon
+            icon.attrib['aria-hidden'] = 'true'
+            icon.tail = a.text
+            a.text = None
+            a.append(icon)
 
         if self.request_method == 'GET':
             a.attrib['href'] = self.url
@@ -212,6 +229,7 @@ class DeleteLink(Link):
         target: str | None = None,
         items: str | None = None,
         scroll_hint: str | None = None,
+        icon: str | None = None,
     ) -> None:
 
         attr = {
@@ -255,7 +273,8 @@ class DeleteLink(Link):
             url=url,
             classes=classes,
             request_method=request_method,
-            attributes=attr
+            attributes=attr,
+            icon=icon
         )
 
 

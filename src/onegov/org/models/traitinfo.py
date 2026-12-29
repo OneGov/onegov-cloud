@@ -18,6 +18,15 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Mapped
 
 
+#: The lucide icons used for the add links
+TRAIT_ICONS: dict[str, str] = {
+    'link': 'link',
+    'page': 'file-plus',
+    'news': 'newspaper',
+    'iframe': 'app-window',
+}
+
+
 #: Contains the messages that differ for each trait (the handling of all traits
 #: is the same). New traits need to adapt the same messages as the others.
 TRAIT_MESSAGES: dict[str, dict[str, str]] = {
@@ -176,7 +185,8 @@ class TraitInfo:
                 classes=(
                     f'new-{trait}',
                     'show-new-content-placeholder'
-                )
+                ),
+                icon=TRAIT_ICONS.get(trait)
             )
 
     def get_edit_links(
@@ -192,7 +202,8 @@ class TraitInfo:
                 request.link(Editor('edit', self)),
                 classes=(
                     ('settings-link', ) if is_news_root else ('edit-link', )
-                )
+                ),
+                icon='settings' if is_news_root else 'pencil'
             )
 
         if self.editable and self.copyable:
@@ -200,7 +211,8 @@ class TraitInfo:
             yield Link(
                 _('Copy'),
                 request.link(Clipboard.from_url(request, request.path_info)),
-                classes=('copy-link', )
+                classes=('copy-link', ),
+                icon='copy'
             )
 
         if request.browser_session.has('clipboard_url'):
@@ -231,6 +243,7 @@ class TraitInfo:
                     request.link(Editor('paste', target)),
                     classes=css_classes,
                     attributes=attributes,
+                    icon='clipboard-paste'
                 )
 
         if self.deletable:
@@ -277,7 +290,8 @@ class TraitInfo:
                     ),
                     items=items,
                     scroll_hint=_('Please scroll to the bottom to enable the '
-                        'confirm button.')
+                        'confirm button.'),
+                    icon='trash-2'
                 )
             else:
                 yield DeleteLink(
@@ -289,14 +303,16 @@ class TraitInfo:
                         'delete pages with subpages. To delete this page, '
                         'delete all subpages first or ask an administrator '
                         'to do it for you.'
-                    )
+                    ),
+                    icon='trash-2'
                 )
 
         if request.is_admin and self.url_changeable:
             yield Link(
                 _('Change URL'),
                 request.link(Editor('change-url', self)),
-                classes=('internal-url',)
+                classes=('internal-url',),
+                icon='link'
             )
 
         if self.trait is not None:

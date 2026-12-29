@@ -198,7 +198,8 @@ class SubscriptionLayout(DefaultLayout):
                 url=self.csrf_protected_url(
                     self.request.link(self.model)
                 ),
-                attrs={'class': 'button tiny alert'},
+                attrs={'class': 'delete-link'},
+                icon='trash-2',
                 traits=(
                     Confirm(
                         _('Do you want to cancel the subscription ?'),
