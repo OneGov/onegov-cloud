@@ -23,7 +23,8 @@ class ArchiveSearchForm(Form):
         label=_('Term'),
         description=_(
             'Searches short and full titles. '
-            'Use Wildcards (`*`) to find more results, e.g `Nationalrat*`.'
+            'Add an asterisk at the end of a word to find more results, '
+            'e.g. Nationalrat*.'
         ),
     )
 
