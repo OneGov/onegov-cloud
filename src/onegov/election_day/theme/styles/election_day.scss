@@ -798,7 +798,6 @@ table {
 }
 
 .vote-card,
-.archive-days,
 .archive-year-switcher,
 .canton-info {
     border: 1px solid $gray-300;
@@ -889,53 +888,59 @@ table {
 }
 
 .archive-days {
-    background-color: $white;
+    display: grid;
+    gap: $result-row-gap;
+    overflow-wrap: anywhere;
 
-    li + li {
-        border-top: 1px solid $gray-300;
+    .navigation-card {
+        display: grid;
+        grid-template-areas:
+            'title arrow'
+            'items items';
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: .5rem;
+
+        @include media-breakpoint-up(sm) {
+            grid-template-areas:
+                'title arrow'
+                'items arrow';
+            row-gap: .25rem;
+        }
+
+        > .lucide {
+            grid-area: arrow;
+        }
     }
 
-    a {
-        align-items: center;
-        border-radius: $border-radius-sm;
-        color: $body-color;
-        display: flex;
-        gap: .5rem;
-        justify-content: space-between;
-        min-height: 3.75rem;
-        padding: .75rem 1rem;
-        text-decoration: none;
-
-        @media (max-width: 22em) {
-            font-size: .9375rem;
-            padding-inline: .75rem;
-        }
-
-        @include media-breakpoint-up(md) {
-            font-size: 1.0625rem;
-            min-height: 4.5rem;
-            padding: 1rem 1.5rem;
-        }
-
-        &:hover,
-        &:focus-visible {
-            background-color: tint-color($primary, 95%);
-            color: $primary;
-
-            span {
-                text-decoration: underline;
-            }
-        }
+    h2 {
+        grid-area: title;
     }
 
     time {
-        font-weight: $font-weight-semibold;
         white-space: nowrap;
     }
+}
 
-    .lucide {
-        color: $primary;
-        font-size: 1.125rem;
+.archive-proposals {
+    color: $gray-700;
+    font-size: $font-size-sm;
+    grid-area: items;
+    list-style: disc;
+    margin: 0;
+    padding-inline-start: 1rem;
+
+    li + li {
+        margin-top: .1875rem;
+    }
+
+    li::marker {
+        color: $gray-500;
+        font-size: .875em;
+    }
+
+    &:has(> :only-child) {
+        list-style: none;
+        padding-inline-start: 0;
     }
 }
 

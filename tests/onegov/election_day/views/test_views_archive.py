@@ -58,8 +58,12 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     # 2013
     days = overview.pyquery('.archive-days a')
     assert len(days) == 1
-    assert days.text() == "Urnengang vom 1. Januar"
+    assert days('h2').text() == "Urnengang vom 1. Januar"
     assert days('time').attr('datetime') == '2013-01-01'
+    assert [item.text() for item in days('.archive-proposals li').items()] == [
+        "Wahl 1. Januar 2013",
+        "Abstimmung 1. Januar 2013",
+    ]
     assert not overview.pyquery('.result-group, .homepage-navigation')
     assert "Noch keine Resultate" not in overview
 
@@ -148,6 +152,14 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     assert "37.21" in root  # yeas percent
     assert "62.79" in root  # nays percent
     assert "11 von 11" in root
+
+    overview = client.get('/archive/2022')
+    proposals = overview.pyquery('.archive-proposals')
+    assert 'Majorz Election' in proposals.text()
+    assert 'Vote' in proposals.text()
+    assert not overview.pyquery('.vote-card, .homepage-vote-summary, table')
+    assert 'abgelehnt' not in overview
+    assert '11 von 11' not in overview
 
     archive = client.get('/archive/majorz-election')
     assert "Majorz Election" in archive
@@ -290,11 +302,17 @@ def test_view_archive_year_switcher(election_day_app_sg: TestApp) -> None:
     actions = page.pyquery('nav.archive-year-actions')
     assert actions('a[href$="/archive-search/vote"]')
     assert actions('a[href$="/archive/municipal"]')
+    assert len(page.pyquery('.archive-days a')) == 1
+    proposals = page.pyquery('.archive-proposals li')
+    assert [item.text() for item in proposals.items()] == [
+        'au: Au Abstimmung 2025', 'wil: Wil Abstimmung 2025'
+    ]
 
     page = page.click(href='/archive/2024$')
     current = page.pyquery('.archive-years [aria-current="page"]')
     assert current.text() == '2024'
     assert page.pyquery('.archive-days time').attr('datetime') == '2024-03-03'
+    assert page.pyquery('.archive-proposals li').text() == 'au: Au Wahl 2024'
 
 
 def test_view_archive_all_municipal(election_day_app_sg: TestApp) -> None:

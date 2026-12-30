@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import ColumnElement
     from sqlalchemy.sql.elements import SQLCoreOperations
     from typing import Self
+    from uuid import UUID
 
 
 @overload
@@ -132,12 +133,57 @@ class ArchivedResultCollection:
 
         return [year for year, in query.distinct()]
 
-    def get_voting_days(self, year: int) -> list[date]:
-        """Return each voting day in the given year once, newest first."""
-        query = self.session.query(ArchivedResult.date)
-        query = query.filter(extract('year', ArchivedResult.date) == year)
-        query = query.order_by(ArchivedResult.date.desc())
-        return [day for day, in query.distinct()]
+    def get_voting_days(
+        self,
+        year: int,
+        request: ElectionDayRequest
+    ) -> dict[date, list[ArchivedResult]]:
+        """List elections and votes in the order shown on each day's page."""
+        results, _ = self.by_year(year)
+        days = self.group_items(results, request) or {}
+        return {
+            day: [
+                item
+                for groups in domains.values()
+                for items in groups.values()
+                for item in items
+            ]
+            for day, domains in days.items()
+        }
+
+    def missing_short_titles(
+        self,
+        days: dict[date, list[ArchivedResult]],
+        request: ElectionDayRequest
+    ) -> dict[UUID, str]:
+        """Look up short titles missing from older local archive entries."""
+        locale = request.locale or request.default_locale
+        if not locale:
+            return {}
+
+        missing: dict[
+            type[Vote | Election | ElectionCompound], dict[str, ArchivedResult]
+        ] = {}
+        for items in days.values():
+            for item in items:
+                if item.is_fetched(request) or not item.external_id:
+                    continue
+                archived = (item.short_title_translations or {}).get(locale)
+                if archived and archived.strip():
+                    continue
+                model = Vote if item.is_complex_vote else item.type_class
+                missing.setdefault(model, {})[item.external_id] = item
+
+        titles = {}
+        for model, entries in missing.items():
+            query = self.session.query(
+                model.id, model.date, model.short_title_translations[locale]
+            ).filter(model.id.in_(entries.keys()))
+            for key, day, title in query:
+                entry = entries[key]
+                if entry.date == day and title and title.strip():
+                    titles[entry.id] = title.strip()
+        return titles
 
     def group_items(
         self,

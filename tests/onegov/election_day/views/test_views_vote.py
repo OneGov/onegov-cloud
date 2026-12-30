@@ -1,5 +1,8 @@
+import transaction
+
 from freezegun import freeze_time
 from onegov.core.utils import module_path
+from onegov.election_day.models import ArchivedResult
 from tests.onegov.election_day.common import import_ech_from_file
 from tests.onegov.election_day.common import login
 from tests.onegov.election_day.common import upload_complex_vote
@@ -314,7 +317,18 @@ def test_view_vote_shows_short_title(election_day_app_zg: TestApp) -> None:
         'data.csv', csv.encode('utf-8'), 'text/plain')
     upload.form.submit()
 
-    # the archive cards prefer the short title if there is one
-    archive = client.get('/archive/2022-01-01')
-    assert 'Short Title' in archive
-    assert 'The Long Title of the Vote' not in archive
+    # Both the year overview and the result cards prefer a short title.
+    for path in ('/archive/2022', '/archive/2022-01-01'):
+        archive = client.get(path)
+        assert 'Short Title' in archive
+        assert 'The Long Title of the Vote' not in archive
+
+    # Older archive entries may only have the full title.
+    session = election_day_app_zg.session()
+    session.query(ArchivedResult).one().short_title_translations = None
+    transaction.commit()
+    overview = client.get('/archive/2022')
+    assert overview.pyquery('.archive-proposals li').text() == 'Short Title'
+    assert election_day_app_zg.session().query(
+        ArchivedResult
+    ).one().short_title_translations is None

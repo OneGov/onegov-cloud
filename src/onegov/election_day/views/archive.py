@@ -63,10 +63,10 @@ def view_archive(
     layout = DefaultLayout(self, request)
     archive_year = self.date if self.date and self.date.isdecimal() else None
     if archive_year:
-        voting_days = self.get_voting_days(int(archive_year))
+        voting_days = self.get_voting_days(int(archive_year), request)
         archive_items = None
     else:
-        voting_days = []
+        voting_days = {}
         results, _ = self.by_date()
         archive_items = self.group_items(results, request)
 
@@ -76,6 +76,7 @@ def view_archive(
         'archive_day': self.archive_day,
         'archive_year': archive_year,
         'voting_days': voting_days,
+        'source_short_titles': self.missing_short_titles(voting_days, request),
         'archive_items': archive_items,
     }
 

@@ -3,7 +3,7 @@
      tal:define="communal_instance layout.principal.domain == 'municipality';
                  archive_day archive_day | python:None;
                  archive_year archive_year | python:None;
-                 voting_days voting_days | python:();
+                 voting_days voting_days | python:{};
                  municipal_view municipal_view | python:False;
                  municipality_view municipality_view | python:False;
                  all_municipal_view all_municipal_view | python:False;
@@ -96,11 +96,21 @@
                     <span i18n:translate="">There are no elections or votes defined yet.</span>
                 </h2>
                 <ul tal:condition="voting_days" class="archive-days list-unstyled mb-0" role="list">
-                    <li tal:repeat="day voting_days">
-                        <a href="${request.link(layout.archive.for_date(day.isoformat()))}">
-                            <span i18n:translate="">
+                    <li tal:repeat="(day, items) voting_days.items()">
+                        <a class="navigation-card" href="${request.link(layout.archive.for_date(day.isoformat()))}"
+                           aria-labelledby="voting-day-${day}">
+                            <h2 id="voting-day-${day}" i18n:translate="">
                                 Elections and votes on <time datetime="${day.isoformat()}" tal:content="layout.format_date(day, 'day_long')" i18n:name="date"></time>
-                            </span>
+                            </h2>
+                            <ul class="archive-proposals" tal:condition="items">
+                                <li tal:repeat="item items">
+                                    <tal:block tal:define="prefix item.title_prefix(request)" tal:condition="prefix">${prefix}: </tal:block>
+                                    <tal:block tal:define="short_title source_short_titles.get(item.id)">
+                                        <tal:block tal:condition="short_title">${short_title}</tal:block>
+                                        <tal:block tal:condition="not short_title" metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
+                                    </tal:block>
+                                </li>
+                            </ul>
                             <i data-lucide="chevron-right" aria-hidden="true"></i>
                         </a>
                     </li>

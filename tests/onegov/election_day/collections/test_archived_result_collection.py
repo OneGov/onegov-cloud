@@ -173,10 +173,16 @@ def test_archived_result_collection_grouping(session: Session) -> None:
     archive = ArchivedResultCollection(session).for_date('2017')
     request: Any = DummyRequest()
     archive.update_all(request)
-    assert archive.get_voting_days(2017) == [
-        date(2017, 5, 21), date(2017, 2, 12)
+    days = archive.get_voting_days(2017, request)
+    assert list(days) == [date(2017, 5, 21), date(2017, 2, 12)]
+    assert len(days[date(2017, 5, 21)]) == 12
+    # The six elections in February are represented by their compound.
+    february = days[date(2017, 2, 12)]
+    assert [item.type for item in february].count('vote') == 6
+    assert [item.type for item in february if item.type != 'vote'] == [
+        'election_compound'
     ]
-    assert archive.get_voting_days(2016) == []
+    assert archive.get_voting_days(2016, request) == {}
     items, last_modified = archive.by_date()
 
     # Test grouping of a cantonal instance
