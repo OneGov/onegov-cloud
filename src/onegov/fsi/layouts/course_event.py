@@ -137,6 +137,9 @@ class CourseEventLayout(DefaultLayout):
         links = super().breadcrumbs
         assert isinstance(links, list)
         links.append(
+            Link(_('Courses'), self.request.class_link(CourseCollection))
+        )
+        links.append(
             Link(
                 self.model.course.name,
                 self.request.link(self.model.course)

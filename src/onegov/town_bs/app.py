@@ -32,6 +32,10 @@ class TownBsApp(TownApp, BootstrapApp):
     # Modules building on town_bs should turn this off
     show_online_counter = True
 
+    # Shows the main navigation next to the logo on large screens, instead of
+    # only offering the drilldown
+    horizontal_navigation = False
+
     @property
     def framework_asset(self) -> str:
         return 'bootstrap'

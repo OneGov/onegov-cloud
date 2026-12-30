@@ -104,6 +104,24 @@
     </div>
 </metal:navigation>
 
+<!--! Main navigation next to the logo, replaces the drilldown on large screens -->
+<metal:navigation define-macro="horizontal_navigation" i18n:domain="onegov.town_bs">
+    <nav class="horizontal-navigation col d-none d-xl-block ms-lg" aria-label="Main navigation" i18n:attributes="aria-label"
+        tal:define="links top_navigation|layout.top_navigation;
+            breadcrumb_urls [link.url if hasattr(link, 'url') else link.attrs['href'] for link in layout.breadcrumbs or ()];
+            active_urls [(url or '').split('?')[0] for url in [request.url, *breadcrumb_urls]]">
+        <ul class="nav column-gap-lg fs-xs">
+            <li tal:repeat="(nav_page, link, children) links" class="nav-item">
+                <a class="nav-link d-flex align-items-center gap-xs px-0 py-xs fw-semibold ${'active' if link.attrs['href'] in active_urls else ''}" href="${link.attrs['href']}">
+                    ${link.text}
+                    <metal:b tal:condition="nav_page.access != 'public'" use-macro="layout.macros['access_hint']" tal:define="item nav_page"/>
+                    <metal:b use-macro="layout.macros['publication_hint']" tal:define="item nav_page"/>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</metal:navigation>
+
 <metal:header_links define-macro="header_links">
     <div tal:condition="links" id="header_links" class="text-center" tal:define="links header_options.get('header_links')">
         <nav class="navbar navbar-expand-lg navbar-light bg-white pb-0">
@@ -125,10 +143,10 @@
 
 <!--! Online counter and menu, shown in the header and the open header search -->
 <metal:header_tools define-macro="header_tools" i18n:domain="onegov.town_bs">
-    <a tal:condition="request.app.has_forms" href="${layout.online_counter_url}" class="btn btn-primary" i18n:translate="">
+    <a tal:condition="request.app.show_online_counter and request.app.has_forms" href="${layout.online_counter_url}" class="btn btn-primary" i18n:translate="">
         Online Counter
     </a>
-    <a tal:condition="top_navigation|layout.top_navigation" data-bs-toggle="offcanvas" href="#offCanvasMainMenu" role="button" aria-controls="offCanvasMainMenu">
+    <a tal:condition="top_navigation|layout.top_navigation" data-bs-toggle="offcanvas" href="#offCanvasMainMenu" role="button" aria-controls="offCanvasMainMenu" class="${'d-xl-none' if request.app.horizontal_navigation else ''}">
         <i data-lucide="menu"></i>
     </a>
 </metal:header_tools>
@@ -769,7 +787,9 @@
 
 <metal:publication_hint define-macro="publication_hint" i18n:domain="onegov.town_bs">
     <tal:b condition="not: item.published">
-        <i title="This site is not published." i18n:attributes="title" class="unpublished-hint"></i>
+        <i title="This site is not published." i18n:attributes="title" class="unpublished-hint badge badge-warning">
+            <i data-lucide="eye-off"></i>
+        </i>
     </tal:b>
 </metal:publication_hint>
 

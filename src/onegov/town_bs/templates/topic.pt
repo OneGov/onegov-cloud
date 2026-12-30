@@ -59,13 +59,20 @@
                                 <div class="page-image" tal:condition="children_images" style="background-image: url(${page_image if (show_preview_image and page_image) else layout.org.meta.get('standard_image', None)}); background-size: cover;"></div>
                                 <tal:block tal:switch="children_images">
                                     <div class="list-title"  tal:case="True">
-                                        <div class="gradient"></div><span class="h5">${title}</span>
+                                        <div class="gradient"></div>
+                                        <span class="h5 d-flex align-items-center gap-sm my-0">
+                                            ${title}
+                                            <metal:hint tal:condition="link.model.access != 'public'" use-macro="layout.macros['access_hint']" tal:define="item link.model" />
+                                            <metal:hint use-macro="layout.macros['publication_hint']" tal:define="item link.model" />
+                                        </span>
                                     </div>
-                                    <span class="styled-list-title" tal:case="False">${title}</span>
+                                    <span class="styled-list-title d-flex align-items-center gap-sm" tal:case="False">
+                                        ${title}
+                                        <metal:hint tal:condition="link.model.access != 'public'" use-macro="layout.macros['access_hint']" tal:define="item link.model" />
+                                        <metal:hint use-macro="layout.macros['publication_hint']" tal:define="item link.model" />
+                                    </span>
                                 </tal:block>
-                            </a>
-                            <a href="${url}" tal:condition="lead and not children_images">
-                                <p class="list-lead preview">${lead}</p>
+                                <p tal:condition="lead and not children_images" class="styled-list-lead">${lead}</p>
                             </a>
                             <a tal:condition="edit_link and request.is_logged_in" class="edit-link" href="${edit_link}"><i class="far fa-edit"></i></a>
                         </li>
