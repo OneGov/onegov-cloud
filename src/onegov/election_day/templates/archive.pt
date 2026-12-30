@@ -37,7 +37,7 @@
                     <ol class="breadcrumb back-links">
                         <li class="breadcrumb-item">
                             <a href="${layout.homepage_link}">
-                                <i tal:condition="archive_year" data-lucide="arrow-left" class="me-1" aria-hidden="true"></i>
+                                <i tal:condition="archive_year or all_municipal_view" data-lucide="arrow-left" class="me-1" aria-hidden="true"></i>
                                 <tal:block i18n:translate="homepage">Start</tal:block>
                             </a>
                         </li>
@@ -263,9 +263,12 @@
                 <p tal:condition="not: municipality_links" class="mb-0" i18n:translate="">
                     There are no communal elections or votes available yet.
                 </p>
-                <ul tal:condition="municipality_links" class="municipalities list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-3 mb-0">
-                    <li tal:repeat="municipality municipality_links">
-                        <a href="${municipality_links[municipality]}">${municipality}</a>
+                <ul tal:condition="municipality_links" class="municipalities list-unstyled mb-0" role="list">
+                    <li tal:repeat="(municipality, link) municipality_links.items()">
+                        <a class="navigation-card h-100" href="${link}">
+                            <strong>${municipality}</strong>
+                            <i data-lucide="chevron-right" aria-hidden="true"></i>
+                        </a>
                     </li>
                 </ul>
             </tal:block>

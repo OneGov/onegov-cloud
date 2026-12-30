@@ -683,10 +683,6 @@ table {
         margin-bottom: 1rem;
     }
 
-    .municipalities {
-        row-gap: $result-row-gap;
-    }
-
     // Municipal results may be linked separately, leaving an empty group.
     .archive-day > div:has(.result-group > *) ~ div:has(.result-group > *),
     .result-group:has(> *) ~ .result-group:has(> *) {
@@ -1713,6 +1709,7 @@ figcaption {
     Downloads and result navigation
 */
 .homepage-navigation,
+.municipalities,
 .open-data {
     overflow-wrap: anywhere;
     text-underline-offset: .15em;
@@ -1720,6 +1717,20 @@ figcaption {
     :focus-visible {
         outline: 2px solid $primary;
         outline-offset: 3px;
+    }
+}
+
+.municipalities {
+    display: grid;
+    gap: $result-row-gap;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 23rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
