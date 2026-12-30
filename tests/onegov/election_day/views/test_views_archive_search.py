@@ -40,6 +40,8 @@ def test_view_search(election_day_app_zg: TestApp) -> None:
     client.get('/locale/de_CH').follow()
 
     page = client.get('/archive-search/vote')
+    assert len(page.pyquery('.archive-search-results .navigation-card')) == 4
+    assert page.pyquery('#answers')
     assert 'Bundesabstimmung' in page
     assert 'Kantonsabstimmung' in page
     assert 'Gemeindeabstimmung' in page
@@ -66,6 +68,8 @@ def test_view_search(election_day_app_zg: TestApp) -> None:
     assert 'Kommunal' in page
 
     page = client.get('/archive-search/election')
+    assert len(page.pyquery('.archive-search-results .navigation-card')) == 4
+    assert not page.pyquery('#answers')
     assert 'Bundeswahl' in page
     assert 'Kantonsratswahl' in page
     assert 'Gemeindewahl' in page
@@ -94,14 +98,17 @@ def test_view_search(election_day_app_zg: TestApp) -> None:
 
 def test_view_search_by_answer(election_day_app_zg: TestApp) -> None:
     session = election_day_app_zg.session()
-    for answer, title in (
-        ('accepted', 'Angenommene Abstimmung'),
-        ('rejected', 'Abgelehnte Abstimmung'),
-        ('counter_proposal', 'Gegenvorschlag Abstimmung'),
+    for answer, title, result_type in (
+        ('accepted', 'Angenommene Abstimmung', 'vote'),
+        ('rejected', 'Abgelehnte Abstimmung', 'vote'),
+        ('counter_proposal', 'Gegenvorschlag Abstimmung', 'vote'),
+        ('proposal', 'Initiative gewinnt', 'complex_vote'),
+        ('counter-proposal', 'Gegenvorschlag gewinnt', 'complex_vote'),
+        ('', 'Offene Abstimmung', 'vote'),
     ):
         session.add(ArchivedResult(
             date=date(2022, 1, 1),
-            type='vote',
+            type=result_type,
             domain='federation',
             name=title,
             url=f'https://example.com/vote/{answer}',
@@ -118,9 +125,19 @@ def test_view_search_by_answer(election_day_app_zg: TestApp) -> None:
     assert 'Angenommene Abstimmung' in page
     assert 'Abgelehnte Abstimmung' in page
     assert 'Gegenvorschlag Abstimmung' in page
+    assert 'Initiative gewinnt' in page
+    assert 'Gegenvorschlag gewinnt' in page
+    assert 'Offene Abstimmung' in page
+
+    submitted = page.form.submit()
+    assert 'Initiative gewinnt' in submitted
+    assert 'Gegenvorschlag gewinnt' in submitted
+    assert 'Offene Abstimmung' in submitted
 
     page = client.get('/archive-search/vote?answers=accepted')
     assert 'Angenommene Abstimmung' in page
+    assert 'Initiative gewinnt' in page
+    assert 'Gegenvorschlag gewinnt' not in page
     assert 'Abgelehnte Abstimmung' not in page
     assert 'Gegenvorschlag Abstimmung' not in page
 
@@ -131,8 +148,11 @@ def test_view_search_by_answer(election_day_app_zg: TestApp) -> None:
 
     page = client.get('/archive-search/vote?answers=counter_proposal')
     assert 'Gegenvorschlag Abstimmung' in page
+    assert 'Gegenvorschlag gewinnt' in page
+    assert 'Initiative gewinnt' not in page
     assert 'Angenommene Abstimmung' not in page
     assert 'Abgelehnte Abstimmung' not in page
+    assert len(page.pyquery('.archive-search-results .answer')) == 2
 
     page = client.get('/archive-search/vote?answers=accepted&answers=rejected')
     assert 'Angenommene Abstimmung' in page

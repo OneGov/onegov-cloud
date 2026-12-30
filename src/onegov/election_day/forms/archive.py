@@ -1,3 +1,4 @@
+from datetime import date
 from onegov.election_day import _
 from onegov.form import Form
 from onegov.form.fields import MultiCheckboxField
@@ -20,28 +21,15 @@ class ArchiveSearchForm(Form):
 
     term = StringField(
         label=_('Term'),
-        render_kw={'size': 4, 'clear': False},
         description=_(
             'Searches the title of the election/vote. '
             'Use Wildcards (`*`) to find more results, e.g `Nationalrat*`.'
         ),
     )
 
-    from_date = DateField(
-        label=_('From date'),
-        render_kw={'size': 4, 'clear': False}
-    )
-
-    to_date = DateField(
-        label=_('To date'),
-        render_kw={'size': 4, 'clear': True}
-    )
-
-    domains = MultiCheckboxField(
-        label=_('Domain'),
-        render_kw={'size': 4, 'clear': False},
-        choices=[]
-    )
+    from_date = DateField(label=_('From date'))
+    to_date = DateField(label=_('To date'))
+    domains = MultiCheckboxField(label=_('Domain'), choices=[])
 
     def on_request(self) -> None:
         # Removes csrf token from query params, it's public page
@@ -54,6 +42,17 @@ class ArchiveSearchForm(Form):
         if not field.data:
             choices: Sequence[SelectChoice] = field.choices
             field.data = [choice.value for choice in choices]
+
+    @property
+    def active_filter_count(self) -> int:
+        """Count restrictions hidden by the mobile filter toggle."""
+        date_range = self.from_date.data is not None or (
+            self.to_date.data is not None and self.to_date.data != date.today()
+        )
+        return int(date_range) + sum(
+            0 < len(field.data or ()) < len(field.choices)
+            for field in self if isinstance(field, MultiCheckboxField)
+        )
 
     def apply_model(self, model: SearchableArchivedResultCollection) -> None:
         self.term.data = model.term
@@ -72,8 +71,7 @@ class ArchiveSearchFormVote(ArchiveSearchForm):
             SelectChoice('accepted', _('Accepted')),
             SelectChoice('rejected', _('Rejected')),
             SelectChoice('counter_proposal', _('Counter Proposal'))
-        ),
-        render_kw={'size': 4, 'clear': True}
+        )
     )
 
     def on_request(self) -> None:

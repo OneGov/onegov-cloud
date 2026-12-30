@@ -32,8 +32,8 @@ class ArchiveLayout(DefaultLayout):
     def tab_menu_title(self) -> str:
         return _('Votes') if self.model.item_type == 'vote' else _('Elections')
 
-    def link_for(self, item_type: str | None) -> str:
-        return self.request.link(
-            SearchableArchivedResultCollection(
-                self.request.app,
-                item_type=item_type))
+    def link_for(self, item_type: str) -> str:
+        return self.request.class_link(
+            SearchableArchivedResultCollection,
+            variables={'item_type': item_type}
+        )

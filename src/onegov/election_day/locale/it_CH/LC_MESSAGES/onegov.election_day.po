@@ -1005,6 +1005,18 @@ msgstr "Scaricare l'intero archivio (Stato: ${date})"
 msgid "Search in ${title}"
 msgstr "Ricerca nel ${title}"
 
+msgid "Filters"
+msgstr "Filtri"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Reset"
+msgstr "Reimposta"
+
+msgid "No matching entries found. Try a different term or reset the filters."
+msgstr "Nessuna voce trovata. Provi un altro termine o reimposti i filtri."
+
 msgid "Search results"
 msgstr "Risultati della ricerca"
 

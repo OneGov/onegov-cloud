@@ -1007,6 +1007,20 @@ msgstr "Gesamtes Archiv herunterladen (Stand: ${date})"
 msgid "Search in ${title}"
 msgstr "Suche in ${title}"
 
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "No matching entries found. Try a different term or reset the filters."
+msgstr ""
+"Keine passenden Einträge gefunden. Versuchen Sie einen anderen "
+"Suchbegriff oder setzen Sie die Filter zurück."
+
 msgid "Search results"
 msgstr "Suchergebnisse"
 

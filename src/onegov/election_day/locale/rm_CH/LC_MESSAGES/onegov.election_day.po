@@ -1017,6 +1017,20 @@ msgstr "Chargiar giu l'entir archiv (Stadi: ${date})"
 msgid "Search in ${title}"
 msgstr "­Tschertgar en ${title}"
 
+msgid "Filters"
+msgstr "Filters"
+
+msgid "Search"
+msgstr "Tschertgar"
+
+msgid "Reset"
+msgstr "Redefinir"
+
+msgid "No matching entries found. Try a different term or reset the filters."
+msgstr ""
+"Chattà naginas endataziuns correspundentas. Empruvai in’autra noziun da "
+"tschertga u redefini ils filters."
+
 msgid "Search results"
 msgstr "Resultats da tschertga"
 

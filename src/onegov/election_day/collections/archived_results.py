@@ -885,6 +885,10 @@ class SearchableArchivedResultCollection(
                     query = query.filter(
                         ArchivedResult.meta['id'].notin_(exclude)
                     )
+            elif self.item_type == 'vote':
+                query = query.filter(ArchivedResult.type.in_(
+                    ('vote', 'complex_vote')
+                ))
             else:
                 query = query.filter(ArchivedResult.type == self.item_type)
 
@@ -911,10 +915,16 @@ class SearchableArchivedResultCollection(
             query = query.filter(ArchivedResult.date >= self.from_date)
 
         if self.answers and self.item_type == 'vote':
-            query = query.filter(
-                ArchivedResult.type == 'vote',
-                ArchivedResult.meta['answer'].astext.in_(self.answers)
-            )
+            # All boxes are checked by default, including for pending votes.
+            answers = set(self.answers)
+            if not {'accepted', 'rejected', 'counter_proposal'} <= answers:
+                if 'accepted' in answers:
+                    answers.add('proposal')
+                if 'counter_proposal' in answers:
+                    answers.add('counter-proposal')
+                query = query.filter(
+                    ArchivedResult.meta['answer'].astext.in_(answers)
+                )
 
         if self.term and self.term != '*':
             query = query.filter(or_(*self.term_filter))

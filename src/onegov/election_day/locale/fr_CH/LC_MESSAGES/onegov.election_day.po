@@ -1012,6 +1012,20 @@ msgstr "Télécharger l'archive complète (Version: ${date})"
 msgid "Search in ${title}"
 msgstr "Recherche dans ${title}"
 
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "No matching entries found. Try a different term or reset the filters."
+msgstr ""
+"Aucune entrée trouvée. Essayez un autre terme ou réinitialisez les "
+"filtres."
+
 msgid "Search results"
 msgstr "Résultats de la recherche"
 

@@ -1108,6 +1108,19 @@
     </h4>
 </metal:archive-card-title>
 
+<metal:archive-vote-answer define-macro="archive-vote-answer" i18n:domain="onegov.election_day">
+    <tal:block tal:condition="answer" tal:switch="answer.replace('_', '-')">
+        <span tal:case="'proposal'" class="answer accepted" i18n:translate="">Proposal accepted</span>
+        <span tal:case="'counter-proposal'" class="answer accepted">
+            <tal:block tal:condition="vote.direct" i18n:translate="">Direct counter proposal accepted</tal:block>
+            <tal:block tal:condition="not vote.direct" i18n:translate="">Indirect counter proposal accepted</tal:block>
+        </span>
+        <tal:block tal:case="default">
+            <tal:block tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
+        </tal:block>
+    </tal:block>
+</metal:archive-vote-answer>
+
 <metal:archive-vote-card define-macro="archive-vote-card" i18n:domain="onegov.election_day">
     <div class="vote-card-overview">
         <div class="vote-card-info"
@@ -1119,16 +1132,7 @@
             <div class="vote-card-meta" tal:condition="not vote.has_results or answer or intermediate or progress or updated">
                 <span tal:condition="not vote.has_results" i18n:translate="">No results yet</span>
                 <tal:block tal:condition="intermediate" metal:use-macro="layout.macros['archive-intermediate-badge']" />
-                <tal:block tal:condition="answer" tal:switch="answer">
-                    <span tal:case="'proposal'" class="answer accepted" i18n:translate="">Proposal accepted</span>
-                    <span tal:case="'counter-proposal'" class="answer accepted">
-                        <tal:block tal:condition="vote.direct" i18n:translate="">Direct counter proposal accepted</tal:block>
-                        <tal:block tal:condition="not vote.direct" i18n:translate="">Indirect counter proposal accepted</tal:block>
-                    </span>
-                    <tal:block tal:case="default">
-                        <tal:block tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
-                    </tal:block>
-                </tal:block>
+                <tal:block metal:use-macro="layout.macros['archive-vote-answer']" />
                 <tal:block tal:condition="progress" metal:use-macro="layout.macros['counted-progress']" />
                 <span tal:condition="updated">
                     <span i18n:translate="">As of</span>
