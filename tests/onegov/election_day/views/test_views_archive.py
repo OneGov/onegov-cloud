@@ -52,11 +52,16 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     assert "archive/2013" in client.get('/')
 
     archive = client.get('/archive/2013')
-    assert "Abstimmung 1. Januar 2013" in archive
-    assert "Noch keine Resultate" in archive
-    assert "Wahl 1. Januar 2013" in archive
+    days = archive.pyquery('.archive-days a')
+    assert len(days) == 1
+    assert days.text() == "Urnengang vom 1. Januar"
+    assert days('time').attr('datetime') == '2013-01-01'
+    assert not archive.pyquery('.result-group, .municipal-results')
+    assert "Noch keine Resultate" not in archive
 
-    archive = client.get('/archive/2013-01-01')
+    archive = archive.click(href='/archive/2013-01-01$')
+    assert archive.pyquery('.breadcrumb a[href$="/archive/2013"]')
+    assert not archive.pyquery('.archive-year-switcher, .archive-days')
     assert "Abstimmung 1. Januar 2013" in archive
     assert "Noch keine Resultate" in archive
     assert "Wahl 1. Januar 2013" in archive
@@ -253,6 +258,29 @@ def _add_municipal_results(app: TestApp) -> None:
             schema='other-instance',
         ))
     transaction.commit()
+
+
+def test_view_archive_year_switcher(election_day_app_sg: TestApp) -> None:
+    _add_municipal_results(election_day_app_sg)
+    client = Client(election_day_app_sg)
+    client.get('/locale/de_CH').follow()
+
+    page = client.get('/archive/2025')
+    switcher = page.pyquery(
+        'nav.archive-year-switcher[aria-labelledby="archive"]'
+    )
+    assert switcher('h2#archive')
+    years = switcher('.archive-years')
+    assert years('span[aria-current="page"]').text() == '2025'
+    assert years('a').text() == '2024'
+    actions = page.pyquery('nav.archive-year-actions')
+    assert actions('a[href$="/archive-search/vote"]')
+    assert actions('a[href$="/archive/municipal"]')
+
+    page = page.click(href='/archive/2024$')
+    current = page.pyquery('.archive-years [aria-current="page"]')
+    assert current.text() == '2024'
+    assert page.pyquery('.archive-days time').attr('datetime') == '2024-03-03'
 
 
 def test_view_archive_all_municipal(election_day_app_sg: TestApp) -> None:

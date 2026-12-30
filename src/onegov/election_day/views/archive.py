@@ -58,22 +58,25 @@ def view_archive(
     self: ArchivedResultCollection,
     request: ElectionDayRequest
 ) -> RenderData:
-    """ Shows all the results from the elections and votes for a given year
-    or date.
-
-    """
+    """List voting days for a year or show the results for a single day."""
 
     layout = DefaultLayout(self, request)
-    results, _ = self.by_date()
+    archive_year = self.date if self.date and self.date.isdecimal() else None
+    if archive_year:
+        voting_days = self.get_voting_days(int(archive_year))
+        archive_items = None
+    else:
+        voting_days = []
+        results, _ = self.by_date()
+        archive_items = self.group_items(results, request)
 
     return {
         'layout': layout,
         'date': self.date,
         'archive_day': self.archive_day,
-        'archive_year': (
-            self.date if self.date and self.date.isdecimal() else None
-        ),
-        'archive_items': self.group_items(results, request),
+        'archive_year': archive_year,
+        'voting_days': voting_days,
+        'archive_items': archive_items,
         'show_communal_nav': True,
         'show_archive_links': True,
     }

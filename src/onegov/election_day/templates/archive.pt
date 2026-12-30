@@ -4,6 +4,7 @@
                  homepage_date next(iter(archive_items)) if layout.is_root and archive_items and len(archive_items) == 1 else None;
                  archive_day archive_day | python:None;
                  archive_year archive_year | python:None;
+                 voting_days voting_days | python:();
                  show_communal_nav show_communal_nav | python:False;
                  show_archive_links show_archive_links | python:False;
                  municipal_view municipal_view | python:False;
@@ -31,7 +32,12 @@
         <div class="archive-heading${' municipal-archive-heading' if municipal_archive else ''}" tal:condition="not layout.is_root">
             <nav aria-label="Breadcrumb Navigation">
                 <ol class="breadcrumb back-links">
-                    <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
+                    <li class="breadcrumb-item">
+                        <a href="${layout.homepage_link}">
+                            <i tal:condition="archive_year" data-lucide="arrow-left" class="me-1" aria-hidden="true"></i>
+                            <tal:block i18n:translate="homepage">Start</tal:block>
+                        </a>
+                    </li>
                     <li tal:define="day archive_day or municipal_day" tal:condition="day" class="breadcrumb-item">
                         <a href="${request.link(layout.archive.for_date(day.year))}">${day.year}</a>
                     </li>
@@ -76,11 +82,6 @@
         <div class="homepage homepage-results${' current-results' if layout.is_root else ''}" data-domain="${layout.principal.domain}" data-date="${date}">
 
             <tal:block tal:condition="not: all_municipal_view">
-            <tal:block condition="not:archive_items">
-                <h2>
-                    <span i18n:translate="">There are no elections or votes defined yet.</span>
-                </h2>
-            </tal:block>
             <nav class="skip-links">
                 <a tal:repeat="date archive_items" class="show-only-on-tab" i18n:translate="" href="#date-${date}">
                     Elections and votes on <tal:block tal:content="layout.format_date(date, 'date_long')" i18n:name='date' />
@@ -88,6 +89,44 @@
                 <a tal:condition="years" class="show-only-on-tab" href="#archive">
                     <tal:block tal:condition="layout.is_root" i18n:translate="">Earlier voting days</tal:block>
                     <tal:block tal:condition="not layout.is_root" i18n:translate="">Archive</tal:block>
+                </a>
+            </nav>
+
+            <div class="archive-year-overview" tal:omit-tag="not archive_year">
+                <h2 tal:condition="not archive_items and not voting_days">
+                    <span i18n:translate="">There are no elections or votes defined yet.</span>
+                </h2>
+                <ul tal:condition="voting_days" class="archive-days list-unstyled mb-0" role="list">
+                    <li tal:repeat="day voting_days">
+                        <a href="${request.link(layout.archive.for_date(day.isoformat()))}">
+                            <span i18n:translate="">
+                                Elections and votes on <time datetime="${day.isoformat()}" tal:content="layout.format_date(day, 'day_long')" i18n:name="date"></time>
+                            </span>
+                            <i data-lucide="chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+                <nav tal:condition="archive_year and years" class="archive-year-switcher p-3 p-md-4" aria-labelledby="archive">
+                    <h2 id="archive">
+                        <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        <span i18n:translate="">Switch year</span>
+                    </h2>
+                    <ul metal:define-macro="archive-years" class="archive-years" role="list">
+                        <li tal:repeat="year years">
+                            <span tal:condition="str(year) == archive_year" aria-current="page">${year}</span>
+                            <a tal:condition="str(year) != archive_year" href="${request.link(layout.archive.for_date(year))}">${year}</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            <nav tal:condition="archive_year" class="archive-year-actions" aria-label="Archive" i18n:attributes="aria-label">
+                <a href="${layout.archive_search_link}">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <span i18n:translate="">Archive Search</span>
+                </a>
+                <a tal:condition="layout.has_municipal_results" href="${request.link(layout.all_municipal_archive)}">
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    <span i18n:translate="">All municipal elections and votes</span>
                 </a>
             </nav>
 
@@ -232,9 +271,7 @@
                     <i data-lucide="archive" aria-hidden="true"></i>
                     <span i18n:translate="">Earlier voting days</span>
                 </h2>
-                <ul class="archive-years" role="list">
-                    <li tal:repeat="year years"><a href="${request.link(layout.archive.for_date(year))}">${year}</a></li>
-                </ul>
+                <tal:block metal:use-macro="macros['archive-years']" />
                 <div class="archive-actions">
                     <a href="${layout.archive_search_link}">
                         <i data-lucide="search" aria-hidden="true"></i>
@@ -267,7 +304,7 @@
             </nav>
         </div>
 
-        <div class="row archive" tal:condition="not layout.is_root and years">
+        <div class="row archive" tal:condition="not layout.is_root and not archive_year and years">
             <div class="col-12 mx-auto">
                 <nav aria-labelledby="archive" class="archive-breadcrumbs homepage-archive-links">
                     <h2 id="archive" i18n:translate="">Archive</h2>

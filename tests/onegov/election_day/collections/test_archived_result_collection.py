@@ -173,6 +173,10 @@ def test_archived_result_collection_grouping(session: Session) -> None:
     archive = ArchivedResultCollection(session).for_date('2017')
     request: Any = DummyRequest()
     archive.update_all(request)
+    assert archive.get_voting_days(2017) == [
+        date(2017, 5, 21), date(2017, 2, 12)
+    ]
+    assert archive.get_voting_days(2016) == []
     items, last_modified = archive.by_date()
 
     # Test grouping of a cantonal instance

@@ -999,6 +999,9 @@ msgstr "Dapli davart elecziuns e votaziuns"
 msgid "Visit the cantonal website"
 msgstr "A la pagina d’internet dal chantun"
 
+msgid "Switch year"
+msgstr "Tscherner in auter onn"
+
 msgid "Earlier voting days"
 msgstr "Elecziuns e votaziuns precedentas"
 

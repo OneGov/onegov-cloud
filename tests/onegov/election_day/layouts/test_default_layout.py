@@ -1,4 +1,7 @@
+from onegov.election_day.collections import ArchivedResultCollection
 from onegov.election_day.layouts import DefaultLayout
+from onegov.election_day.models import ArchivedResult
+from onegov.election_day.models import Canton
 from onegov.election_day.models import Vote
 from tests.onegov.election_day.common import DummyRequest
 
@@ -85,3 +88,27 @@ def test_default_layout() -> None:
 
     assert layout_de.login_link is None
     assert layout_de.logout_link == 'Auth/logout'
+
+
+def test_cantonal_election_cards_on_homepage() -> None:
+    request: Any = DummyRequest()
+    homepage = DefaultLayout(Canton('zg'), request)
+    archive = DefaultLayout(ArchivedResultCollection(request.session), request)
+    majorz = ArchivedResult(
+        domain='canton', type='election', election_type='majorz'
+    )
+    proporz = ArchivedResult(
+        domain='canton', type='election', election_type='proporz'
+    )
+    compound = ArchivedResult(domain='canton', type='election_compound')
+    elections = [majorz, proporz, compound]
+
+    assert homepage.archive_election_groups(elections) == [(True, elections)]
+    assert archive.archive_election_groups(elections) == [
+        (True, [majorz]), (False, [proporz, compound])
+    ]
+
+    federal = ArchivedResult(
+        domain='federation', type='election', election_type='proporz'
+    )
+    assert homepage.archive_election_groups([federal]) == [(False, [federal])]

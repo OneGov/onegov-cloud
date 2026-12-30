@@ -270,7 +270,7 @@ def test_view_clear_results(election_day_app_zg: TestApp) -> None:
     )
 
     assert all(['Noch keine Resultate' not in client.get(url) for url in urls])
-    assert '01.01.2023' in client.get('/archive/2022')
+    assert '01.01.2023' in client.get('/archive/2022-01-01')
 
     client.get('/election/majorz-election/clear').form.submit().follow()
     client.get('/election/proporz-election/clear').form.submit().follow()
@@ -280,7 +280,7 @@ def test_view_clear_results(election_day_app_zg: TestApp) -> None:
     client.get('/vote/vote/clear').form.submit().follow()
 
     assert all(['Noch keine Resultate' in client.get(url) for url in urls])
-    assert '01.01.2023' not in client.get('/archive/2022')
+    assert '01.01.2023' not in client.get('/archive/2022-01-01')
 
 
 def test_view_manage_upload_tokens(election_day_app_zg: TestApp) -> None:

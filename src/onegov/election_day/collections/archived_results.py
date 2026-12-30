@@ -132,6 +132,13 @@ class ArchivedResultCollection:
 
         return [year for year, in query.distinct()]
 
+    def get_voting_days(self, year: int) -> list[date]:
+        """Return each voting day in the given year once, newest first."""
+        query = self.session.query(ArchivedResult.date)
+        query = query.filter(extract('year', ArchivedResult.date) == year)
+        query = query.order_by(ArchivedResult.date.desc())
+        return [day for day, in query.distinct()]
+
     def group_items(
         self,
         items: Collection[ArchivedResult],

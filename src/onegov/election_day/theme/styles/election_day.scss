@@ -800,6 +800,8 @@ table {
 
 .vote-card,
 .homepage-navigation > .card,
+.archive-days,
+.archive-year-switcher,
 .canton-info {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
@@ -811,6 +813,67 @@ table {
     font-weight: $font-weight-bold;
 }
 
+.homepage-navigation h2,
+.archive-year-switcher h2 {
+    align-items: baseline;
+    display: flex;
+    gap: .625rem;
+    margin-bottom: 1rem;
+
+    .lucide {
+        align-self: flex-start;
+        color: $primary;
+        height: 1lh;
+        stroke-width: 2;
+    }
+}
+
+.homepage-navigation a,
+.archive-year-overview a,
+.archive-year-actions a {
+    color: $primary;
+    text-underline-offset: .15em;
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+.archive-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    a,
+    [aria-current] {
+        background-color: $gray-100;
+        border: 1px solid $gray-300;
+        border-radius: $border-radius-sm;
+        display: block;
+        font-variant-numeric: tabular-nums;
+        font-weight: $font-weight-semibold;
+        padding: .5rem .875rem;
+        text-decoration: none;
+    }
+
+    a:hover,
+    a:focus-visible {
+        border-color: currentColor;
+        text-decoration: underline;
+    }
+
+    [aria-current] {
+        background-color: $primary;
+        border-color: $primary;
+        color: color-contrast($primary);
+        font-weight: $font-weight-bold;
+    }
+}
+
 .homepage-navigation {
     display: grid;
     gap: 1rem;
@@ -818,56 +881,6 @@ table {
     @include media-breakpoint-up(lg) {
         &:has(> :nth-child(2)) {
             grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        }
-    }
-
-    h2 {
-        align-items: baseline;
-        display: flex;
-        gap: .625rem;
-        margin-bottom: 1rem;
-
-        .lucide {
-            align-self: flex-start;
-            color: $primary;
-            height: 1lh;
-            stroke-width: 2;
-        }
-    }
-
-    a {
-        color: $primary;
-        text-underline-offset: .15em;
-
-        &:focus-visible {
-            outline: 2px solid $primary;
-            outline-offset: 2px;
-        }
-    }
-
-    .archive-years {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .5rem;
-        list-style: none;
-        margin: 0;
-        padding: 0;
-
-        a {
-            background-color: $gray-100;
-            border: 1px solid $gray-300;
-            border-radius: $border-radius-sm;
-            display: block;
-            font-variant-numeric: tabular-nums;
-            font-weight: $font-weight-semibold;
-            padding: .5rem .875rem;
-            text-decoration: none;
-
-            &:hover,
-            &:focus-visible {
-                border-color: currentColor;
-                text-decoration: underline;
-            }
         }
     }
 
@@ -904,6 +917,124 @@ table {
             color: $gray-700;
             display: block;
             font-size: $font-size-sm;
+        }
+
+        &:hover span,
+        &:focus-visible span {
+            text-decoration: underline;
+        }
+    }
+}
+
+.archive-year-overview {
+    align-items: start;
+    display: grid;
+    gap: 1rem;
+
+    @include media-breakpoint-up(lg) {
+        gap: 1.5rem;
+        grid-template-columns: minmax(0, 1.55fr) minmax(24.5rem, 1fr);
+    }
+}
+
+.archive-days {
+    background-color: $white;
+
+    li + li {
+        border-top: 1px solid $gray-300;
+    }
+
+    a {
+        align-items: center;
+        border-radius: $border-radius-sm;
+        color: $body-color;
+        display: flex;
+        gap: .5rem;
+        justify-content: space-between;
+        min-height: 3.75rem;
+        padding: .75rem 1rem;
+        text-decoration: none;
+
+        @media (max-width: 22em) {
+            font-size: .9375rem;
+            padding-inline: .75rem;
+        }
+
+        @include media-breakpoint-up(md) {
+            font-size: 1.0625rem;
+            min-height: 4.5rem;
+            padding: 1rem 1.5rem;
+        }
+
+        &:hover,
+        &:focus-visible {
+            background-color: tint-color($primary, 95%);
+            color: $primary;
+
+            span {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    time {
+        display: inline-block;
+        font-weight: $font-weight-semibold;
+        max-width: 100%;
+    }
+
+    .lucide {
+        color: $primary;
+        font-size: 1.125rem;
+    }
+}
+
+.archive-year-switcher {
+    background-color: $white;
+
+    h2 {
+        font-size: 1.125rem;
+        font-weight: $font-weight-semibold;
+    }
+
+    .archive-years {
+        display: grid;
+        gap: .375rem;
+        grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+
+        @include media-breakpoint-up(md) {
+            gap: .5rem;
+            grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+        }
+
+        a,
+        [aria-current] {
+            display: grid;
+            font-size: .9375rem;
+            min-height: 2.75rem;
+            padding: .5rem .25rem;
+            place-items: center;
+        }
+    }
+}
+
+.archive-year-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-top: 1rem;
+
+    a {
+        align-items: center;
+        display: inline-flex;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+        gap: .5rem;
+        min-height: 2.75rem;
+        text-decoration: none;
+
+        @include media-breakpoint-up(md) {
+            font-size: .9375rem;
         }
 
         &:hover span,

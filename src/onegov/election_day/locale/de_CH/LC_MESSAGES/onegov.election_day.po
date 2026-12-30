@@ -989,6 +989,9 @@ msgstr "Mehr zu Wahlen und Abstimmungen"
 msgid "Visit the cantonal website"
 msgstr "Zur Website des Kantons"
 
+msgid "Switch year"
+msgstr "Jahr wechseln"
+
 msgid "Earlier voting days"
 msgstr "Frühere Urnengänge"
 

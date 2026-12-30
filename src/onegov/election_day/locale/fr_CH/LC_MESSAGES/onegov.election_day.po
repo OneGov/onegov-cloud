@@ -994,6 +994,9 @@ msgstr "En savoir plus sur les élections et les votations"
 msgid "Visit the cantonal website"
 msgstr "Consulter le site du canton"
 
+msgid "Switch year"
+msgstr "Changer d’année"
+
 msgid "Earlier voting days"
 msgstr "Scrutins précédents"
 
