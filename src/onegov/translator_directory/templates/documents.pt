@@ -63,9 +63,14 @@
                                                 <td>${file.name}</td>
                                                 <td>
                                                     <a id="button-${file.id}"
-                                                       data-ogc-toggle="#details-${file.id}">
-                                                        <i class="fa fa-chevron-down rotate"
-                                                           aria-hidden="true"></i>
+                                                       class="collapsed"
+                                                       role="button"
+                                                       href="#details-${file.id}"
+                                                       data-bs-toggle="collapse"
+                                                       aria-expanded="false"
+                                                       aria-controls="details-${file.id}"
+                                                       aria-label="${file.name}">
+                                                        <i data-lucide="chevron-down" aria-hidden="true"></i>
                                                     </a>
                                                 </td>
                                                 <td>${extension(file)}</td>
@@ -87,12 +92,14 @@
                                                     </form>
                                                 </td>
                                             </tr>
-                                            <tr id="details-${file.id}" class="hidden">
+                                            <tr>
                                                 <td colspan="5" class="p-0 border-0">
-                                                    <div ic-trigger-from="#button-${file.id}"
-                                                         ic-trigger-on="click once, change"
-                                                         ic-get-from="${actions_url(file.id)}"
-                                                         class="file-preview-wrapper">
+                                                    <div id="details-${file.id}" class="collapse">
+                                                        <div ic-trigger-from="#button-${file.id}"
+                                                             ic-trigger-on="click once, change"
+                                                             ic-get-from="${actions_url(file.id)}"
+                                                             class="file-preview-wrapper px-sm py-md border-bottom">
+                                                        </div>
                                                     </div>
                                                 </td>
                                             </tr>
