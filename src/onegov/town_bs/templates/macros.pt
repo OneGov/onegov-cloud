@@ -506,7 +506,8 @@
                         <small class="error" tal:repeat="error field.errors">${error}</small>
                     </tal:b>
                     <tal:b condition="input_type != 'hidden'">
-                        <div tal:attributes="class field.errors and not field_list and 'error' or None" tal:condition="not checkbox_fields and not radio_field">
+                        <!--! form_dependencies.js hides the group-label together with the field -->
+                        <div tal:attributes="class field.errors and not field_list and 'error group-label' or 'group-label'" tal:condition="not checkbox_fields and not radio_field">
                             <metal:b use-macro="layout.macros['field']" />
                         </div>
                     </tal:b>

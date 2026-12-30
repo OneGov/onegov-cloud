@@ -74,11 +74,24 @@
     }
 }
 
-// The form definition has buttons above the editor, so the label can't float
-.form-floating:has(> .formcode-ace-editor-toolbar) {
+// These fields bring their own markup, so the label can't float inside of them
+.form-floating:has(> :is(
+    .formcode-ace-editor-toolbar,
+    .formcode-select,
+    .icon-widget,
+    .map-wrapper,
+    .redactor-box,
+    .tags-input,
+    .upload-widget,
+    [type="color"]
+)) {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+
+    > div {
+        width: 100%;
+    }
 
     > .code-editor-wrapper {
         padding-top: $form-floating-input-padding-b;
@@ -90,11 +103,79 @@
         height: auto;
         padding: 0;
         margin-bottom: $s-xs;
+        border: 0;
+        color: $body-color !important; // same color in every field state
+        font-weight: bold;
         transform: none !important; // bootstrap shrinks it once there is a value
 
         &::after {
             display: none;
         }
+    }
+}
+
+// Radio options: every option is a box like the other fields
+.field-type-radiofield .group-label {
+    > label {
+        font-weight: bold;
+    }
+
+    > .form-text {
+        margin-top: 0;
+        color: $body-color;
+        font-size: inherit;
+    }
+}
+
+ul:has(> .form-check > [type="radio"]) {
+    margin: $s-sm 0 0;
+    padding: 0;
+}
+
+.form-check:has(> [type="radio"]) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: $s-sm;
+    min-height: $form-floating-height;
+    margin-bottom: $s-sm;
+    padding: $s-sm $form-floating-padding-x;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    transition: $input-transition;
+
+    &:hover {
+        border-color: $input-hover-color;
+    }
+
+    &:has(> :checked) {
+        border-color: $body-color;
+    }
+
+    &:has(> :focus-visible) {
+        background-color: $input-focus-bg;
+    }
+
+    > .form-check-input {
+        position: relative;
+        z-index: 1; // above the stretched label
+        float: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: 0;
+        box-shadow: none;
+
+        &:checked {
+            background-color: $input-bg;
+            border-color: $body-color;
+        }
+    }
+
+    // The whole box is clickable
+    > .form-check-label::after {
+        content: '';
+        position: absolute;
+        inset: 0;
     }
 }
 
