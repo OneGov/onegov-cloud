@@ -133,10 +133,6 @@
                     <i data-lucide="search" aria-hidden="true"></i>
                     <span i18n:translate="">Archive Search</span>
                 </a>
-                <a tal:condition="layout.has_municipal_results" href="${request.link(layout.all_municipal_archive)}">
-                    <i data-lucide="map-pin" aria-hidden="true"></i>
-                    <span i18n:translate="">All municipal elections and votes</span>
-                </a>
                 <a tal:define="updated layout.last_archive_modification" tal:condition="updated" href="${layout.archive_download}">
                     <i data-lucide="download" aria-hidden="true"></i>
                     <span i18n:translate="">Download the entire archive (Status: <tal:block tal:content="layout.format_date(updated, 'datetime')" i18n:name="date"/>)</span>
