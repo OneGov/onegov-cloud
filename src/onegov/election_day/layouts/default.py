@@ -125,14 +125,18 @@ class DefaultLayout(ChameleonLayout):
             MunicipalityArchivedResultCollection,
         )):
             return [(True, elections)]
+
+        def use_cards(election: ArchivedResult) -> bool:
+            if self.is_root and election.domain == 'canton':
+                return True
+            return (
+                election.type == 'election'
+                and election.election_type == 'majorz'
+            )
+
         return [
             (cards, list(group))
-            for cards, group in groupby(
-                elections, key=lambda election: (
-                    election.type == 'election'
-                    and election.election_type == 'majorz'
-                )
-            )
+            for cards, group in groupby(elections, key=use_cards)
         ]
 
     @cached_property
