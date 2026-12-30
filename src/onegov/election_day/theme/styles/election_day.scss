@@ -978,9 +978,8 @@ table {
     }
 
     time {
-        display: inline-block;
         font-weight: $font-weight-semibold;
-        max-width: 100%;
+        white-space: nowrap;
     }
 
     .lucide {
