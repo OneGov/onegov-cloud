@@ -32,28 +32,34 @@
     <tal:block metal:fill-slot="before-content"
                tal:define="show_principal_name not request.app.logo or request.browser_session.get('headerless')">
         <div class="archive-heading${' municipal-archive-heading' if municipal_archive else ''}" tal:condition="not layout.is_root">
-            <nav aria-label="Breadcrumb Navigation">
-                <ol class="breadcrumb back-links">
-                    <li class="breadcrumb-item">
-                        <a href="${layout.homepage_link}">
-                            <i tal:condition="archive_year" data-lucide="arrow-left" class="me-1" aria-hidden="true"></i>
-                            <tal:block i18n:translate="homepage">Start</tal:block>
-                        </a>
-                    </li>
-                    <li tal:define="day archive_day or municipal_day" tal:condition="day" class="breadcrumb-item">
-                        <a href="${request.link(layout.archive.for_date(day.year))}"><tal:block i18n:translate="">Archive</tal:block> ${day.year}</a>
-                    </li>
-                    <li tal:condition="municipal_day" class="breadcrumb-item">
-                        <a href="${request.link(layout.archive.for_date(date))}">${layout.format_date(municipal_day, 'day_long')}</a>
-                    </li>
-                    <li class="breadcrumb-item" tal:condition="municipal_view and date and not municipal_day">
-                        <a href="${request.link(layout.archive.for_date(date))}">${date}</a>
-                    </li>
-                    <li class="breadcrumb-item" tal:condition="municipality_view">
-                        <a href="${request.link(layout.all_municipal_archive)}" i18n:translate="">Municipal Elections and Votes</a>
-                    </li>
-                </ol>
-            </nav>
+            <div class="archive-year-actions d-flex flex-wrap align-items-center gap-2" tal:omit-tag="not archive_year">
+                <nav aria-label="Breadcrumb Navigation">
+                    <ol class="breadcrumb back-links">
+                        <li class="breadcrumb-item">
+                            <a href="${layout.homepage_link}">
+                                <i tal:condition="archive_year" data-lucide="arrow-left" class="me-1" aria-hidden="true"></i>
+                                <tal:block i18n:translate="homepage">Start</tal:block>
+                            </a>
+                        </li>
+                        <li tal:define="day archive_day or municipal_day" tal:condition="day" class="breadcrumb-item">
+                            <a href="${request.link(layout.archive.for_date(day.year))}"><tal:block i18n:translate="">Archive</tal:block> ${day.year}</a>
+                        </li>
+                        <li tal:condition="municipal_day" class="breadcrumb-item">
+                            <a href="${request.link(layout.archive.for_date(date))}">${layout.format_date(municipal_day, 'day_long')}</a>
+                        </li>
+                        <li class="breadcrumb-item" tal:condition="municipal_view and date and not municipal_day">
+                            <a href="${request.link(layout.archive.for_date(date))}">${date}</a>
+                        </li>
+                        <li class="breadcrumb-item" tal:condition="municipality_view">
+                            <a href="${request.link(layout.all_municipal_archive)}" i18n:translate="">Municipal Elections and Votes</a>
+                        </li>
+                    </ol>
+                </nav>
+                <a tal:condition="archive_year" class="btn ms-auto" href="${layout.archive_search_link}">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <span i18n:translate="">Archive Search</span>
+                </a>
+            </div>
             <p class="homepage-section-label mb-0" tal:condition="show_principal_name and not municipal_archive">${layout.principal.name}</p>
             <h1 class="homepage-title">
                 <tal:block tal:condition="archive_day" i18n:translate="">
@@ -128,16 +134,11 @@
                     </ul>
                 </nav>
             </div>
-            <nav tal:condition="archive_year" class="archive-year-actions" aria-label="Archive" i18n:attributes="aria-label">
-                <a href="${layout.archive_search_link}">
-                    <i data-lucide="search" aria-hidden="true"></i>
-                    <span i18n:translate="">Archive Search</span>
-                </a>
-                <a tal:define="updated layout.last_archive_modification" tal:condition="updated" href="${layout.archive_download}">
-                    <i data-lucide="download" aria-hidden="true"></i>
-                    <span i18n:translate="">Download the entire archive (Status: <tal:block tal:content="layout.format_date(updated, 'datetime')" i18n:name="date"/>)</span>
-                </a>
-            </nav>
+            <a tal:define="updated layout.last_archive_modification if archive_year else None"
+               tal:condition="updated" class="archive-download" href="${layout.archive_download}">
+                <i data-lucide="download" aria-hidden="true"></i>
+                <span i18n:translate="">Download the entire archive (Status: <tal:block tal:content="layout.format_date(updated, 'datetime')" i18n:name="date"/>)</span>
+            </a>
 
             <div tal:repeat="date archive_items" class="archive-day date-${date}" id="date-${date}">
                 <h2 tal:condition="not (result_day or municipal_day)">

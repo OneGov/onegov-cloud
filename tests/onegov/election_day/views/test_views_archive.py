@@ -299,8 +299,9 @@ def test_view_archive_year_switcher(election_day_app_sg: TestApp) -> None:
     years = switcher('.archive-years')
     assert years('span[aria-current="page"]').text() == '2025'
     assert years('a').text() == '2024'
-    actions = page.pyquery('nav.archive-year-actions')
-    assert actions('a[href$="/archive-search/vote"]')
+    search = page.pyquery('a[href$="/archive-search/vote"]')
+    assert len(search) == 1
+    assert search.parents('.archive-heading')
     assert len(page.pyquery('.archive-days a')) == 1
     proposals = page.pyquery('.archive-proposals li')
     assert [item.text() for item in proposals.items()] == [
