@@ -696,7 +696,6 @@ table {
     }
 
     // Municipal results may be linked separately, leaving an empty group.
-    .archive-day > div:has(.result-group > *) ~ .municipal-results,
     .archive-day > div:has(.result-group > *) ~ div:has(.result-group > *),
     .result-group:has(> *) ~ .result-group:has(> *) {
         margin-top: $section-gap;
@@ -807,7 +806,7 @@ table {
     border-radius: $border-radius-sm;
 }
 
-.current-results .result-group > h2,
+.homepage-results .result-group > h2,
 .homepage-navigation h2 {
     font-size: clamp(1.25rem, 1rem + .5vw, 1.375rem);
     font-weight: $font-weight-bold;
@@ -841,22 +840,30 @@ table {
 }
 
 .archive-years {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
+    display: grid;
+    gap: .375rem;
+    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
     list-style: none;
     margin: 0;
     padding: 0;
+
+    @include media-breakpoint-up(md) {
+        gap: .5rem;
+        grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+    }
 
     a,
     [aria-current] {
         background-color: $gray-100;
         border: 1px solid $gray-300;
         border-radius: $border-radius-sm;
-        display: block;
+        display: grid;
+        font-size: .9375rem;
         font-variant-numeric: tabular-nums;
         font-weight: $font-weight-semibold;
-        padding: .5rem .875rem;
+        min-height: 2.75rem;
+        padding: .5rem .25rem;
+        place-items: center;
         text-decoration: none;
     }
 
@@ -880,27 +887,11 @@ table {
 
     @include media-breakpoint-up(lg) {
         &:has(> :nth-child(2)) {
-            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    .archive-actions {
-        border-top: 1px solid $gray-300;
-        display: flex;
-        flex-wrap: wrap;
-        gap: .5rem 1.5rem;
-        margin-top: 1rem;
-        padding-top: .75rem;
-
-        a {
-            align-items: baseline;
-            display: inline-flex;
-            gap: .5rem;
-            padding-block: .25rem;
-        }
-    }
-
-    .municipal-results-link {
+    nav > a {
         align-items: center;
         display: flex;
         gap: 1rem;
@@ -909,7 +900,7 @@ table {
         padding-block: .5rem;
         text-decoration: none;
 
-        + .municipal-results-link {
+        + a {
             border-top: 1px solid $gray-300;
         }
 
@@ -995,26 +986,6 @@ table {
         font-size: 1.125rem;
         font-weight: $font-weight-semibold;
     }
-
-    .archive-years {
-        display: grid;
-        gap: .375rem;
-        grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
-
-        @include media-breakpoint-up(md) {
-            gap: .5rem;
-            grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
-        }
-
-        a,
-        [aria-current] {
-            display: grid;
-            font-size: .9375rem;
-            min-height: 2.75rem;
-            padding: .5rem .25rem;
-            place-items: center;
-        }
-    }
 }
 
 .archive-year-actions {
@@ -1062,6 +1033,11 @@ table {
         line-height: $line-height-base;
         margin: 0;
         text-decoration: none;
+    }
+
+    .type-election & .vote-card-link > span {
+        overflow-wrap: anywhere;
+        text-wrap: balance;
     }
 
     @media (hover: hover) {

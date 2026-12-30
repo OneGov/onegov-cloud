@@ -77,8 +77,6 @@ def view_archive(
         'archive_year': archive_year,
         'voting_days': voting_days,
         'archive_items': archive_items,
-        'show_communal_nav': True,
-        'show_archive_links': True,
     }
 
 
@@ -189,7 +187,6 @@ def _municipality_view_data(
             self.municipality, request
         ),
         'municipality_view': True,
-        'show_archive_links': True,
     }
 
 
@@ -271,8 +268,6 @@ def view_principal(
         'layout': layout,
         'archive_items': archive.group_items(current, request),
         'date': None,
-        'show_communal_nav': True,
-        'show_archive_links': True,
     }
 
 

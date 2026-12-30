@@ -90,10 +90,11 @@ def test_default_layout() -> None:
     assert layout_de.logout_link == 'Auth/logout'
 
 
-def test_cantonal_election_cards_on_homepage() -> None:
+def test_archive_election_groups() -> None:
     request: Any = DummyRequest()
     homepage = DefaultLayout(Canton('zg'), request)
     archive = DefaultLayout(ArchivedResultCollection(request.session), request)
+    day = DefaultLayout(archive.model.for_date('2026-10-04'), request)
     majorz = ArchivedResult(
         domain='canton', type='election', election_type='majorz'
     )
@@ -104,6 +105,7 @@ def test_cantonal_election_cards_on_homepage() -> None:
     elections = [majorz, proporz, compound]
 
     assert homepage.archive_election_groups(elections) == [(True, elections)]
+    assert day.archive_election_groups(elections) == [(True, elections)]
     assert archive.archive_election_groups(elections) == [
         (True, [majorz]), (False, [proporz, compound])
     ]
@@ -112,3 +114,4 @@ def test_cantonal_election_cards_on_homepage() -> None:
         domain='federation', type='election', election_type='proporz'
     )
     assert homepage.archive_election_groups([federal]) == [(False, [federal])]
+    assert day.archive_election_groups([federal]) == [(True, [federal])]

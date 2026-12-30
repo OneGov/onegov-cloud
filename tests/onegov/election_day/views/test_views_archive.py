@@ -40,6 +40,11 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     current = client.get('/')
     assert "Abstimmung 1. Januar 2013" in current
     assert "Wahl 1. Januar 2013" in current
+    links = current.pyquery('nav[aria-labelledby="archive"] a')
+    assert len(links) == 1
+    assert links.text() == 'Frühere Urnengänge'
+    assert not current.pyquery('.archive-years, .archive-year-actions')
+    overview = current.click(href='/archive/2013$')
 
     # ... JSON
     current = client.get('/json')
@@ -49,19 +54,23 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     assert current.headers['Access-Control-Allow-Origin'] == '*'
 
     # 2013
-    assert "archive/2013" in client.get('/')
-
-    archive = client.get('/archive/2013')
-    days = archive.pyquery('.archive-days a')
+    days = overview.pyquery('.archive-days a')
     assert len(days) == 1
     assert days.text() == "Urnengang vom 1. Januar"
     assert days('time').attr('datetime') == '2013-01-01'
-    assert not archive.pyquery('.result-group, .municipal-results')
-    assert "Noch keine Resultate" not in archive
+    assert not overview.pyquery('.result-group, .homepage-navigation')
+    assert "Noch keine Resultate" not in overview
 
-    archive = archive.click(href='/archive/2013-01-01$')
-    assert archive.pyquery('.breadcrumb a[href$="/archive/2013"]')
-    assert not archive.pyquery('.archive-year-switcher, .archive-days')
+    archive = overview.click(href='/archive/2013-01-01$')
+    assert len(archive.pyquery('a[href$="/archive/2013"]')) == 1
+    breadcrumb = archive.pyquery('.breadcrumb a[href$="/archive/2013"]')
+    assert breadcrumb.text() == 'Archiv 2013'
+    assert not archive.pyquery(
+        '.archive-years, .archive-days, .archive-year-actions'
+    )
+    assert not archive.pyquery('a[href="#archive"]')
+    assert len(archive.pyquery('.result-group > h2')) == 2
+    assert len(archive.pyquery('h3.vote-card-title')) == 2
     assert "Abstimmung 1. Januar 2013" in archive
     assert "Noch keine Resultate" in archive
     assert "Wahl 1. Januar 2013" in archive
@@ -225,7 +234,7 @@ def test_download_archive(election_day_app_zg: TestApp) -> None:
     client = Client(election_day_app_zg)
     client.get('/locale/de_CH').follow()
 
-    page = client.get('/')
+    page = client.get('/archive/2022')
     assert 'Gesamtes Archiv herunterladen' not in page
 
     login(client)
@@ -234,7 +243,10 @@ def test_download_archive(election_day_app_zg: TestApp) -> None:
     archive_generator = ArchiveGenerator(election_day_app_zg)
     assert archive_generator.generate_archive()
 
-    archive = client.get('/').click('Gesamtes Archiv herunterladen')
+    homepage = client.get('/')
+    assert 'Gesamtes Archiv herunterladen' not in homepage
+    overview = homepage.click(href='/archive/2022$')
+    archive = overview.click('Gesamtes Archiv herunterladen')
     assert archive.headers['Content-Type'] == 'application/zip'
     assert len(archive.body)
 
@@ -354,6 +366,11 @@ def test_view_archive_municipal_by_date(election_day_app_sg: TestApp) -> None:
     _add_municipal_results(election_day_app_sg)
     client = Client(election_day_app_sg)
     client.get('/locale/de_CH').follow()
+
+    day = client.get('/archive/2025-05-18')
+    assert len(day.pyquery(
+        '.homepage-navigation a[href$="/archive/2025-05-18/municipal"]'
+    )) == 1
 
     page = client.get('/archive/2025-05-18/municipal')
     assert 'Au' in page

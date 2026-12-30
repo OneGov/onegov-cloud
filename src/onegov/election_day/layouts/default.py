@@ -123,7 +123,10 @@ class DefaultLayout(ChameleonLayout):
         if isinstance(self.model, (
             MunicipalArchivedResultCollection,
             MunicipalityArchivedResultCollection,
-        )):
+        )) or (
+            isinstance(self.model, ArchivedResultCollection)
+            and self.model.archive_day is not None
+        ):
             return [(True, elections)]
 
         def use_cards(election: ArchivedResult) -> bool:

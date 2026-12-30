@@ -1100,10 +1100,10 @@
 </metal:archive-card-link>
 
 <metal:archive-card-title define-macro="archive-card-title" i18n:domain="onegov.election_day">
-    <h3 tal:condition="homepage_date" class="vote-card-title">
+    <h3 tal:condition="result_day" class="vote-card-title">
         <tal:block metal:use-macro="macros['archive-card-link']" />
     </h3>
-    <h4 tal:condition="not homepage_date" class="vote-card-title">
+    <h4 tal:condition="not result_day" class="vote-card-title">
         <tal:block metal:use-macro="macros['archive-card-link']" />
     </h4>
 </metal:archive-card-title>
@@ -1451,7 +1451,9 @@
     <nav role="navigation" aria-label="Breadcrumb Navigation">
         <ol class="breadcrumb back-links">
             <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
-            <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date.year))}">${item.date.year}</a></li>
+            <li class="breadcrumb-item">
+                <a href="${request.link(layout.archive.for_date(item.date.year))}"><tal:block i18n:translate="">Archive</tal:block> ${item.date.year}</a>
+            </li>
             <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date))}">${layout.format_date(item.date, 'day_long')}</a></li>
         </ol>
     </nav>
