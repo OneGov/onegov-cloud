@@ -28,16 +28,14 @@ $(document).ready(function() {
             it: 'Deseleziona tutto'
         };
         var language = document.documentElement.getAttribute("lang").split('-')[0] || "en";
-        var select_button = $('<label>' + select_label[language] + '</label>');
-        var deselect_button = $('<label>' + deselect_label[language] + '</label>');
-        var divider = $('<label>|</label>').css({margin: '0 .25rem'});
-        $([select_button[0], deselect_button[0]]).css({cursor: 'pointer'});
+        var select_button = $('<button type="button" class="btn btn-link link-light text-decoration-none fw-bold border-0 p-0">' + select_label[language] + '</button>');
+        var deselect_button = $('<button type="button" class="btn btn-link link-light text-decoration-none fw-bold border-0 p-0">' + deselect_label[language] + '</button>');
         select_button.on('click', function() {
             checkboxes.not(':checked').trigger('click');
         });
         deselect_button.on('click', function() {
             checkboxes.filter(':checked').trigger('click');
         });
-        $(element).prepend($('<li class="checkbox-actions"></li>').append(select_button).append(divider).append(deselect_button));
+        $('<div class="checkbox-actions d-flex gap-md mb-sm"></div>').append(select_button).append(deselect_button).insertBefore(element);
     });
 });

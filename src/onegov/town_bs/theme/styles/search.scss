@@ -23,7 +23,7 @@
     }
 }
 
-#homepage .homepage-searchbox-wrapper:has(
+:is(#homepage .homepage-searchbox-wrapper, .searchbox .search-field):has(
     .form-control:focus ~ .typeahead [data-typeahead-container] > *,
     .typeahead:hover [data-typeahead-container] > *
 ) {

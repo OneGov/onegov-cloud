@@ -674,3 +674,32 @@ p.file-title {
         display: none;
     }
 }
+
+// The "select all / deselect all" links multicheckbox.js adds above the list
+.checkbox-actions {
+    align-items: baseline;
+    display: flex;
+    margin: .5rem 0 .3rem;
+
+    button {
+        color: $form-label-color;
+        cursor: pointer;
+        font-family: $header-font-family;
+        font-size: $form-label-font-size;
+        line-height: $form-label-line-height;
+    }
+
+    button + button {
+        margin-left: .7rem;
+        position: relative;
+
+        &::before {
+            content: '|';
+            left: -.7rem;
+            pointer-events: none;
+            position: absolute;
+            text-align: center;
+            width: .7rem;
+        }
+    }
+}
