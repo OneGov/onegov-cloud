@@ -1302,6 +1302,12 @@ msgstr ""
 "Le champ suivant est une protection contre le spam, veuillez ne pas le "
 "remplir."
 
+msgid "Scroll left"
+msgstr "Faire défiler vers la gauche"
+
+msgid "Scroll right"
+msgstr "Faire défiler vers la droite"
+
 msgid "Previous Page"
 msgstr "Page précédente"
 

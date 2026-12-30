@@ -54,6 +54,12 @@ def test_view_vote_entities(election_day_app_zg: TestApp) -> None:
         assert '46.70' in response
         assert '37.21' in response
 
+        tabs = response.pyquery('.result-tabs')
+        current = tabs('a[aria-current="page"]')
+        assert len(current) == 1
+        assert current[0].attrib['href'].endswith(f'/vote/{view}')
+        assert len(tabs('.nav-link.active')) == 1
+
         data_url = response.pyquery('.entities-map')[0].attrib['data-dataurl']
         assert data_url.endswith('/by-entity')
         assert client.get(data_url).json['1701']['counted'] is True

@@ -1290,6 +1290,12 @@ msgstr "Invia"
 msgid "The next field is a spam protection, please do not fill it out."
 msgstr "Il campo successivo è una protezione antispam, non compilarlo."
 
+msgid "Scroll left"
+msgstr "Scorri a sinistra"
+
+msgid "Scroll right"
+msgstr "Scorri a destra"
+
 msgid "Previous Page"
 msgstr "Pagina precedente"
 

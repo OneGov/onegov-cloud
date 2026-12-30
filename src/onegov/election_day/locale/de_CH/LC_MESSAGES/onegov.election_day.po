@@ -1294,6 +1294,12 @@ msgstr "Absenden"
 msgid "The next field is a spam protection, please do not fill it out."
 msgstr "Das nächste Feld ist ein Spamschutz, bitte füllen Sie es nicht aus."
 
+msgid "Scroll left"
+msgstr "Nach links scrollen"
+
+msgid "Scroll right"
+msgstr "Nach rechts scrollen"
+
 msgid "Previous Page"
 msgstr "Vorherige Seite"
 

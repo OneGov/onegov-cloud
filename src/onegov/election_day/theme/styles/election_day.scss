@@ -1947,7 +1947,7 @@ figcaption {
 }
 
 /*
-    Voting Factoids
+    Result summary
 */
 .result-status {
     margin-bottom: 1rem;
@@ -1958,9 +1958,25 @@ figcaption {
 }
 
 .factoids {
-    font-size: 1rem;
+    display: grid;
+    gap: $result-row-gap 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 1rem;
-    row-gap: $result-row-gap;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-only(md) {
+        &:has(> li:nth-child(5)) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
 
     + .results-band {
         margin-top: $section-gap;
@@ -1969,6 +1985,7 @@ figcaption {
     > li {
         display: flex;
         flex-direction: column;
+        gap: .125rem;
         hyphens: auto;
         justify-content: space-between;
 
@@ -1979,7 +1996,13 @@ figcaption {
         }
 
         > strong {
+            align-items: center;
+            display: flex;
+            font-size: 1.125rem;
+            font-variant-numeric: tabular-nums;
             font-weight: $font-weight-semibold;
+            gap: .25rem;
+            line-height: $line-height-sm;
         }
     }
 }
@@ -2342,18 +2365,92 @@ figcaption {
     }
 }
 
-.result-tabs,
-.vote-result-navigation > .tab-navigation {
+.result-tabs {
     margin-bottom: $section-gap;
-}
+    min-width: 0;
+    position: relative;
 
-.vote-result-navigation,
-.election-result-navigation {
     &:has(+ .results-band, + .visually-hidden + .results-band) {
-        &,
-        > .tab-navigation {
-            margin-bottom: 0;
+        margin-bottom: 0;
+    }
+
+    > .nav {
+        column-gap: clamp(.625rem, 3.2vw, 1rem);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-padding-inline: $header-navigation-touch-height;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
         }
+    }
+
+    // Anchor dropdowns to the outer navigation so the scrolling row cannot clip them.
+    .nav-item {
+        flex: none;
+        position: static;
+    }
+
+    .nav-link {
+        align-items: center;
+        display: flex;
+        min-height: $header-navigation-touch-height;
+        white-space: nowrap;
+
+        @include media-breakpoint-down(sm) {
+            font-size: $font-size-sm;
+        }
+    }
+
+    .dropdown-menu {
+        --bs-dropdown-border-color: #{$gray-300};
+        --bs-dropdown-item-padding-y: .625rem;
+
+        box-shadow: $box-shadow;
+        max-width: calc(100vw - 2rem);
+    }
+
+    .dropdown-item {
+        white-space: normal;
+    }
+
+    .result-tabs-prev,
+    .result-tabs-next {
+        align-items: center;
+        background: linear-gradient(to right, transparent, $white 30%);
+        border: 0;
+        color: $primary;
+        display: flex;
+        inset-block: 0;
+        justify-content: flex-end;
+        padding: 0 .25rem;
+        position: absolute;
+        right: 0;
+        width: $header-navigation-touch-height;
+        z-index: 1;
+
+        .lucide {
+            font-size: 1.25rem;
+        }
+
+        &:hover {
+            color: $gray-900;
+        }
+    }
+
+    .result-tabs-prev {
+        background: linear-gradient(to left, transparent, $white 30%);
+        justify-content: flex-start;
+        left: 0;
+        right: auto;
+    }
+
+    .nav-link:focus-visible,
+    button:focus-visible {
+        box-shadow: none;
+        outline: 2px solid $primary;
+        outline-offset: -2px;
     }
 
     .nav-link.active,

@@ -15,6 +15,64 @@ var mapTooltipIcons = {
 
 lucide.createIcons({inTemplates: true});
 
+document.querySelectorAll('.result-tabs').forEach(function(nav) {
+    var row = nav.querySelector('.nav');
+    var prev = nav.querySelector('.result-tabs-prev');
+    var next = nav.querySelector('.result-tabs-next');
+    var active = row.querySelector('.nav-link.active');
+    var links = Array.from(row.querySelectorAll('.nav-link'));
+
+    function updateArrows() {
+        prev.hidden = row.scrollLeft < 1;
+        next.hidden = row.scrollWidth - row.clientWidth - row.scrollLeft < 1;
+    }
+
+    function reveal(link) {
+        if (link && row.scrollWidth > row.clientWidth) {
+            var start = link.offsetLeft;
+            var end = start + link.offsetWidth;
+            if (start < row.scrollLeft + prev.offsetWidth) {
+                row.scrollLeft = start - prev.offsetWidth;
+            } else if (end > row.scrollLeft + row.clientWidth - next.offsetWidth) {
+                row.scrollLeft = end - row.clientWidth + next.offsetWidth;
+            }
+        }
+        updateArrows();
+    }
+
+    // Align the next partially hidden link, even when labels have different widths.
+    function move(forward) {
+        var width = row.clientWidth;
+        var edge = row.scrollLeft + (forward ? width - next.offsetWidth : prev.offsetWidth);
+        var link = (forward ? links : links.slice().reverse()).find(function(item) {
+            return forward ? item.offsetLeft + item.offsetWidth > edge : item.offsetLeft < edge;
+        });
+        if (link) {
+            var left = forward ?
+                link.offsetLeft - next.offsetWidth :
+                link.offsetLeft + link.offsetWidth - width + prev.offsetWidth;
+            row.scrollTo({
+                left: left,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+            });
+        }
+    }
+
+    prev.addEventListener('click', function() { move(false); });
+    next.addEventListener('click', function() { move(true); });
+    row.addEventListener('scroll', updateArrows);
+    row.addEventListener('focusin', function(event) {
+        if (event.target.classList.contains('nav-link')) {
+            reveal(event.target);
+        }
+    });
+
+    new ResizeObserver(function() {
+        updateArrows();
+        reveal(active);
+    }).observe(row);
+});
+
 document.querySelectorAll('.citations button').forEach(function(button) {
     var citation = button.closest('.citation');
     var text = citation.querySelector('p');

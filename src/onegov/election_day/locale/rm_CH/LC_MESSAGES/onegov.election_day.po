@@ -1307,6 +1307,12 @@ msgid "The next field is a spam protection, please do not fill it out."
 msgstr ""
 "Il proxim champ è ina protecziun da spam, per plaschair betg emplenir ora."
 
+msgid "Scroll left"
+msgstr "Rudlar a sanestra"
+
+msgid "Scroll right"
+msgstr "Rudlar a dretga"
+
 msgid "Previous Page"
 msgstr "Pagina precedenta"
 

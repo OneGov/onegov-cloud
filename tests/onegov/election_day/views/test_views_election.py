@@ -52,6 +52,9 @@ def test_view_election_candidates(election_day_app_gr: TestApp) -> None:
     assert all((expected in candidates for expected in (
         "Engler Stefan", "20", "Pendent", "Schmid Martin", "18", "Pendent"
     )))
+    assert candidates.pyquery('.before-content .intermediate-results-badge')
+    assert len(candidates.pyquery('.result-status time')) == 1
+    assert candidates.pyquery('.result-status + .factoids .percentage-ring')
 
     # Majorz election final results
     upload_majorz_election(client, status='final')
@@ -61,6 +64,8 @@ def test_view_election_candidates(election_day_app_gr: TestApp) -> None:
     assert all((expected in candidates for expected in (
         "Engler Stefan", "20", "Ja", "Schmid Martin", "18", "Ja"
     )))
+    assert not candidates.pyquery('.intermediate-results-badge')
+    assert len(candidates.pyquery('.result-status time')) == 1
 
     # ... bar chart data (with filters)
     for suffix in ('', '?limit=', '?limit=a', '?limit=0'):
