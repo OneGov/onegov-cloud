@@ -96,6 +96,33 @@ def test_view_search(election_day_app_zg: TestApp) -> None:
     assert 'Kommunal' in page
 
 
+def test_view_search_titles(election_day_app_zg: TestApp) -> None:
+    session = election_day_app_zg.session()
+    session.add(ArchivedResult(
+        date=date(2022, 1, 1), type='vote', domain='federation',
+        name='Bund', url='https://example.com/vote/steuer',
+        title_translations={'de_CH': 'Initiative zu den Bundessteuern'},
+        short_title_translations={'de_CH': 'Ehepaarbesteuerung'},
+        schema='other-instance',
+    ))
+    transaction.commit()
+    client = Client(election_day_app_zg)
+    client.get('/locale/de_CH').follow()
+
+    page = client.get('/archive-search/vote?term=Ehepaar*')
+    card = page.pyquery('.archive-search-results .navigation-card')
+    assert card.find('strong mark').text() == 'Ehepaarbesteuerung'
+    assert not card.find('small')
+
+    page = client.get('/archive-search/vote?term=Bundessteuern')
+    card = page.pyquery('.archive-search-results .navigation-card')
+    assert card.find('strong').text() == 'Ehepaarbesteuerung'
+    assert card.find('small mark').text() == 'Bundessteuern'
+
+    page = client.get('/archive-search/vote?term=*')
+    assert not page.pyquery('.archive-search-results mark')
+
+
 def test_view_search_by_answer(election_day_app_zg: TestApp) -> None:
     session = election_day_app_zg.session()
     for answer, title, result_type in (

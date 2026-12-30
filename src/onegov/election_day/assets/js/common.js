@@ -73,6 +73,39 @@ document.querySelectorAll('.result-tabs').forEach(function(nav) {
     }).observe(row);
 });
 
+// Include edits made since the last search when switching result types.
+document.querySelectorAll('.archive-search-panel').forEach(function(panel) {
+    var form = panel.querySelector('form');
+    var tab = panel.querySelector('.nav-link:not(.active)');
+    var target = new URL(tab.href);
+    var shared = form.dataset.sharedDomains.split(' ');
+    var defaultEnd = target.searchParams.has('to_date') ? null : form.elements.to_date.defaultValue;
+
+    function updateTab() {
+        var data = new FormData(form);
+        var params = new URLSearchParams();
+        ['term', 'from_date', 'to_date'].forEach(function(name) {
+            var value = data.get(name);
+            if (value && (name !== 'to_date' || value !== defaultEnd)) {
+                params.set(name, value);
+            }
+        });
+        var selected = data.getAll('domains').filter(function(domain) {
+            return shared.includes(domain);
+        });
+        if (selected.length < shared.length) {
+            selected.forEach(function(domain) {
+                params.append('domains', domain);
+            });
+        }
+        target.search = params.toString();
+        tab.href = target.href;
+    }
+
+    form.addEventListener('input', updateTab);
+    tab.addEventListener('click', updateTab);
+});
+
 document.querySelectorAll('.citations button').forEach(function(button) {
     var citation = button.closest('.citation');
     var text = citation.querySelector('p');

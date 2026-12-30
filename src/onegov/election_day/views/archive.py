@@ -310,9 +310,7 @@ def view_archive_search(
     request: ElectionDayRequest,
     form: ArchiveSearchFormVote | ArchiveSearchFormElection
 ) -> RenderData:
-    """ Shows all the results from the elections and votes of the last election
-    day. It's the landing page.
-    """
+    """Search archived votes or elections."""
 
     layout = ArchiveLayout(self, request)
     if request.locale:
@@ -322,6 +320,7 @@ def view_archive_search(
         form.apply_model(self)
 
     results = self.batch
+    source_titles, matching_titles = layout.search_titles(results)
     return {
         'item_type': self.item_type,
         'layout': layout,
@@ -329,7 +328,8 @@ def view_archive_search(
         'form_method': 'GET',
         'item_count': self.subset_count,
         'results': results,
-        'source_titles': self.missing_titles(results, request)
+        'source_titles': source_titles,
+        'matching_titles': matching_titles
     }
 
 

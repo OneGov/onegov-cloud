@@ -31,7 +31,8 @@
                         </li>
                     </ul>
                 </nav>
-                <form action="${form.action}" method="${form_method}" role="search" aria-labelledby="search-title">
+                <form action="${form.action}" method="${form_method}" role="search" aria-labelledby="search-title"
+                      data-shared-domains="${' '.join(layout.principal.domains_vote)}">
                     <h2 id="search-title" class="visually-hidden" i18n:translate="">Search in <tal:b i18n:name="title">${layout.tab_menu_title}</tal:b></h2>
                     <label class="d-block" tal:define="field form.term">
                         <metal:b use-macro="layout.macros['field']" />
@@ -96,6 +97,7 @@
                                 <strong>
                                     <tal:block metal:use-macro="layout.macros['archive-item-title']" />
                                 </strong>
+                                <small tal:condition="item.id in matching_titles">${matching_titles[item.id]}</small>
                                 <tal:block tal:condition="votes">
                                     <tal:block tal:define="vote item; answer vote.display_answer(request)"
                                                metal:use-macro="layout.macros['archive-vote-answer']" />

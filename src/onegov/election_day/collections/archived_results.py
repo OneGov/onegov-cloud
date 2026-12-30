@@ -13,12 +13,16 @@ from onegov.election_day.models import ElectionCompound
 from onegov.election_day.models import Vote
 from onegov.election_day.utils import replace_url
 from sedate import as_datetime
+from sqlalchemy import and_
 from sqlalchemy import cast
 from sqlalchemy import extract
 from sqlalchemy import func
 from sqlalchemy import or_
+from sqlalchemy import select
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy import Integer
+from sqlalchemy import Text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.sql.expression import case
 
 from typing import overload
@@ -31,6 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Collection
     from collections.abc import Iterable
+    from collections.abc import Iterator
     from datetime import datetime
     from onegov.election_day.app import ElectionDayApp
     from onegov.election_day.request import ElectionDayRequest
@@ -154,7 +159,9 @@ class ArchivedResultCollection:
     def missing_titles(
         self,
         results: Iterable[ArchivedResult],
-        request: ElectionDayRequest
+        request: ElectionDayRequest,
+        *,
+        full_titles: dict[UUID, str] | None = None
     ) -> dict[UUID, str]:
         """Recover missing overview titles in batches by source type."""
         locale = request.locale or request.default_locale
@@ -183,6 +190,8 @@ class ArchivedResultCollection:
                 entry = entries[key]
                 if entry.date != day:
                     continue
+                if full_titles is not None and full_title:
+                    full_titles[entry.id] = full_title
                 # Elections may have been archived with only the short
                 # titles, omitting languages that have just a full title.
                 title = (short_title or '').strip()
@@ -798,7 +807,7 @@ class SearchableArchivedResultCollection(
             result = ''.join(
                 c for c in word if c.isalnum() or c in whitelist_chars
             )
-            return f'{result}:*' if word.endswith('*') else result
+            return f'{result}:*' if result and word.endswith('*') else result
 
         parts = (cleanup(part) for part in (term or '').split())
         return ' <-> '.join(part for part in parts if part)
@@ -808,7 +817,7 @@ class SearchableArchivedResultCollection(
         column: SQLCoreOperations[str | None],
         language: str,
         term: str
-    ) -> ColumnElement[str | None]:
+    ) -> ColumnElement[bool]:
         """ Generate a clause element for a given search term.
 
         Usage::
@@ -817,14 +826,15 @@ class SearchableArchivedResultCollection(
         """
         document_tsvector = func.to_tsvector(language, column)
         ts_query_object = func.to_tsquery(language, term)
-        return document_tsvector.op('@@')(ts_query_object)
+        return document_tsvector.bool_op('@@')(ts_query_object)
 
-    @staticmethod
+    @classmethod
     def filter_text_by_locale(
+        cls,
         column: SQLCoreOperations[str | None],
         term: str,
         locale: str = 'en'
-    ) -> ColumnElement[str | None]:
+    ) -> ColumnElement[bool]:
         """ Returns an SQLAlchemy filter statement based on the search term.
         If no locale is provided, it will use english as language.
 
@@ -844,32 +854,84 @@ class SearchableArchivedResultCollection(
 
         """
 
-        mapping = {'de_CH': 'german', 'fr_CH': 'french', 'it_CH': 'italian',
-                   'rm_CH': 'english', 'en': 'english'}
-        return SearchableArchivedResultCollection.match_term(
-            column, mapping.get(locale, 'english'), term
-        )
+        return cls.match_term(column, cls.search_language(locale), term)
+
+    @staticmethod
+    def search_language(locale: str) -> str:
+        return {
+            'de_CH': 'german', 'fr_CH': 'french', 'it_CH': 'italian'
+        }.get(locale, 'english')
 
     @property
-    def term_filter(self) -> tuple[
-        ColumnElement[str | None],
-        ColumnElement[str | None],
-        ColumnElement[str | None]
-    ]:
-        term = SearchableArchivedResultCollection.term_to_tsquery_string(
-            self.term
+    def term_filter(self) -> Iterator[ColumnElement[bool]]:
+        term = self.term_to_tsquery_string(self.term)
+
+        def matches(
+            column: SQLCoreOperations[str | None]
+        ) -> ColumnElement[bool]:
+            return self.filter_text_by_locale(column, term, self.locale)
+
+        yield matches(ArchivedResult.shortcode)
+        yield matches(ArchivedResult.title)
+        yield matches(ArchivedResult.short_title)
+        yield matches(ArchivedResult.domain_segment)
+
+        # Some archive entries contain only one of the two titles. Look up
+        # the same local source as missing_titles, before counting/paging.
+        sources: dict[
+            type[Vote | Election | ElectionCompound], tuple[str, ...]
+        ] = {}
+        if self.item_type != 'election':
+            sources[Vote] = ('vote', 'complex_vote')
+        if self.item_type != 'vote':
+            sources[Election] = ('election',)
+            sources[ElectionCompound] = ('election_compound',)
+
+        short = ArchivedResult.short_title_translations[self.locale]
+        for model, types in sources.items():
+            yield and_(
+                ArchivedResult.schema == self.session.info['schema'],
+                func.nullif(func.trim(short), '').is_(None),
+                ArchivedResult.type.in_(types),
+                select(1).where(
+                    model.id == ArchivedResult.meta['id'].astext,
+                    model.date == ArchivedResult.date,
+                    or_(
+                        matches(model.title_translations[self.locale]),
+                        matches(model.short_title_translations[self.locale])
+                    )
+                ).exists()
+            )
+
+    def highlight_titles(self, titles: Iterable[str]) -> dict[str, list[str]]:
+        """Split matching titles into alternating plain and matching text.
+
+        Use the same stemming, phrases and prefixes as the search. Keep all
+        text untrusted and let the layout create the mark elements.
+        """
+        term = self.term_to_tsquery_string(self.term)
+        if not term:
+            return {}
+
+        separator = '\ue000'
+        texts = {text for text in titles if text and separator not in text}
+        if not texts:
+            return {}
+
+        title = func.unnest(cast(list(texts), ARRAY(Text))).column_valued(
+            'title'
         )
-        return (
-            SearchableArchivedResultCollection.filter_text_by_locale(
-                ArchivedResult.shortcode, term, self.locale
-            ),
-            SearchableArchivedResultCollection.filter_text_by_locale(
-                ArchivedResult.title, term, self.locale
-            ),
-            SearchableArchivedResultCollection.filter_text_by_locale(
-                ArchivedResult.domain_segment, term, self.locale
+        language = self.search_language(self.locale)
+        headline = func.ts_headline(
+            language, title, func.to_tsquery(language, term),
+            f'HighlightAll=true, StartSel={separator}, StopSel={separator}'
+        )
+        rows = self.session.execute(
+            select(title, headline).where(
+                self.match_term(title, language, term)
             )
         )
+        return {text: marked.split(separator) for text, marked in rows}
 
     def query(self) -> Query[ArchivedResult]:
         query = self.session.query(ArchivedResult)

@@ -1165,7 +1165,18 @@ table {
     }
 
     .navigation-card {
+        overflow-wrap: anywhere;
         text-underline-offset: .15em;
+    }
+
+    mark {
+        background-color: tint-color($warning, 65%);
+        color: inherit;
+        padding: 0;
+    }
+
+    small {
+        margin-bottom: .375rem;
     }
 
     .answer {
