@@ -137,6 +137,8 @@
                                 <div tal:condition="not:logo_url" metal:use-macro="layout.svg['default_logo']"></div>
                             </a>
 
+                            <metal:b tal:condition="request.app.horizontal_navigation" use-macro="layout.macros['horizontal_navigation']"/>
+
                             <div class="d-flex align-items-center gap-md fs-lg">
                                 <a href="#" class="" data-bs-toggle="modal" data-bs-target="#searchModal">
                                     <i data-lucide="search"></i>

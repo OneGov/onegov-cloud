@@ -63,6 +63,20 @@
   --bs-btn-close-opacity: 1;
 }
 
+.horizontal-navigation .nav-link {
+    border-bottom: 2px solid transparent;
+    color: var(--bs-body-color);
+
+    &:hover,
+    &.active {
+        color: $primary;
+    }
+
+    &.active {
+        border-color: currentColor;
+    }
+}
+
 @include media-breakpoint-up(md) {
     .dropend .dropdown-toggle {
         margin-left: $s-sm;

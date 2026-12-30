@@ -28,6 +28,9 @@
                 return;
             }
 
+            // True while the toggle is being clicked with the mouse
+            var clicking = false;
+
             wrapper.addEventListener("mouseenter", function () {
                 if (hoverQuery.matches) {
                     getDropdown(Dropdown, toggle).show();
@@ -38,16 +41,27 @@
             });
 
             wrapper.addEventListener("mouseleave", function () {
+                clicking = false;
+
                 if (hoverQuery.matches) {
                     getDropdown(Dropdown, toggle).hide();
                 }
             });
 
             // Prevent Bootstrap's click toggle from closing the menu that hover just opened
-            toggle.addEventListener("click", function (event) {
-                if (hoverQuery.matches) {
-                    event.stopPropagation();
+            toggle.addEventListener("mousedown", function () {
+                clicking = hoverQuery.matches;
+            });
+
+            toggle.addEventListener("hide.bs.dropdown", function (event) {
+                if (clicking) {
+                    event.preventDefault();
                 }
+            });
+
+            // Bootstrap handles the click before it gets here
+            toggle.addEventListener("click", function () {
+                clicking = false;
             });
         });
     }

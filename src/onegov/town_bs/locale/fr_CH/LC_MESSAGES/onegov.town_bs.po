@@ -519,6 +519,9 @@ msgstr "Alternatives"
 msgid "open submenu"
 msgstr "ouvrir le sous-menu"
 
+msgid "Main navigation"
+msgstr "Navigation principale"
+
 msgid "You are here"
 msgstr "Vous êtes ici"
 
