@@ -57,6 +57,87 @@ $('.collapsible .more, .collapsible .less').click(function() {
 // sort tables wishing to be sorted
 $('table.sortable').tablesorter({widgets: ['staticRow']});
 
+function setupColumnMenu(columns, tablesaw) {
+    var popup = columns.querySelector('.tablesaw-columntoggle-popup');
+    if (!popup.querySelector('input')) {
+        columns.remove();
+        return;
+    }
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn table-columns';
+    button.dataset.bsToggle = 'dropdown';
+    button.dataset.bsAutoClose = 'outside';
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', popup.id);
+    // A resize or a previously hidden tab may have changed the columns.
+    button.addEventListener('show.bs.dropdown', function() {
+        tablesaw.$table.trigger('tablesawrefresh', [tablesaw]);
+    });
+    button.append(
+        createElectionIcon('columns-3', lucide.Columns3),
+        Tablesaw.i18n.columnToggleButton,
+        createElectionIcon('chevron-down', lucide.ChevronDown)
+    );
+    popup.className = 'dropdown-menu dropdown-menu-end';
+    popup.querySelectorAll('input').forEach(function(input) {
+        input.classList.add('form-check-input');
+        // Remember explicit choices across view changes. Leave the remaining
+        // columns responsive to the available width.
+        var header = $(input).data('tablesaw-header');
+        input.addEventListener('change', function() {
+            header.dataset.columnVisible = String(input.checked);
+        });
+        if (header.dataset.columnVisible) {
+            input.checked = header.dataset.columnVisible === 'true';
+            $(input).trigger('change');
+        }
+    });
+    columns.className = 'dropdown tablesaw-advance';
+    columns.replaceChildren(button, popup);
+    tablesaw.$table.one('tablesawdestroy', function() {
+        var dropdown = bootstrap.Dropdown.getInstance(button);
+        if (dropdown) {
+            dropdown.dispose();
+        }
+    });
+}
+
+// Tablesaw rebuilds its controls when the reader changes the mobile view.
+// Keep the original select and checkboxes, including their column bindings.
+$(document).on('tablesawcreate', function(_event, tablesaw) {
+    if (!tablesaw.$table.is('table.results[data-tablesaw-mode-switch]')) {
+        return;
+    }
+
+    var bar = tablesaw.$toolbar[0];
+    bar.classList.add('result-table-tools', 'd-print-none');
+    if (!tablesaw.$table.parent().hasClass('tablesaw-overflow')) {
+        tablesaw.$table.wrap('<div class="tablesaw-overflow"></div>');
+    }
+
+    var mode = bar.querySelector('.tablesaw-modeswitch');
+    var select = mode.querySelector('select');
+    select.className = 'form-select';
+    select.setAttribute('aria-label', Tablesaw.i18n.modeSwitchColumns);
+    mode.className = 'tablesaw-modeswitch';
+    mode.replaceChildren(select);
+    select.addEventListener('change', function() {
+        bar.querySelector('.tablesaw-modeswitch select').focus();
+    });
+
+    var columns = bar.querySelector('.tablesaw-columntoggle-btnwrap');
+    if (columns) {
+        setupColumnMenu(columns, tablesaw);
+    }
+
+    var embed = bar.querySelector('.embedded-widget') || bar.previousElementSibling;
+    if (embed && embed.classList.contains('embedded-widget')) {
+        bar.append(embed);
+    }
+});
+
 // mark table cells containing backend dropdown actions
 $('ul.actions').closest('td').addClass('row-actions');
 

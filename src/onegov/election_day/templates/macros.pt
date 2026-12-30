@@ -185,7 +185,7 @@
             <tr>
                 <th tal:condition="vote.domain != 'municipality'" data-tablesaw-priority="persist" i18n:translate="" class="column-entity left-aligned">${layout.principal.label('entity')}</th>
                 <th data-tablesaw-priority="3" i18n:translate="" class="column-district left-aligned" tal:condition="layout.has_districts">${layout.principal.label('district')}</th>
-                <th data-tablesaw-priority="1" i18n:translate="" class="column-result right-aligned">Result</th>
+                <th data-tablesaw-priority="1" i18n:translate="" class="column-result left-aligned">Result</th>
                 <th data-tablesaw-priority="5" class="column-yeas right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yeas')}</span></th>
                 <th data-tablesaw-priority="5" class="column-nays right-aligned"><span class="nays" i18n:translate="">${layout.label('Nays')}</span></th>
                 <th data-tablesaw-priority="2" class="column-yeas-percentage right-aligned"><span class="yeas" i18n:translate="">${layout.label('Yes %')}</span></th>
@@ -777,7 +777,7 @@
                 <th data-tablesaw-priority="2" tal:condition="not:layout.tacit" i18n:translate="single_votes" class="column-votes right-aligned">Votes</th>
                 <th data-tablesaw-priority="3" tal:condition="layout.majorz" i18n:translate="" class="column-party right-aligned">Party</th>
                 <th data-tablesaw-priority="3" tal:condition="layout.proporz" i18n:translate="" class="column-list right-aligned">List</th>
-                <th data-tablesaw-priority="3" tal:condition="layout.majorz and show_percentage" i18n:translate="single_votes" class="column-votes-percentage right-aligned">Votes</th>
+                <th data-tablesaw-priority="3" tal:condition="layout.majorz and show_percentage" class="column-votes-percentage right-aligned"><tal:block i18n:translate="single_votes">Votes</tal:block> %</th>
                 <th data-tablesaw-priority="1" i18n:translate="" class="column-elected right-aligned">Elected</th>
             </tr>
         </thead>
@@ -1941,9 +1941,9 @@
                                 <th data-tablesaw-priority="persist" i18n:translate="">Party</th>
                                 <th data-tablesaw-priority="1" class="right-aligned" i18n:translate="">${layout.label('mandates')}</th>
                                 <th tal:condition="not voters_counts" data-tablesaw-priority="2" class="right-aligned" i18n:translate="single_votes">Votes</th>
-                                <th tal:condition="not voters_counts" data-tablesaw-priority="2" class="right-aligned" i18n:translate="single_votes">Votes</th>
+                                <th tal:condition="not voters_counts" data-tablesaw-priority="2" class="right-aligned"><tal:block i18n:translate="single_votes">Votes</tal:block> %</th>
                                 <th tal:condition="voters_counts" data-tablesaw-priority="2" class="right-aligned" i18n:translate="">Voters count</th>
-                                <th tal:condition="voters_counts" data-tablesaw-priority="2" class="right-aligned" i18n:translate="">Voters count</th>
+                                <th tal:condition="voters_counts" data-tablesaw-priority="2" class="right-aligned"><tal:block i18n:translate="">Voters count</tal:block> %</th>
                                 <th data-tablesaw-priority="5" class="right-aligned" i18n:translate="" tal:condition="party_deltas">Difference</th>
                             </tr>
                         </thead>

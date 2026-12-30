@@ -1,42 +1,83 @@
 const TablesawConfig = {};
 
-switch (document.documentElement.getAttribute("lang")) {
-    case "de-CH":
+switch (document.documentElement.lang) {
+    case 'de-CH':
         TablesawConfig.i18n = {
-            modeStack: "Gestapelt",
-            modeToggle: "Auswahl",
-            modeSwitchColumns: "Spalten",
-            modeSwitchColumnsAbbreviated: "Spalten"
+            modeStack: 'Liste',
+            modeToggle: 'Tabelle',
+            modeSwitchColumns: 'Ansicht',
+            columnToggleButton: 'Spalten'
+        };
+        $.tablesorter.language = {
+            sortAsc: 'Aufsteigend sortiert. ',
+            sortDesc: 'Absteigend sortiert. ',
+            sortNone: 'Unsortiert. ',
+            sortDisabled: 'Sortieren nicht möglich',
+            nextAsc: 'Aufsteigend sortieren',
+            nextDesc: 'Absteigend sortieren',
+            nextNone: 'Sortierung aufheben'
         };
         break;
 
-    case "fr-CH":
+    case 'fr-CH':
         TablesawConfig.i18n = {
-            modeStack: "Pile",
-            modeToggle: "Levier",
-            modeSwitchColumns: "Colonnes",
-            modeSwitchColumnsAbbreviated: "Colonnes"
+            modeStack: 'Liste',
+            modeToggle: 'Tableau',
+            modeSwitchColumns: 'Affichage',
+            columnToggleButton: 'Colonnes'
+        };
+        $.tablesorter.language = {
+            sortAsc: 'Tri croissant. ',
+            sortDesc: 'Tri décroissant. ',
+            sortNone: 'Sans tri. ',
+            sortDisabled: 'Tri désactivé',
+            nextAsc: 'Trier par ordre croissant',
+            nextDesc: 'Trier par ordre décroissant',
+            nextNone: 'Annuler le tri'
         };
         break;
 
-    case "it-CH":
+    case 'it-CH':
         TablesawConfig.i18n = {
-            modeStack: "Catasta",
-            modeToggle: "Attivato",
-            modeSwitchColumns: "Colonne",
-            modeSwitchColumnsAbbreviated: "Colonne"
+            modeStack: 'Elenco',
+            modeToggle: 'Tabella',
+            modeSwitchColumns: 'Vista',
+            columnToggleButton: 'Colonne'
+        };
+        $.tablesorter.language = {
+            sortAsc: 'Ordine crescente. ',
+            sortDesc: 'Ordine decrescente. ',
+            sortNone: 'Senza ordinamento. ',
+            sortDisabled: 'Ordinamento disattivato',
+            nextAsc: 'Ordina in modo crescente',
+            nextDesc: 'Ordina in modo decrescente',
+            nextNone: 'Annulla ordinamento'
         };
         break;
 
-    case "rm-CH":
+    case 'rm-CH':
         TablesawConfig.i18n = {
-            modeStack: "Mantunà",
-            modeToggle: "Selecziun",
-            modeSwitchColumns: "Colonnas",
-            modeSwitchColumnsAbbreviated: "Colonnas"
+            modeStack: 'Glista',
+            modeToggle: 'Tabella',
+            modeSwitchColumns: 'Vista',
+            columnToggleButton: 'Colonnas'
+        };
+        $.tablesorter.language = {
+            sortAsc: 'Ordinà en successiun ascendenta. ',
+            sortDesc: 'Ordinà en successiun descendenta. ',
+            sortNone: 'Betg ordinà. ',
+            sortDisabled: 'Ordinaziun deactivada',
+            nextAsc: 'Ordinar en successiun ascendenta',
+            nextDesc: 'Ordinar en successiun descendenta',
+            nextNone: 'Annullar l’ordinaziun'
         };
         break;
 
     default:
-        break;
+        TablesawConfig.i18n = {
+            modeStack: 'List',
+            modeToggle: 'Table',
+            modeSwitchColumns: 'View',
+            columnToggleButton: 'Columns'
+        };
 }

@@ -605,6 +605,13 @@ table {
         .nays::before {
             background-color: $rejected-color;
         }
+
+        &.tablesaw-columntoggle {
+            .yeas,
+            .nays {
+                white-space: nowrap;
+            }
+        }
     }
 
     &.collapsible {
@@ -1475,8 +1482,8 @@ table {
         }
     }
 
-    .tablesaw-stack tbody,
-    .tablesaw-stack tfoot {
+    .tablesaw-stack:not([data-tablesaw-mode-switch]) tbody,
+    .tablesaw-stack:not([data-tablesaw-mode-switch]) tfoot {
         background-color: $white;
 
         tr {
@@ -1530,6 +1537,61 @@ table {
         }
     }
 
+    table.results.tablesaw-stack[data-tablesaw-mode-switch] {
+        --bs-table-striped-bg: transparent;
+
+        background: transparent;
+
+        > tfoot::before {
+            content: '';
+            display: block;
+            height: .75rem;
+        }
+
+        > :is(tbody, tfoot) > tr {
+            background-color: $white;
+            border: 1px solid $gray-300;
+            border-radius: $border-radius-sm;
+            display: block;
+            overflow: clip;
+
+            + tr {
+                margin-top: .75rem;
+            }
+
+            > :is(th, td) {
+                align-items: baseline;
+                border-bottom: 0;
+                display: flex;
+                float: none;
+                gap: .75rem;
+                justify-content: space-between;
+                padding: .5rem .875rem;
+                text-align: start;
+                width: 100%;
+
+                &:first-child {
+                    background-color: tint-color($primary, 94%);
+                    border-top: 0;
+                    font-weight: $font-weight-semibold;
+                }
+            }
+        }
+
+        .tablesaw-cell-label {
+            color: $gray-700;
+            font-size: $font-size-sm;
+            font-weight: $font-weight-normal;
+            padding: 0;
+            width: auto;
+        }
+
+        .tablesaw-cell-content {
+            overflow-wrap: anywhere;
+            text-align: end;
+        }
+    }
+
     th.right-aligned-small {
         span,
         a {
@@ -1547,9 +1609,147 @@ table {
     }
 }
 
+// Keep the view selector available when returning from the mobile list view.
 @media (min-width: 40em) {
-    .tablesaw-modeswitch {
+    .tablesaw-mode-columntoggle .tablesaw-modeswitch {
         display: none;
+    }
+}
+
+.result-table-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: flex-end;
+    margin-bottom: .75rem;
+
+    .minimap {
+        display: none !important;
+    }
+
+    .tablesaw-modeswitch {
+        margin-inline-end: auto;
+    }
+
+    @media (max-width: 22em) {
+        .lucide-columns-3 {
+            display: none;
+        }
+    }
+
+    .dropdown-menu {
+        --bs-dropdown-border-color: #{$gray-300};
+        --bs-dropdown-padding-y: .25rem;
+
+        box-shadow: $box-shadow;
+        max-height: 55vh;
+        max-width: min(22rem, calc(100vw - 2rem));
+        overflow-y: auto;
+        width: max-content;
+    }
+
+    label {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        gap: .625rem;
+        min-height: 2.5rem;
+        overflow-wrap: anywhere;
+        padding: .5rem 1rem;
+
+        &:hover,
+        &:focus-within {
+            background-color: $gray-100;
+        }
+    }
+
+    .form-check-input {
+        flex: none;
+        margin: 0;
+    }
+}
+
+.result-table-tools .form-select,
+.result-table-tools .table-columns {
+    background-color: $white;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius-sm;
+    color: $primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    min-height: 2.25rem;
+    padding: .375rem .75rem;
+    width: auto;
+
+    &:hover,
+    &.show {
+        background-color: tint-color($primary, 92%);
+        border-color: $primary;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 39.9375em), (pointer: coarse) {
+        min-height: $header-navigation-touch-height;
+    }
+}
+
+.tablesaw-overflow {
+    @media (max-width: 39.9375em) {
+        .results.tablesaw-columntoggle thead th {
+            font-size: $font-size-sm;
+            padding-inline: .5rem;
+        }
+    }
+
+    .tablesorter-header:not(.sorter-false) {
+        cursor: pointer;
+
+        &:hover,
+        &[aria-sort='ascending'],
+        &[aria-sort='descending'] {
+            background-color: tint-color($primary, 92%);
+            color: $primary;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primary;
+            outline-offset: -2px;
+        }
+
+        .tablesorter-header-inner {
+            align-items: center;
+            display: inline-flex;
+            gap: .25rem;
+
+            &::after {
+                flex: none;
+                margin-inline-start: 0;
+            }
+        }
+    }
+}
+
+.result-table-tools .form-select {
+    cursor: pointer;
+    padding-right: 2.25rem;
+}
+
+.result-table-tools .table-columns {
+    align-items: center;
+    display: inline-flex;
+    gap: .5rem;
+
+    .lucide {
+        font-size: 1rem;
+    }
+
+    &.show .lucide-chevron-down {
+        transform: rotate(180deg);
     }
 }
 
@@ -1586,7 +1786,7 @@ table {
     // Reserve the embed button row and the map viewport before either loads.
     grid-template: 2.25rem auto / minmax(0, 1fr);
 
-    @media (pointer: coarse) {
+    @media (max-width: 39.9375em), (pointer: coarse) {
         grid-template-rows: 3rem auto;
     }
 
@@ -1739,9 +1939,9 @@ figcaption {
         justify-content: center;
         width: 2rem;
 
-        @media (pointer: coarse) {
-            height: 2.75rem;
-            width: 2.75rem;
+        @media (max-width: 39.9375em), (pointer: coarse) {
+            height: $header-navigation-touch-height;
+            width: $header-navigation-touch-height;
         }
     }
 }
@@ -2530,24 +2730,14 @@ span.error {
 
 
 /*
-    Embedd Widget
+    Embedded table
 */
-.embedded-widget {
-    margin-bottom: 2rem;
+.embedded-widget .embed {
+    margin: 0;
+}
 
-    &[data-embed-source] {
-        margin-bottom: 0;
-    }
-
-    &:has(.embed-icon-toggle):has(+ .tablesaw-bar) {
-        float: right;
-        margin-inline-start: .5rem;
-
-        + .tablesaw-bar {
-            clear: none;
-            display: flow-root;
-        }
-    }
+.results-band > .embedded-widget {
+    margin-bottom: .75rem;
 }
 
 
