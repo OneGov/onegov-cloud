@@ -413,6 +413,11 @@ def test_view_archive_municipal_by_date(election_day_app_sg: TestApp) -> None:
     assert '/municipality/wil"' not in page
     assert 'Au Wahl 2024' not in page
 
+    # A past voting day links to that year, even if newer results exist.
+    page = client.get('/archive/2024-03-03/municipal')
+    link = page.pyquery('.archive-day h3 a')
+    assert link.attr('href').endswith('/municipality/au/2024')
+
 
 def test_view_archive_municipality(election_day_app_sg: TestApp) -> None:
     _add_municipal_results(election_day_app_sg)
@@ -424,11 +429,15 @@ def test_view_archive_municipality(election_day_app_sg: TestApp) -> None:
     assert 'Au Wahl 2024' in page
     # Wil's item isn't shown
     assert 'Wil Abstimmung 2025' not in page
-    # Year archive footer: both years present as links
-    assert '/municipality/au/2025' in page
-    assert '/municipality/au/2024' in page
-    # "All" shown as plain text (no year filter active)
-    assert 'href="/municipality/au"' not in page
+    switcher = page.pyquery(
+        'nav.archive-year-switcher[aria-labelledby="archive"]'
+    )
+    assert switcher('h2#archive').text() == 'Jahr wechseln'
+    assert page.pyquery('.archive-year-switcher + .archive-day')
+    years = switcher('.archive-years')
+    assert years('span[aria-current="page"]').text() == 'Alle'
+    assert years('a[href$="/municipality/au/2025"]').text() == '2025'
+    assert years('a[href$="/municipality/au/2024"]').text() == '2024'
 
 
 def test_view_archive_municipality_year(election_day_app_sg: TestApp) -> None:
@@ -440,11 +449,11 @@ def test_view_archive_municipality_year(election_day_app_sg: TestApp) -> None:
     assert 'Au Abstimmung 2025' in page
     # 2024 item filtered out
     assert 'Au Wahl 2024' not in page
-    # "All" shown as a link back to /municipality/au
-    assert '/municipality/au"' in page
-    # 2024 year link present; 2025 shown as plain text (current)
-    assert '/municipality/au/2024' in page
-    assert 'href="/municipality/au/2025"' not in page
+    years = page.pyquery('.archive-year-switcher .archive-years')
+    assert years('span[aria-current="page"]').text() == '2025'
+    assert years('a[href$="/municipality/au"]').text() == 'Alle'
+    assert years('a[href$="/municipality/au/2024"]').text() == '2024'
+    assert not years('a[href$="/municipality/au/2025"]')
 
 
 def test_view_municipality_redirect(election_day_app_sg: TestApp) -> None:

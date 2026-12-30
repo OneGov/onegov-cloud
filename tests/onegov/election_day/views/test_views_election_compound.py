@@ -812,6 +812,26 @@ def test_view_election_compound_data(election_day_app_gr: TestApp) -> None:
     assert all((expected in data for expected in ("3506", "Sieger", "153")))
 
 
+def test_view_election_compound_municipality_switcher(
+    election_day_app_zg: TestApp
+) -> None:
+    client = Client(election_day_app_zg)
+    client.get('/locale/de_CH').follow()
+    login(client)
+    upload_election_compound(client, canton='zg')
+
+    for tab in ('lists', 'candidates'):
+        page = client.get(f'/election/regional-election-a/{tab}')
+        menu = page.pyquery('.municipality-switcher')
+        assert menu('a[aria-current="page"]').text() == 'Baar'
+        assert menu(f'a[href$="/regional-election-b/{tab}"]').text() == 'Cham'
+        parent = page.pyquery('.election-navigation .election-parent-link')
+        assert parent('.visually-hidden').text() == 'Elections'
+        assert parent('i[data-lucide="arrow-up-left"][aria-hidden="true"]')
+        assert page.pyquery('.election-parent-link + .municipality-switcher')
+        assert not page.pyquery('select.redirect-dropdown')
+
+
 def test_view_election_compound_relations(
     election_day_app_zg: TestApp
 ) -> None:

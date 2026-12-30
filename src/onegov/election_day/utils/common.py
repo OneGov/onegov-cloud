@@ -175,8 +175,12 @@ def get_entity_filter(
     item: Election,
     view: str,
     selected: str | None
-) -> list[tuple[str, bool, str]]:
+) -> dict[str, list[tuple[str, bool, str]]]:
 
+    # An unnamed result (e.g. Swiss abroad) is included in "All" only.
+    entities = {result.name for result in item.results}
+    if len(entities) < 2:
+        return {}
     url = request.link(item, view)
     result = sorted(
         (
@@ -184,11 +188,10 @@ def get_entity_filter(
             entity == selected,
             append_query_param(url, 'entity', entity)
         )
-        for result in item.results
-        if (entity := result.name)
+        for entity in entities if entity
     )
     result.insert(0, (_('All'), not selected, url))
-    return result
+    return {request.app.principal.label('entity'): result}
 
 
 def replace_url(url: str, start: str | None) -> str:

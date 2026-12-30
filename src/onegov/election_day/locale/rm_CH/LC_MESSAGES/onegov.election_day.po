@@ -823,6 +823,9 @@ msgstr "Statistica"
 msgid "Proposal"
 msgstr "Project da votaziun"
 
+msgid "Switch municipality"
+msgstr "Tscherner in’autra vischnanca"
+
 msgid "Switch proposal"
 msgstr "Tscherner in auter project"
 

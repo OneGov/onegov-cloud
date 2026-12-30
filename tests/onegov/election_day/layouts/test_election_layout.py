@@ -41,6 +41,54 @@ def test_election_layout_compound_link() -> None:
     assert lists.compound_link(compound) == 'ElectionCompound/seat-allocation'
 
 
+def test_election_layout_municipality_switcher() -> None:
+    request: Any = DummyRequest()
+    request.app.principal.municipality_display_name_by_slug = {
+        'cham': 'Cham', 'huenenberg': 'Hünenberg'
+    }
+    request.link = lambda election, tab: f'{election.id}/{tab}'
+    day = date(2018, 10, 7)
+    cham = ProporzElection(
+        id='cham-18', date=day, domain='municipality', domain_segment='cham'
+    )
+    assert not ElectionLayout(cham, request).municipality_switcher
+
+    compound = ElectionCompound(date=day, elections=[
+        cham,
+        ProporzElection(
+            id='baar-26', date=date(2026, 10, 4),
+            domain='municipality', domain_segment='Baar'
+        ),
+        ProporzElection(
+            id='district', date=day, domain='district', domain_segment='Zug'
+        )
+    ])
+    assert not ElectionLayout(cham, request).municipality_switcher
+
+    compound.elections.extend([
+        ProporzElection(
+            id='huenenberg-18', date=day,
+            domain='municipality', domain_segment='huenenberg'
+        ),
+        ProporzElection(
+            id='baar-18', date=day,
+            domain='municipality', domain_segment='Baar'
+        )
+    ])
+    for tab in ('lists', 'candidates', 'statistics', 'data'):
+        assert ElectionLayout(cham, request, tab).municipality_switcher == [
+            ('Baar', f'baar-18/{tab}', False),
+            ('Cham', f'cham-18/{tab}', True),
+            ('Hünenberg', f'huenenberg-18/{tab}', False),
+        ]
+    panachage = ElectionLayout(cham, request, 'lists-panachage')
+    assert panachage.municipality_switcher == [
+        ('Baar', 'baar-18/', False),
+        ('Cham', 'cham-18/lists-panachage', True),
+        ('Hünenberg', 'huenenberg-18/', False),
+    ]
+
+
 def test_election_layout_general(session: Session) -> None:
     majorz = Election(
         title='Majorz Election',

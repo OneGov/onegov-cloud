@@ -16,7 +16,6 @@
                  show_municipal_link navigation_day and (not archive_day or current_municipal) and layout.has_municipal_results;
                  municipality_collection municipality_collection | python:None;
                  years municipality_collection.get_years() if municipality_view else layout.archive_years if archive_year else ();
-                 active_year active_year | python:None;
                  municipality_display_names municipality_display_names | python:{};
                  municipality_links municipality_links | python:{};">
     <tal:block metal:fill-slot="title">
@@ -64,7 +63,7 @@
                 </tal:block>
                 <tal:block tal:condition="municipal_view" i18n:translate="">Municipal Elections and Votes</tal:block>
                 <tal:block tal:condition="all_municipal_view" i18n:translate="">Communal elections and votes by municipality</tal:block>
-                <tal:block tal:condition="municipality_view">${municipality_name}<tal:block tal:condition="active_year"> · ${active_year}</tal:block></tal:block>
+                <tal:block tal:condition="municipality_view">${municipality_name}<tal:block tal:condition="date"> · ${date}</tal:block></tal:block>
             </h1>
         </div>
         <h1 tal:condition="layout.is_root and not homepage_date" class="homepage-title">
@@ -115,15 +114,20 @@
                         </a>
                     </li>
                 </ul>
-                <nav tal:condition="archive_year and years" class="archive-year-switcher p-3 p-md-4" aria-labelledby="archive">
+                <nav tal:condition="years" class="archive-year-switcher p-3 p-md-4${' mb-4' if municipality_view else ''}" aria-labelledby="archive">
                     <h2 id="archive">
                         <i data-lucide="calendar-days" aria-hidden="true"></i>
                         <span i18n:translate="">Switch year</span>
                     </h2>
                     <ul class="archive-years" role="list">
+                        <li tal:condition="municipality_view">
+                            <span tal:condition="not date" aria-current="page" i18n:translate="">All</span>
+                            <a tal:condition="date" href="${request.link(municipality_collection.without_year())}" i18n:translate="">All</a>
+                        </li>
                         <li tal:repeat="year years">
-                            <span tal:condition="str(year) == archive_year" aria-current="page">${year}</span>
-                            <a tal:condition="str(year) != archive_year" href="${request.link(layout.archive.for_date(year))}">${year}</a>
+                            <span tal:condition="str(year) == date" aria-current="page">${year}</span>
+                            <a tal:condition="str(year) != date"
+                               href="${request.link(municipality_collection.for_year(year) if municipality_view else layout.archive.for_date(year))}">${year}</a>
                         </li>
                     </ul>
                 </nav>
@@ -142,7 +146,7 @@
                 </h2>
                 <div tal:repeat="domain archive_items[date]" class="domain-${domain}">
                     <h3 tal:condition="municipal_view and domain">
-                        <a href="${municipality_links.get(domain, request.link(layout.municipality_archive.for_municipality(domain)))}">
+                        <a href="${request.link(layout.municipality_archive.for_municipality(domain).for_year(date.year))}">
                             <span>${municipality_display_names.get(domain, domain)}</span>
                         </a>
                     </h3>
@@ -290,23 +294,6 @@
             </a>
         </nav>
 
-        <div class="row archive" tal:condition="municipality_view and years">
-            <div class="col-12 mx-auto">
-                <nav aria-labelledby="archive" class="archive-breadcrumbs homepage-archive-links">
-                    <h2 id="archive" i18n:translate="">Archive</h2>
-                    <ul>
-                        <li>
-                            <span tal:condition="not: date" i18n:translate="">All</span>
-                            <a tal:condition="date" href="${request.link(municipality_collection.without_year())}" i18n:translate="">All</a>
-                        </li>
-                        <li tal:repeat="year years">
-                            <span tal:condition="year == active_year" aria-current="page">${year}</span>
-                            <a tal:condition="year != active_year" href="${request.link(municipality_collection.for_year(year))}">${year}</a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-        </div>
         <div metal:use-macro="layout.macros['subscription_links']" />
 
         <aside tal:condition="layout.is_root and not communal_instance and layout.principal.base"

@@ -34,6 +34,51 @@ class ElectionLayout(DetailLayout):
         super().__init__(model, request)
         self.tab = tab
 
+    @cached_property
+    def municipality_switcher(self) -> list[tuple[str, str, bool]]:
+        """Municipalities of this election, in the same voting round."""
+        election = self.model
+        if election.domain != 'municipality' or not election.domain_segment:
+            return []
+        compound = election.election_compound
+        if not compound:
+            return []
+
+        normalize = self.municipality_archive.sanitize_municipality
+        municipalities = {normalize(election.domain_segment): election}
+        for other in compound.elections:
+            if (
+                other.domain == 'municipality'
+                and other.domain_segment
+                and other.date == election.date
+            ):
+                slug = normalize(other.domain_segment)
+                municipalities.setdefault(slug, other)
+        if len(municipalities) < 2:
+            return []
+
+        names = self.principal.municipality_display_name_by_slug
+        tab = self.tab or ''
+        options = []
+        for slug, other in municipalities.items():
+            # Only carry over tabs that don't depend on optional result data.
+            current = other is election
+            keep_tab = (
+                current
+                or tab in ('candidates', 'data')
+                or (tab == 'statistics' and not other.tacit)
+                or (
+                    tab == 'lists' and not other.tacit
+                    and other.type == 'proporz'
+                )
+            )
+            options.append((
+                names.get(slug, other.domain_segment or slug),
+                self.request.link(other, tab if keep_tab else ''),
+                current
+            ))
+        return sorted(options, key=lambda option: option[0].casefold())
+
     tabs_with_embedded_tables = (
         'lists',
         'candidates',

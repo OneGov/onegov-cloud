@@ -818,6 +818,9 @@ msgstr "Statistiques"
 msgid "Proposal"
 msgstr "Objet de la votation"
 
+msgid "Switch municipality"
+msgstr "Changer de commune"
+
 msgid "Switch proposal"
 msgstr "Changer d’objet"
 

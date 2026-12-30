@@ -813,6 +813,9 @@ msgstr "Statistik"
 msgid "Proposal"
 msgstr "Vorlage"
 
+msgid "Switch municipality"
+msgstr "Gemeinde wechseln"
+
 msgid "Switch proposal"
 msgstr "Vorlage wechseln"
 
