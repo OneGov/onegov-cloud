@@ -2189,6 +2189,12 @@ figcaption {
     margin-bottom: .75rem;
 }
 
+@include media-breakpoint-down(sm) {
+    .election-navigation .breadcrumb {
+        --bs-breadcrumb-item-padding-x: .25rem;
+    }
+}
+
 .election-heading:last-child {
     margin-bottom: $result-row-gap;
 }
@@ -2211,24 +2217,30 @@ figcaption {
     max-width: 75ch;
 }
 
-.vote-switcher {
-    > .btn {
-        @include button-outline-variant($primary, $primary, tint-color($primary, 81%), transparent, $primary);
-        @include button-size($header-navigation-padding-y, .625rem, $font-size-sm, $border-radius-sm);
+.election-parent-link,
+.vote-switcher > .btn {
+    @include button-outline-variant($primary, $primary, tint-color($primary, 81%), transparent, $primary);
+    @include button-size($header-navigation-padding-y, .625rem, $font-size-sm, $border-radius-sm);
 
-        --bs-btn-bg: #{tint-color($primary, 88%)};
-        --bs-btn-border-width: 0;
-        --bs-btn-font-weight: #{$font-weight-semibold};
+    --bs-btn-bg: #{tint-color($primary, 88%)};
+    --bs-btn-border-width: 0;
+    --bs-btn-font-weight: #{$font-weight-semibold};
 
-        align-items: center;
-        display: flex;
-        gap: .375rem;
+    align-items: center;
+    display: flex;
+    gap: .375rem;
 
-        @include media-breakpoint-down(sm) {
-            min-height: $header-navigation-touch-height;
-        }
+    @include media-breakpoint-down(sm) {
+        min-height: $header-navigation-touch-height;
     }
+}
 
+.election-parent-link {
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+
+.vote-switcher {
     > .btn[aria-expanded='true'] .lucide {
         transform: rotate(180deg);
     }

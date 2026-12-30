@@ -3,6 +3,7 @@ from freezegun import freeze_time
 from onegov.election_day.layouts import ElectionLayout
 from onegov.election_day.models import Candidate
 from onegov.election_day.models import Election
+from onegov.election_day.models import ElectionCompound
 from onegov.election_day.models import ElectionRelationship
 from onegov.election_day.models import ElectionResult
 from onegov.election_day.models import ListConnection
@@ -16,6 +17,28 @@ from unittest.mock import Mock
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+
+
+def test_election_layout_compound_link() -> None:
+    compound = ElectionCompound(
+        show_seat_allocation=True,
+        show_list_groups=True,
+        pukelsheim=True
+    )
+    election = ProporzElection(election_compound=compound)
+    request: Any = DummyRequest()
+    lists = ElectionLayout(election, request, 'lists')
+    assert lists.compound_link(compound) == 'ElectionCompound/districts'
+
+    compound.party_results.append(PartyResult(votes=10))
+    assert lists.compound_link(compound) == 'ElectionCompound/list-groups'
+    candidates = ElectionLayout(election, request, 'candidates')
+    assert candidates.compound_link(compound) == (
+        'ElectionCompound/seat-allocation'
+    )
+
+    compound.show_list_groups = False
+    assert lists.compound_link(compound) == 'ElectionCompound/seat-allocation'
 
 
 def test_election_layout_general(session: Session) -> None:

@@ -1515,11 +1515,18 @@
 </metal:vote_detail_header>
 
 <metal:election_header define-macro="election_header" i18n:domain="onegov.election_day">
-    <div class="election-heading">
-        <div metal:use-macro="layout.macros['election_day_link']" tal:define="item election" />
+    <div class="election-heading" tal:define="compound election.election_compound|None">
+        <div class="election-navigation d-flex flex-wrap align-items-center justify-content-between gap-2 column-gap-sm-3" tal:omit-tag="not compound">
+            <div metal:use-macro="layout.macros['election_day_link']" tal:define="item election" />
+            <a tal:condition="compound" href="${layout.compound_link(compound)}" class="btn election-parent-link">
+                <i data-lucide="arrow-left" class="flex-shrink-0" aria-hidden="true"></i>
+                <span>
+                    <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(compound) else 'title-translation']" tal:define="item compound" />
+                </span>
+            </a>
+        </div>
         <div class="election-titles" tal:define="use_short_title layout.use_short_title(election);
-                                                 segment election.domain_segment|None;
-                                                 compound election.election_compound|None">
+                                                 segment election.domain_segment|None">
             <h1>
                 <tal:block metal:use-macro="layout.macros['short-title-translation' if use_short_title else 'title-translation']" tal:define="item election" />
             </h1>
@@ -1528,11 +1535,6 @@
             </p>
             <p class="small text-body-secondary mt-1 mb-0" tal:condition="segment">
                 <a tal:omit-tag="election.domain != 'municipality'" href="${request.link(layout.municipality_archive.for_municipality(segment))}">${layout.principal.municipality_display_name_by_slug.get(segment, segment)}</a>
-            </p>
-            <p class="small mt-1 mb-0" tal:condition="compound">
-                <a href="${request.link(compound)}">
-                    <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(compound) else 'title-translation']" tal:define="item compound" />
-                </a>
             </p>
         </div>
     </div>
