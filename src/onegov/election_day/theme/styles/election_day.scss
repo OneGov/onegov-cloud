@@ -2045,15 +2045,15 @@ figcaption {
     border-top: 1px solid $gray-300;
     padding-top: $section-gap;
 
+    .navigation-card {
+        background-color: tint-color($primary, 95%);
+    }
+
     @include media-breakpoint-up(lg) {
         .homepage-navigation:has(> a:nth-child(2)) {
             grid-column: span 2;
         }
     }
-}
-
-.canton-info .navigation-card {
-    background-color: tint-color($primary, 95%);
 }
 
 .homepage-links,
