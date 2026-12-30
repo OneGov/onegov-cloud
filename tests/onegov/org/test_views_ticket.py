@@ -305,7 +305,6 @@ def test_member_cannot_find_tickets_via_search(
         Name *= ___
     """
     form_page.form.submit()
-
     client.logout()
 
     form_page = client.get('/form/wohnsitzbestaetigung')
@@ -319,14 +318,13 @@ def test_member_cannot_find_tickets_via_search(
     ticket_url = tickets_page.pyquery('tr.ticket a').attr('href')
     assert ticket_url
 
-    # a manager still finds the ticket through the search
+    # a manager (editor in this case) still finds the ticket through the search
     search_page = client.get('/search?q=Wohnsitzbestaetigung')
     assert ticket_url in search_page
-
     client.logout()
-    client.login_member()
 
     # the member does not
+    client.login_member()
     search_page = client.get('/search?q=Wohnsitzbestaetigung')
     assert 'Hans Geheim' not in search_page
     assert ticket_url not in search_page
