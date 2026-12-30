@@ -1119,7 +1119,16 @@
             <div class="vote-card-meta" tal:condition="not vote.has_results or answer or intermediate or progress or updated">
                 <span tal:condition="not vote.has_results" i18n:translate="">No results yet</span>
                 <tal:block tal:condition="intermediate" metal:use-macro="layout.macros['archive-intermediate-badge']" />
-                <tal:block tal:condition="answer" tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
+                <tal:block tal:condition="answer" tal:switch="answer">
+                    <span tal:case="'proposal'" class="answer accepted" i18n:translate="">Proposal accepted</span>
+                    <span tal:case="'counter-proposal'" class="answer accepted">
+                        <tal:block tal:condition="vote.direct" i18n:translate="">Direct counter proposal accepted</tal:block>
+                        <tal:block tal:condition="not vote.direct" i18n:translate="">Indirect counter proposal accepted</tal:block>
+                    </span>
+                    <tal:block tal:case="default">
+                        <tal:block tal:define="direct vote.direct" metal:use-macro="layout.macros['answer']" />
+                    </tal:block>
+                </tal:block>
                 <tal:block tal:condition="progress" metal:use-macro="layout.macros['counted-progress']" />
                 <span tal:condition="updated">
                     <span i18n:translate="">As of</span>
@@ -1127,10 +1136,12 @@
                 </span>
             </div>
         </div>
-        <div tal:condition="not vote.has_results" class="vote-share-track bg-dark-subtle" aria-hidden="true"></div>
-        <tal:block tal:condition="vote.has_results and (not vote.is_complex_vote or vote.vote_finalized)">
-            <tal:block tal:define="shares vote.vote_shares(request); compare_proposals vote.tie_breaker_vocabulary"
-                       metal:use-macro="layout.macros['archive-vote-shares']" />
+        <tal:block tal:condition="not vote.is_complex_vote">
+            <div tal:condition="not vote.has_results" class="vote-share-track bg-dark-subtle" aria-hidden="true"></div>
+            <tal:block tal:condition="vote.has_results">
+                <tal:block tal:define="shares vote.vote_shares(request); compare_proposals vote.tie_breaker_vocabulary"
+                           metal:use-macro="layout.macros['archive-vote-shares']" />
+            </tal:block>
         </tal:block>
     </div>
     <ul tal:condition="vote.is_complex_vote" class="vote-card-ballots" role="list">

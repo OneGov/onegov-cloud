@@ -196,7 +196,7 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     }),
     ('proposal accepted', {
         'Complex Vote',
-        'Vorlage',  # result
+        'Initiative angenommen',
         '50.98',  # yeas percentage
         '49.02',  # nays percentage
         '11 von 11',
@@ -205,7 +205,7 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     }),
     ('counterproposal accepted', {
         'Complex Vote',
-        'Gegenentwurf',  # result
+        'Gegenentwurf angenommen',
         '50.98',  # yeas percentage
         '49.02',  # nays percentage
         '11 von 11',
@@ -224,13 +224,13 @@ def test_view_archive_complex_results(
     login(client)
     upload_complex_vote(client, canton='zg', result=result)
 
-    page = client.get('/')
-    for text in expected_texts:
-        assert text in page
-
-    archive = client.get('/archive/complex-vote')
-    for text in expected_texts:
-        assert text in archive
+    for path in ('/', '/archive/2022-01-01', '/archive/complex-vote'):
+        page = client.get(path)
+        card = page.pyquery('.vote-card')
+        assert not card('.vote-card-overview .vote-share')
+        assert len(card('.vote-card-ballot .vote-share')) == 3
+        for text in expected_texts:
+            assert text in page
 
 
 @pytest.mark.parametrize("url", ['vote', 'election'])
