@@ -1533,7 +1533,8 @@
             <p class="election-full-title" tal:condition="use_short_title and election.title and election.title.strip() != election.short_title.strip()">
                 <tal:block metal:use-macro="layout.macros['title-translation']" tal:define="item election" />
             </p>
-            <p class="small text-body-secondary mt-1 mb-0" tal:condition="segment">
+            <p class="small text-body-secondary mt-1 mb-0"
+               tal:condition="segment and not (compound and election.domain == 'municipality')">
                 <a tal:omit-tag="election.domain != 'municipality'" href="${request.link(layout.municipality_archive.for_municipality(segment))}">${layout.principal.municipality_display_name_by_slug.get(segment, segment)}</a>
             </p>
         </div>
