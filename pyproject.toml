@@ -673,6 +673,8 @@ docstring-code-line-length = "dynamic"
 [tool.deptry]
 known_first_party = ["onegov"]
 
+# urllib3-future provides the `urllib3` module but doesn't register that
+# top-level in its metadata, so deptry can't map the import on its own.
 [tool.deptry.package_module_name_map]
 "urllib3.future" = ["urllib3"]
 
