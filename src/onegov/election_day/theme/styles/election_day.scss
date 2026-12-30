@@ -762,9 +762,9 @@ table {
         margin-block: 1rem 0;
     }
 
+    + .homepage-links,
     + .homepage-navigation,
-    + .archive,
-    ~ .canton-info {
+    + .archive {
         margin-top: $section-gap;
     }
 
@@ -845,8 +845,7 @@ table {
 }
 
 .vote-card,
-.archive-year-switcher,
-.canton-info {
+.archive-year-switcher {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
 }
@@ -1245,12 +1244,6 @@ table {
     &:focus-visible span {
         text-decoration: underline;
     }
-}
-
-.canton-info .btn {
-    @include button-outline-variant($primary, $primary, $gray-100, $primary, $primary);
-
-    --bs-btn-border-width: 1px;
 }
 
 .vote-card {
@@ -1995,6 +1988,7 @@ figcaption {
 /*
     Downloads and result navigation
 */
+.homepage-links,
 .homepage-navigation,
 .municipalities,
 .related-elections,
@@ -2047,16 +2041,36 @@ figcaption {
     }
 }
 
+.homepage-links {
+    border-top: 1px solid $gray-300;
+    padding-top: $section-gap;
+
+    @include media-breakpoint-up(lg) {
+        .homepage-navigation:has(> a:nth-child(2)) {
+            grid-column: span 2;
+        }
+    }
+}
+
+.canton-info .navigation-card {
+    background-color: tint-color($primary, 95%);
+}
+
+.homepage-links,
 .homepage-navigation,
 .download-cards {
     display: grid;
     gap: $result-row-gap;
-    grid-auto-rows: 1fr;
 
     @include media-breakpoint-up(lg) {
         grid-auto-columns: minmax(0, 1fr);
         grid-auto-flow: column;
     }
+}
+
+.homepage-navigation,
+.download-cards {
+    grid-auto-rows: 1fr;
 }
 
 .navigation-card,

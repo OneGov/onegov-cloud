@@ -269,42 +269,46 @@
             </tal:block>
         </div>
 
-        <nav tal:condition="show_municipal_link or current_municipal" class="homepage-navigation"
-             aria-label="Results" i18n:attributes="aria-label">
-            <a tal:condition="current_municipal" class="navigation-card"
-               href="${request.link(layout.municipal_archive.for_date(navigation_day))}">
-                <span class="navigation-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span>
-                <div>
-                    <h2 i18n:translate="">Results by municipality</h2>
-                    <small><time datetime="${navigation_day.isoformat()}">${layout.format_date(navigation_day, 'date_long')}</time></small>
-                </div>
-                <i data-lucide="chevron-right" aria-hidden="true"></i>
-            </a>
-            <a tal:condition="show_municipal_link" class="navigation-card"
-               href="${request.link(layout.all_municipal_archive)}">
-                <span class="navigation-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span>
-                <div>
-                    <h2 id="municipal-results-title" i18n:translate="">Municipal results</h2>
-                    <small i18n:translate="">All municipal elections and votes</small>
-                </div>
-                <i data-lucide="chevron-right" aria-hidden="true"></i>
-            </a>
-        </nav>
+        <div class="homepage-links"
+             tal:define="show_canton_info layout.is_root and not communal_instance and layout.principal.base"
+             tal:omit-tag="not show_canton_info">
+            <aside tal:condition="show_canton_info" class="canton-info" aria-labelledby="canton-info-title">
+                <a class="navigation-card h-100" href="${layout.principal.base}">
+                    <span class="navigation-icon"><i data-lucide="info" aria-hidden="true"></i></span>
+                    <div>
+                        <h2 id="canton-info-title" i18n:translate="">More about elections and votes</h2>
+                        <small>
+                            <span class="visually-hidden" i18n:translate="">Visit the cantonal website</span>
+                            ${layout.principal.name}<tal:block tal:condition="layout.principal.base_domain"> · ${layout.principal.base_domain}</tal:block>
+                        </small>
+                    </div>
+                    <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                </a>
+            </aside>
+
+            <nav tal:condition="show_municipal_link or current_municipal" class="homepage-navigation"
+                 aria-label="Results" i18n:attributes="aria-label">
+                <a tal:condition="current_municipal" class="navigation-card"
+                   href="${request.link(layout.municipal_archive.for_date(navigation_day))}">
+                    <span class="navigation-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span>
+                    <div>
+                        <h2 i18n:translate="">Results by municipality</h2>
+                        <small><time datetime="${navigation_day.isoformat()}">${layout.format_date(navigation_day, 'date_long')}</time></small>
+                    </div>
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </a>
+                <a tal:condition="show_municipal_link" class="navigation-card"
+                   href="${request.link(layout.all_municipal_archive)}">
+                    <span class="navigation-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span>
+                    <div>
+                        <h2 id="municipal-results-title" i18n:translate="">Municipal results</h2>
+                        <small i18n:translate="">All municipal elections and votes</small>
+                    </div>
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </a>
+            </nav>
+        </div>
 
         <div metal:use-macro="layout.macros['subscription_links']" />
-
-        <aside tal:condition="layout.is_root and not communal_instance and layout.principal.base"
-               aria-labelledby="canton-info-title"
-               class="canton-info card card-body flex-md-row align-items-start align-items-md-center justify-content-between gap-3 p-3 p-md-4">
-            <div>
-                <p class="small text-body-secondary mb-1">${layout.principal.name}</p>
-                <h2 id="canton-info-title" class="fs-5 fw-semibold mb-0" i18n:translate="">More about elections and votes</h2>
-            </div>
-            <a class="btn text-break" href="${layout.principal.base}">
-                <span class="visually-hidden" i18n:translate="">Visit the cantonal website</span>
-                ${layout.principal.base_domain or layout.principal.name}
-                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
-            </a>
-        </aside>
     </tal:block>
 </div>
