@@ -1524,7 +1524,6 @@
     <tal:block condition="layout.visible and not layout.completed">
         <div metal:use-macro="layout.macros['result_status']" tal:define="show_intermediate_badge True" />
     </tal:block>
-    <hr tal:condition="not layout.majorz">
 </metal:election_header>
 
 <metal:vote_heading define-macro="vote_heading" i18n:domain="onegov.election_day">
