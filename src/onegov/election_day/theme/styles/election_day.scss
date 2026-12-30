@@ -1049,12 +1049,12 @@ table {
         display: flex;
         flex-direction: column;
         gap: .75rem;
+        justify-content: space-between;
         overflow-wrap: anywhere;
     }
 
     .vote-card-overview:only-child {
         flex-grow: 1;
-        justify-content: space-between;
     }
 
     .vote-card-meta {
@@ -1082,6 +1082,29 @@ table {
 
         &:last-child {
             padding-bottom: 0;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        // Place the overview and the three ballots in a single 2 × 2 grid.
+        &:has(> .vote-card-ballots) {
+            display: grid;
+            gap: 1rem 2rem;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            .vote-card-ballots {
+                display: contents;
+            }
+
+            .vote-card-ballot {
+                padding-block: 1rem 0;
+
+                &:first-child {
+                    border-top: 0;
+                    padding-top: 0;
+                }
+            }
         }
     }
 
