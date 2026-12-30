@@ -92,21 +92,9 @@ form {
 */
 
 table.translator-documents {
-    [data-bs-toggle="collapse"] .lucide {
-        transition: transform $standard-transition;
-    }
-
-    [data-bs-toggle="collapse"]:not(.collapsed) .lucide {
-        transform: rotate(180deg);
-    }
-
     .move-category-form {
         // override the global `form { margin-bottom: 4rem !important }`
         margin: 0 !important;
-    }
-
-    .move-category-select {
-        margin: 0;
     }
 }
 

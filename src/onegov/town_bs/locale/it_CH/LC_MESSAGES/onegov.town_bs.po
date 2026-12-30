@@ -553,6 +553,9 @@ msgstr "Seleziona i file"
 msgid "Drop files to upload"
 msgstr "Trascina e rilascia il file da caricare"
 
+msgid "Or drop files to upload"
+msgstr "Oppure trascina qui i file da caricare"
+
 msgid "read more"
 msgstr "leggere di più"
 

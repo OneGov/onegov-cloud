@@ -3305,13 +3305,11 @@
         file_publish_end file.publish_end_date|None;
     ">
         <tr class="file-info ${'signed' if file.signed else ''}" id="${file.name}">
-            <td>
-                ${file.name}
-            </td>
-            <td>
-                <a id="button-${file.id}" class="collapse-toggle collapsed" role="button" href="#details-${file.id}"
-                   data-bs-toggle="collapse" aria-expanded="false" aria-controls="details-${file.id}" aria-label="${file.name}">
-                    <i data-lucide="chevron-down" aria-hidden="true"></i>
+            <td colspan="2">
+                <a id="button-${file.id}" class="collapse-toggle collapsed d-flex align-items-center justify-content-between gap-sm text-reset text-decoration-none" role="button" href="#details-${file.id}"
+                   data-bs-toggle="collapse" aria-expanded="false" aria-controls="details-${file.id}">
+                    <span class="file-name">${file.name}</span>
+                    <i class="text-primary flex-shrink-0" data-lucide="chevron-down" aria-hidden="true"></i>
                 </a>
             </td>
             <td>

@@ -558,6 +558,9 @@ msgstr "Sélectionner des fichiers"
 msgid "Drop files to upload"
 msgstr "Déposez des fichiers pour télécharger"
 
+msgid "Or drop files to upload"
+msgstr "Ou déposez des fichiers ici pour les téléverser"
+
 msgid "read more"
 msgstr "en savoir plus"
 

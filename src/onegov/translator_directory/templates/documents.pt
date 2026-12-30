@@ -8,9 +8,9 @@
                 <div class="row">
                     <div class="columns small-12">
                         <h3 i18n:translate="">Upload</h3>
-                         <label for="category" i18n:translate>Chose document category for upload: </label>
+                         <label class="form-label" for="select-category" i18n:translate>Chose document category for upload: </label>
 
-                        <select name="category" id="select-category">
+                        <select name="category" id="select-category" class="form-select w-auto mb-md">
                              <tal:b tal:repeat="category categories">
                                  <option tal:attributes="value layout.link_for(category); selected category == model.category">${category}</option>
                              </tal:b>
@@ -60,17 +60,11 @@
                                         <tal:b tal:repeat="file files">
                                             <tr class="file-info ${'signed' if file.signed else ''}"
                                                 tal:define="file_upload file.upload_date|file.created">
-                                                <td>${file.name}</td>
-                                                <td>
-                                                    <a id="button-${file.id}"
-                                                       class="collapsed"
-                                                       role="button"
-                                                       href="#details-${file.id}"
-                                                       data-bs-toggle="collapse"
-                                                       aria-expanded="false"
-                                                       aria-controls="details-${file.id}"
-                                                       aria-label="${file.name}">
-                                                        <i data-lucide="chevron-down" aria-hidden="true"></i>
+                                                <td colspan="2">
+                                                    <a id="button-${file.id}" class="collapse-toggle collapsed d-flex align-items-center justify-content-between gap-sm text-reset text-decoration-none" role="button" href="#details-${file.id}"
+                                                       data-bs-toggle="collapse" aria-expanded="false" aria-controls="details-${file.id}">
+                                                        <span class="file-name">${file.name}</span>
+                                                        <i class="text-primary flex-shrink-0" data-lucide="chevron-down" aria-hidden="true"></i>
                                                     </a>
                                                 </td>
                                                 <td>${extension(file)}</td>
@@ -83,7 +77,7 @@
                                                                name="file_id"
                                                                value="${file.id}" />
                                                         <select name="new_category"
-                                                                class="move-category-select">
+                                                                class="move-category-select form-select w-auto">
                                                             <option tal:repeat="cat categories"
                                                                     tal:attributes="value cat;
                                                                                    selected cat == file.note"

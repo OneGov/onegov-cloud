@@ -553,6 +553,9 @@ msgstr "Dateien auswählen"
 msgid "Drop files to upload"
 msgstr "Dateien hierhin ziehen um sie hochzuladen"
 
+msgid "Or drop files to upload"
+msgstr "Oder Dateien hierhin ziehen, um sie hochzuladen"
+
 msgid "read more"
 msgstr "weiterlesen"
 

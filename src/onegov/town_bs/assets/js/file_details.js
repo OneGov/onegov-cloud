@@ -18,7 +18,7 @@ document.addEventListener('htmx:afterRequest', function(event) {
 $(document).on('process-common-nodes', function(_e, elements) {
     $(elements).find('[data-file-name]').addBack('[data-file-name]').each(function() {
         getFileRow(this.getAttribute('data-file-id'))
-            .children('td').first().text(this.getAttribute('data-file-name'));
+            .find('.file-name').text(this.getAttribute('data-file-name'));
     });
 });
 
