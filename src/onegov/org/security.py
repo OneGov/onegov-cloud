@@ -93,8 +93,6 @@ def has_permission_ticket(
     if role == 'member':
         if getattr(model, 'access', None) == 'private':
             return False
-        # members only get the public status page, not data views
-        return permission is Public
 
     # Supporter has elevated permissions for tickets
     if role == 'supporter':
