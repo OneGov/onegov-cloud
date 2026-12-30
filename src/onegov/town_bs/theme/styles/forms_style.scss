@@ -21,3 +21,87 @@
     width: 2px;
 }
 
+// Field states: light by default, darker on hover, filled on focus. The colors
+// bootstrap has variables for are set in _post_variable_imports.scss
+.form-control,
+.form-select {
+    &:hover:not(:focus, :focus-within, :disabled) {
+        border-color: $input-hover-color;
+    }
+}
+
+// With a floating label the placeholder has to stay hidden behind it
+:not(.form-floating) > .form-control:hover:not(:focus, :disabled)::placeholder {
+    color: $input-hover-color;
+}
+
+// The focus is inside the code editor, so form-control doesn't notice it
+.form-select:focus,
+.code-editor-wrapper.focused {
+    background-color: $input-focus-bg;
+    border-color: $input-focus-border-color;
+}
+
+.code-editor-wrapper .code-editor {
+    background-color: transparent;
+    font-size: $font-size-sm !important; // the script sets 12px inline
+}
+
+.form-floating {
+    > label {
+        color: $input-placeholder-color;
+        transition: $form-floating-transition, color .1s ease-in-out;
+    }
+
+    > :hover ~ label,
+    > :is(.form-control:not(:placeholder-shown), .form-select, .chosen-container) ~ label {
+        color: $input-hover-color;
+    }
+
+    > :is(.form-control:focus, .form-select:focus, .code-editor-wrapper.focused, .chosen-container-active) ~ label {
+        color: $body-color;
+        font-weight: bold;
+    }
+
+    // The strip behind the label of a textarea
+    > textarea:focus ~ label::after {
+        background-color: $input-focus-bg;
+    }
+
+    // Bootstrap always hides it, but the label makes room for it on focus
+    > .form-control:focus::placeholder {
+        color: $input-hover-color;
+    }
+}
+
+// The form definition has buttons above the editor, so the label can't float
+.form-floating:has(> .formcode-ace-editor-toolbar) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    > .code-editor-wrapper {
+        padding-top: $form-floating-input-padding-b;
+    }
+
+    > label {
+        order: -1;
+        position: static;
+        height: auto;
+        padding: 0;
+        margin-bottom: $s-xs;
+        transform: none !important; // bootstrap shrinks it once there is a value
+
+        &::after {
+            display: none;
+        }
+    }
+}
+
+// The link dialog of the internal link fields only needs the page selection
+.input-with-button #redactor-modal-link-insert {
+    > input,
+    > label {
+        display: none;
+    }
+}

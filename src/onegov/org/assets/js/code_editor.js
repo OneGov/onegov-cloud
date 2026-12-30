@@ -10,7 +10,8 @@ $(function() {
             // the field-dependency handling never re-shows the raw textarea
             textarea.attr('data-always-hidden', '');
 
-            var outside = $('<div class="code-editor-wrapper">');
+            // form-control, h-auto and px-0 are only known to bootstrap
+            var outside = $('<div class="code-editor-wrapper form-control h-auto px-0">');
             var inside = $('<div class="code-editor">');
             inside.position('absolute');
 

@@ -104,6 +104,17 @@ $modal-dialog-margin-y-sm-up: 200px;
 // Form inputs
 $form-check-input-border: 1px solid $light;
 
+$input-border-color:             $light;
+$input-placeholder-color:        $light;
+$input-hover-color:              $light-text-emphasis;
+$input-focus-bg:                 $light-subtle;
+$input-focus-border-color:       $input-focus-bg;
+$input-focus-box-shadow:         none;
+
+$form-select-border-color:       $input-border-color;
+$form-select-focus-border-color: $input-focus-border-color;
+$form-select-focus-box-shadow:   $input-focus-box-shadow;
+
 // Striped rows
 $table-striped-bg:    tint-color($light-bg-subtle, 50%); // default: rgba(var(--bs-emphasis-color-rgb), .05)
 $table-striped-color: $table-color;      // text color of striped rows
