@@ -673,6 +673,9 @@ docstring-code-line-length = "dynamic"
 [tool.deptry]
 known_first_party = ["onegov"]
 
+[tool.deptry.package_module_name_map]
+"urllib3.future" = ["urllib3"]
+
 [tool.deptry.per_rule_ignores]
 DEP002 = ["bcrypt", "cssmin"]
 
