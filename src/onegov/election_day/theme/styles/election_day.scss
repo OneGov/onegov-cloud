@@ -1914,6 +1914,12 @@ figcaption {
     }
 }
 
+.embed-code-preview {
+    field-sizing: content;
+    font-size: .8125rem;
+    word-break: break-all;
+}
+
 /*
     Result summary
 */

@@ -175,7 +175,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" i18n:attributes="aria-label"></button>
                 </div>
                 <div class="modal-body">
-                    <textarea class="form-control font-monospace" rows="7" dir="ltr" aria-label="HTML" readonly></textarea>
+                    <textarea class="form-control font-monospace embed-code-preview" rows="8" dir="ltr" aria-label="HTML" readonly></textarea>
                 </div>
                 <div class="modal-footer">
                     <small role="status" data-copied="Code copied." data-selected="Code selected. Copy it manually."
