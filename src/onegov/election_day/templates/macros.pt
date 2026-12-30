@@ -1329,13 +1329,20 @@
         <div class="row related" tal:condition="layout.related_link or explanations_pdf or upper_apportionment_pdf or lower_apportionment_pdf">
             <div class="col-12">
                 <h2 i18n:translate="">Related link</h2>
-                <p>
-                    <a tal:condition="layout.explanations_pdf" href="${request.link(layout.explanations_pdf)}" class="related-link" i18n:translate="">Explanations (PDF)</a>
-                    <a tal:condition="upper_apportionment_pdf" href="${request.link(upper_apportionment_pdf)}" class="related-link" i18n:translate="">Upper apportionment (PDF)</a>
-                    <a tal:condition="lower_apportionment_pdf" href="${request.link(lower_apportionment_pdf)}" class="related-link" i18n:translate="">Lower apportionment (PDF)</a>
-                    <a tal:condition="layout.related_link and layout.related_link_label" href="${layout.related_link}" class="related-link">${layout.related_link_label}</a>
-                    <a tal:condition="layout.related_link and not layout.related_link_label" href="${layout.related_link}" class="related-link">${layout.related_link}</a>
-                </p>
+                <ul class="related-links mb-0">
+                    <li tal:condition="explanations_pdf">
+                        <a href="${request.link(explanations_pdf)}" class="related-link" i18n:translate="">Explanations (PDF)</a>
+                    </li>
+                    <li tal:condition="upper_apportionment_pdf">
+                        <a href="${request.link(upper_apportionment_pdf)}" class="related-link" i18n:translate="">Upper apportionment (PDF)</a>
+                    </li>
+                    <li tal:condition="lower_apportionment_pdf">
+                        <a href="${request.link(lower_apportionment_pdf)}" class="related-link" i18n:translate="">Lower apportionment (PDF)</a>
+                    </li>
+                    <li tal:condition="layout.related_link">
+                        <a href="${layout.related_link}" class="related-link">${layout.related_link_label or layout.related_link}</a>
+                    </li>
+                </ul>
             </div>
         </div>
     </tal:block>
@@ -1345,9 +1352,14 @@
     <div class="row related" tal:define="related_elections layout.related_elections|layout.related_compounds|None" tal:condition="related_elections">
         <div class="col-12">
             <h2 i18n:translate="">Related elections</h2>
-            <p tal:repeat="(title, link) related_elections">
-                <a href="${link}" class="related-link">${title}</a>
-            </p>
+            <ul class="related-elections list-unstyled mb-0" role="list">
+                <li tal:repeat="(title, link) related_elections">
+                    <a class="navigation-card h-100" href="${link}">
+                        <strong>${title}</strong>
+                        <i data-lucide="chevron-right" aria-hidden="true"></i>
+                    </a>
+                </li>
+            </ul>
         </div>
     </div>
 </metal:related_elections>

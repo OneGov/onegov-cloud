@@ -1986,6 +1986,8 @@ figcaption {
 */
 .homepage-navigation,
 .municipalities,
+.related-elections,
+.related-links,
 .open-data {
     overflow-wrap: anywhere;
     text-underline-offset: .15em;
@@ -1996,17 +1998,28 @@ figcaption {
     }
 }
 
-.municipalities {
+.municipalities,
+.related-elections {
     display: grid;
     gap: $result-row-gap;
     grid-template-columns: minmax(0, 1fr);
+}
 
+.municipalities {
     @media (min-width: 23rem) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @include media-breakpoint-up(lg) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.related-elections {
+    @include media-breakpoint-up(md) {
+        &:has(> li:nth-child(2)) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 }
 
@@ -2771,15 +2784,20 @@ span.error {
 */
 .row.related {
     margin-top: $section-gap;
-
-    p:last-child {
-        margin-bottom: 0;
-    }
 }
 
-.related-link {
-    display: block;
-    word-break: break-all;
+.related-links {
+    list-style: disc;
+    padding-inline-start: 1.25rem;
+
+    li::marker {
+        color: $primary;
+        font-size: .875em;
+    }
+
+    li + li {
+        margin-top: .5rem;
+    }
 }
 
 /*
