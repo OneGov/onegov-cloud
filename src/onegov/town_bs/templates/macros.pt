@@ -2983,9 +2983,10 @@
 </metal:resource_subgroup>
 
 <metal:file_details define-macro="file-details" i18n:domain="onegov.town_bs">
+    <div class="d-flex flex-column flex-md-row gap-lg" data-file-id="${file.id}" data-file-name="${file.name}">
     <div class="file-details">
         <a class="file-preview" href="${request.link(file)}" tal:condition="extension == 'pdf'">
-            <img class="pdf-preview" src="${request.link(file, name='medium')}">
+            <img class="pdf-preview border rounded-1" width="180" alt="" src="${request.link(file, name='medium')}">
         </a>
         <a class="file-preview" href="${request.link(file)}" tal:condition="extension != 'pdf'">
             <svg width="204px" height="261px" viewBox="0 0 204 261" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="position:relative; left: -6px;">
@@ -3023,108 +3024,108 @@
             </svg>
         </a>
     </div>
-    <div class="file-status">
+    <div class="file-status flex-grow-1">
 
         <tal:block tal:condition="not: hide_publication|False">
 
-            <h3 i18n:translate>Access</h3>
-            <div class="publication" tal:define="
+            <h3 class="fs-xs fw-bold mb-xs" i18n:translate>Access</h3>
+            <div class="publication mb-md" tal:define="
                 post_url layout.csrf_protected_url(request.link(file, name='update-publish-date'));
                 publish_end_date file.publish_end_date and layout.to_timezone(file.publish_end_date, layout.timezone);
                 publish_date file.publish_date and layout.to_timezone(file.publish_date, layout.timezone);"
                 >
                 <div tal:condition="file.published" class="file-status-tag">
-                    <a ic-post-to="${layout.csrf_protected_url(request.link(file, name='unpublish'))}"
+                    <button type="button" ic-post-to="${layout.csrf_protected_url(request.link(file, name='unpublish'))}"
                        ic-target="#button-${file.id}"
                        ic-success-action="change"
-                       class="is-published">
+                       class="is-published badge badge-success border-0 d-inline-flex align-items-center gap-xs">
                         <i data-lucide="circle-check" aria-hidden="true"></i> <span i18n:translate>Public</span>
-                    </a>
+                    </button>
                 </div>
                 <div tal:condition="not:file.published" class="file-status-tag">
-                    <a ic-post-to="${layout.csrf_protected_url(request.link(file, name='publish'))}"
+                    <button type="button" ic-post-to="${layout.csrf_protected_url(request.link(file, name='publish'))}"
                        ic-target="#button-${file.id}"
                        ic-success-action="change"
-                       class="is-not-published">
+                       class="is-not-published badge badge-danger border-0 d-inline-flex align-items-center gap-xs">
                         <i data-lucide="eye-off" aria-hidden="true"></i> <span i18n:translate>Private</span>
-                    </a>
+                    </button>
                 </div>
 
                 <div class="publication-settings publication-date-set">
-                    <form method="POST">
+                    <form method="POST" class="mt-sm mb-0">
                         <div tal:condition="not:file.published">
                             <fieldset>
-                                <legend tal:condition="publish_date" i18n:translate>Will be published on:</legend>
-                                <legend tal:condition="not:publish_date" i18n:translate>Publication date:</legend>
-                                <div class="publication-settings-input">
-                                    <input type="date" name="date" class="small" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change" value="${publish_date and publish_date.date().isoformat() or ''}" required="required">
+                                <legend class="fs-xs mb-xs" tal:condition="publish_date" i18n:translate>Will be published on:</legend>
+                                <legend class="fs-xs mb-xs" tal:condition="not:publish_date" i18n:translate>Publication date:</legend>
+                                <div class="publication-settings-input d-flex align-items-center gap-xs mb-sm">
+                                    <input type="date" name="date" class="form-control w-auto" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change" value="${publish_date and publish_date.date().isoformat() or ''}" required="required">
 
-                                    <select name="hour" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change">
+                                    <select name="hour" class="form-select w-auto" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change">
                                         <option tal:condition="not:publish_date"></option>
                                         <tal:b repeat="hour range(24)" tal:define="publish_time publish_date and '{:0>2}:00'.format(publish_date.hour)">
                                             <option tal:define="time '{:0>2}:00'.format(hour)" tal:attributes="selected publish_time == time" value="${time}">${time}</option>
                                         </tal:b>
                                     </select>
 
-                                    <a ic-post-to="${post_url}&clear_start_date=1" ic-target="#button-${file.id}" ic-success-action="change">
+                                    <button type="button" class="btn btn-ghost p-0" ic-post-to="${post_url}&clear_start_date=1" ic-target="#button-${file.id}" ic-success-action="change">
                                         <i data-lucide="circle-x"></i>
                                         <span class="visually-hidden" i18n:translate>Reset</span>
-                                    </a>
+                                    </button>
                                 </div>
                             </fieldset>
                         </div>
                         <fieldset>
-                            <legend tal:condition="publish_end_date" i18n:translate>Will be published until:</legend>
-                            <legend tal:condition="not:publish_end_date" i18n:translate>Publication end date:</legend>
-                            <div class="publication-settings-input">
-                                <input type="date" name="end-date" class="small" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change" value="${publish_end_date and publish_end_date.date().isoformat() or ''}" required="required">
+                            <legend class="fs-xs mb-xs" tal:condition="publish_end_date" i18n:translate>Will be published until:</legend>
+                            <legend class="fs-xs mb-xs" tal:condition="not:publish_end_date" i18n:translate>Publication end date:</legend>
+                            <div class="publication-settings-input d-flex align-items-center gap-xs mb-sm">
+                                <input type="date" name="end-date" class="form-control w-auto" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change" value="${publish_end_date and publish_end_date.date().isoformat() or ''}" required="required">
 
-                                <select name="end-hour" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change">
+                                <select name="end-hour" class="form-select w-auto" ic-post-to="${post_url}" ic-target="#button-${file.id}" ic-success-action="change">
                                     <option tal:condition="not:publish_end_date"></option>
                                     <tal:b repeat="hour range(24)" tal:define="publish_end_time publish_end_date and '{:0>2}:00'.format(publish_end_date.hour)">
                                         <option tal:define="end_time '{:0>2}:00'.format(hour)" tal:attributes="selected publish_end_time == end_time" value="${end_time}">${end_time}</option>
                                     </tal:b>
                                 </select>
 
-                                <a ic-post-to="${post_url}&clear_end_date=1" ic-target="#button-${file.id}" ic-success-action="change">
+                                <button type="button" class="btn btn-ghost p-0" ic-post-to="${post_url}&clear_end_date=1" ic-target="#button-${file.id}" ic-success-action="change">
                                     <i data-lucide="circle-x"></i>
                                     <span class="visually-hidden" i18n:translate>Reset</span>
-                                </a>
+                                </button>
                             </div>
                         </fieldset>
                     </form>
                 </div>
             </div>
 
-            <h3 i18n:translate>Publication</h3>
-            <div class="publication" tal:define="
+            <h3 class="fs-xs fw-bold mb-xs" i18n:translate>Publication</h3>
+            <div class="publication mb-md" tal:define="
                 post_url layout.csrf_protected_url(request.link(file, name='update-publish-date'));
                 publish_date file.publish_date and layout.to_timezone(file.publish_date, layout.timezone);
                 publish_end_date file.publish_end_date and layout.to_timezone(file.publish_end_date, layout.timezone);"
                 >
                 <div tal:condition="file.publication" class="file-status-tag">
-                    <a ic-post-to="${layout.csrf_protected_url(request.link(file, name='toggle-publication'))}"
+                    <button type="button" ic-post-to="${layout.csrf_protected_url(request.link(file, name='toggle-publication'))}"
                        ic-target="#button-${file.id}"
                        ic-success-action="change"
-                       class="is-a-publication">
+                       class="is-a-publication badge badge-info border-0 d-inline-flex align-items-center gap-xs">
                         <i data-lucide="circle-check" aria-hidden="true"></i> <span i18n:translate>Publication</span>
-                    </a>
+                    </button>
                 </div>
 
                 <div tal:condition="not:file.publication" class="file-status-tag">
-                    <a ic-post-to="${layout.csrf_protected_url(request.link(file, name='toggle-publication'))}"
+                    <button type="button" ic-post-to="${layout.csrf_protected_url(request.link(file, name='toggle-publication'))}"
                        ic-target="#button-${file.id}"
                        ic-success-action="change"
-                       class="is-not-a-publication">
+                       class="is-not-a-publication badge badge-light border-0 d-inline-flex align-items-center gap-xs">
                         <i data-lucide="circle-x" aria-hidden="true"></i> <span i18n:translate>Not a publication</span>
-                    </a>
+                    </button>
                 </div>
             </div>
         </tal:block>
 
         <tal:b condition="request.app.enable_yubikey and file.reference['content_type'] == 'application/pdf'">
-            <h3 i18n:translate>Digital seal</h3>
-            <div class="signature">
+            <h3 class="fs-xs fw-bold mb-xs" i18n:translate>Digital seal</h3>
+            <div class="signature mb-md">
                 <div class="file-status-tag">
                     <metal:b use-macro="layout.macros['signature_status']"/>
                 </div>
@@ -3132,7 +3133,7 @@
         </tal:b>
 
         <tal:b condition="file.reference['content_type'] == 'application/pdf'">
-            <h3 i18n:translate>Content</h3>
+            <h3 class="fs-xs fw-bold mb-xs" i18n:translate>Content</h3>
             <div class="file-content">
                 <div class="file-status-tag">
                     <div tal:condition="file.stats.get('pages', 0) <= 1">
@@ -3161,54 +3162,69 @@
             </div>
         </tal:b>
     </div>
-    <div class="file-actions">
-        <a class="button secondary confirm delete" role="button"
-            ic-delete-from="${request.link(file)}?csrf-token=${layout.csrf_token}"
-            ic-target="closest tbody"
-            ic-success-action="remove"
-            data-confirm="Do you really want to delete this file?"
-            data-confirm-extra="${file.name}"
-            data-confirm-yes="Delete File"
-            data-confirm-no="Cancel"
-            i18n:attributes="data-confirm;data-confirm-yes;data-confirm-no">
-            <span data-lucide="trash-2" aria-hidden="true"></span>
-            <span i18n:translate >Delete</span>
-        </a>
-        <a class="button secondary rename prompt" role="button"
-            ic-post-to="${request.csrf_protected_url(request.link(file, 'rename'))}"
-            ic-include='.dialog [name="name"]'
-            ic-target="#button-${file.id}"
-            ic-success-action="change"
-            data-prompt="Please provide the new name for the file"
-            data-prompt-ok="Rename"
-            data-prompt-cancel="Cancel"
-            data-prompt-name="name"
-            data-prompt-value="${file.name}"
-            i18n:attributes="data-prompt;data-prompt-ok;data-prompt-cancel" >
-           <span data-lucide="square-pen" aria-hidden="true"></span>
-           <span i18n:translate>Rename</span>
-        </a>
-        <a class="button secondary" role="button" href="${request.link(file)}">
-            <span data-lucide="download" aria-hidden="true"></span>
+    <div class="file-actions d-flex flex-row flex-md-column flex-wrap align-items-start gap-sm">
+        <button type="button" class="delete btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-xs text-nowrap"
+            hx-delete="${request.link(file)}?csrf-token=${layout.csrf_token}"
+            hx-swap="none"
+            data-delete-file="${file.id}"
+            hx-confirm="Do you really want to delete this file?"
+            data-confirm-modal="#delete-${id}-modal"
+            i18n:attributes="hx-confirm">
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+            <span i18n:translate>Delete</span>
+        </button>
+        <button type="button" class="rename btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-xs text-nowrap"
+            data-bs-toggle="modal" data-bs-target="#rename-${id}-modal">
+            <i data-lucide="square-pen" aria-hidden="true"></i>
+            <span i18n:translate>Rename</span>
+        </button>
+        <a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-xs text-nowrap" href="${request.link(file)}">
+            <i data-lucide="download" aria-hidden="true"></i>
             <span i18n:translate>Download</span>
         </a>
-        <a class="button secondary" role="button"
-           ic-get-from="${request.link(file, 'links')}"
-           ic-target="#links-${id}"
-           ic-action-target="#links-${id}-modal-opener"
-           ic-success-action="click">
-            <span data-lucide="link" aria-hidden="true"></span>
+        <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-xs text-nowrap"
+            ic-get-from="${request.link(file, 'links')}"
+            ic-target="#links-${id}"
+            ic-action-target="#links-${id}-modal-opener"
+            ic-success-action="click">
+            <i data-lucide="link" aria-hidden="true"></i>
             <span i18n:translate>Linked Pages</span>
-            <span class="ic-indicator" data-lucide="loader-circle" style="display: none"></span>
-       </a>
+        </button>
     </div>
-    <div style="display:none;">
-        <button id="links-${id}-modal-opener" data-open="links-${id}-modal" tabindex="-1" aria-hidden="true"></button>
-        <div id="links-${id}-modal" class="reveal large dialog" data-reveal>
-            <h2 i18n:translate>Links to <tal:b i18n:name="filename">${file.name}</tal:b></h2>
-            <ul id="links-${id}"></ul>
-        </div>
     </div>
+
+    <tal:b metal:use-macro="layout.macros['modal']" tal:define="modal_id 'delete-{}-modal'.format(id); show_close True; show_confirm True; confirm_icon 'trash-2'; confirm_attrs {'data-confirm-yes': ''}">
+        <tal:b metal:fill-slot="modal_title">${file.name}</tal:b>
+        <tal:b metal:fill-slot="confirm_label"><tal:b i18n:translate="">Delete File</tal:b></tal:b>
+    </tal:b>
+
+    <tal:b metal:use-macro="layout.macros['modal']" tal:define="
+        modal_id 'rename-{}-modal'.format(id);
+        show_close True;
+        show_confirm True;
+        confirm_attrs {
+            'id': 'rename-{}-confirm'.format(id),
+            'ic-post-to': request.csrf_protected_url(request.link(file, 'rename')),
+            'ic-include': '#rename-{}'.format(id),
+            'ic-target': '#button-{}'.format(file.id),
+            'ic-success-action': 'change'
+        }">
+        <tal:b metal:fill-slot="modal_title">${file.name}</tal:b>
+        <tal:b metal:fill-slot="modal_body">
+            <label class="form-label" for="rename-${id}" i18n:translate>Please provide the new name for the file</label>
+            <!--! The form attribute keeps the field out of a surrounding form -->
+            <input id="rename-${id}" class="form-control" type="text" name="name" form="rename-${id}-form" value="${file.name}" autocomplete="off"
+                   data-enter-clicks="#rename-${id}-confirm">
+        </tal:b>
+        <tal:b metal:fill-slot="confirm_label"><tal:b i18n:translate="">Rename</tal:b></tal:b>
+    </tal:b>
+
+    <button type="button" id="links-${id}-modal-opener" class="d-none" data-bs-toggle="modal" data-bs-target="#links-${id}-modal" tabindex="-1" aria-hidden="true"></button>
+    <tal:b metal:use-macro="layout.macros['modal']" tal:define="modal_id 'links-{}-modal'.format(id); show_close True">
+        <tal:b metal:fill-slot="modal_title"><tal:b i18n:translate="">Links to <tal:b i18n:name="filename">${file.name}</tal:b></tal:b></tal:b>
+        <tal:b metal:fill-slot="modal_body"><div id="links-${id}"></div></tal:b>
+        <tal:b metal:fill-slot="close_label"><tal:b i18n:translate="">Close</tal:b></tal:b>
+    </tal:b>
 </metal:file_details>
 
 <metal:file_links define-macro="file-links" i18n:domain="onegov.town_bs">
@@ -3293,8 +3309,9 @@
                 ${file.name}
             </td>
             <td>
-                <a id="button-${file.id}" data-ogc-toggle="#details-${file.id}">
-                    <i class="rotate" data-lucide="chevron-down" aria-hidden="true"></i>
+                <a id="button-${file.id}" class="collapse-toggle collapsed" role="button" href="#details-${file.id}"
+                   data-bs-toggle="collapse" aria-expanded="false" aria-controls="details-${file.id}" aria-label="${file.name}">
+                    <i data-lucide="chevron-down" aria-hidden="true"></i>
                 </a>
             </td>
             <td>
@@ -3308,13 +3325,15 @@
             </td>
         </tr>
         <!-- Hidden Detail-Row -->
-        <tr id="details-${file.id}" class="hidden">
-            <td colspan="5">
-                <div ic-trigger-from="#button-${file.id}"
-                     ic-trigger-on="click once, change"
-                     ic-get-from="${actions_url(file.id)}"
-                     class="file-preview-wrapper"
-                >
+        <tr>
+            <td colspan="5" class="p-0 border-0">
+                <div id="details-${file.id}" class="collapse">
+                    <div ic-trigger-from="#button-${file.id}"
+                         ic-trigger-on="click once, change"
+                         ic-get-from="${actions_url(file.id)}"
+                         class="file-preview-wrapper px-sm py-md border-bottom"
+                    >
+                    </div>
                 </div>
             </td>
         </tr>

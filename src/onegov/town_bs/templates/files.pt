@@ -3,15 +3,15 @@
         ${title}
     </tal:b>
     <tal:b metal:fill-slot="content">
-        <div class="grid-x">
-            <div class="small-12 cell">
+        <div class="row mb-xl">
+            <div class="col-12">
                 <h2 i18n:translate="">Upload</h2>
                 <tal:b metal:use-macro="layout.macros.upload">
                     <tal:b metal:fill-slot="upload-filelist">
                         <div class="upload-filelist-header" style="display: none;">
                             <h2 i18n:translate>Just Uploaded</h2>
 
-                            <table class="files">
+                            <table class="table table-hover align-middle files">
                                 <tr>
                                     <th i18n:translate>
                                         Name
@@ -36,8 +36,8 @@
                 </tal:b>
             </div>
         </div>
-        <div class="grid-x">
-            <div class="small-12 cell">
+        <div class="row">
+            <div class="col-12">
                 <h2 i18n:translate="">All Files</h2>
 
                 <tal:b condition="not:count">
@@ -45,11 +45,13 @@
                 </tal:b>
 
                 <tal:b tal:condition="count">
-                    <table class="files" tal:repeat="(group, files) grouped">
-                        <thead>
+                    <div class="table-responsive">
+                    <table class="table table-hover align-middle files">
+                        <tal:b tal:repeat="(group, files) grouped">
+                        <tbody>
                             <tr>
                                 <th>
-                                    <span tal:condition="model.order_by == 'name'">
+                                    <span class="fs-sm" tal:condition="model.order_by == 'name'">
                                         ${group}
                                     </span>
                                     <a
@@ -66,7 +68,7 @@
                                     Extension
                                 </th>
                                 <th>
-                                    <span tal:condition="model.order_by == 'date'">
+                                    <span class="fs-sm" tal:condition="model.order_by == 'date'">
                                         ${group}
                                     </span>
                                     <a tal:condition="model.order_by != 'date'"
@@ -74,7 +76,7 @@
                                        i18n:translate>Upload Date</a>
                                 </th>
                                 <th>
-                                    <span tal:condition="model.order_by == 'publish_end_date'">
+                                    <span class="fs-sm" tal:condition="model.order_by == 'publish_end_date'">
                                         ${group}
                                     </span>
                                     <a tal:condition="model.order_by != 'publish_end_date'"
@@ -84,13 +86,14 @@
                                     </a>
                                 </th>
                             </tr>
-                        </thead>
+                        </tbody>
 
                         <tbody tal:repeat="file files">
-                            <tr style="height: 0;"></tr>
                             <tal:b metal:use-macro="layout.macros.file_info" />
                         </tbody>
+                        </tal:b>
                     </table>
+                    </div>
                 </tal:b>
             </div>
         </div>
