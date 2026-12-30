@@ -310,6 +310,17 @@ $step-border-width: 2px;
     }
 }
 
+// Toggle of a collapse, the chevron points up while the content is open
+.collapse-toggle {
+    .lucide {
+        transition: transform $standard-transition;
+    }
+
+    &:not(.collapsed) .lucide {
+        transform: rotate(180deg);
+    }
+}
+
 .btn-ghost {
     font-weight: bold;
     color: $primary;
