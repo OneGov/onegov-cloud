@@ -290,11 +290,55 @@ def test_tickets_search(client_with_fts: Client) -> None:
     assert len(tickets_page.pyquery('tr.ticket')) == 1
 
 
-def test_member_cannot_access_tickets_via_search(
+def test_member_cannot_access_ticket_data(client: Client) -> None:
+    # OGC-3775: a member may only reach the public status page of a ticket,
+    # never the ticket list, the management detail view or the PDF export,
+    # which would leak another person's submission data
+    client.login_editor()
+
+    form_page = client.get('/forms/new')
+    form_page.form['title'] = "Wohnsitzbestaetigung"
+    form_page.form['definition'] = """
+        E-Mail *= @@@
+        Name *= ___
+    """
+    form_page.form.submit()
+
+    client.logout()
+
+    # the ticket is submitted by an anonymous citizen, unrelated to the member
+    form_page = client.get('/form/wohnsitzbestaetigung')
+    form_page.form['e_mail'] = 'citizen@example.org'
+    form_page.form['name'] = 'Hans Geheim'
+    form_page.form.submit().follow().form.submit().follow()
+
+    # ticket url as the editor sees it
+    client.login_editor()
+    tickets_page = client.get('/tickets/ALL/open')
+    ticket_url = tickets_page.pyquery('tr.ticket a').attr('href')
+    assert ticket_url
+    client.logout()
+
+    client.login_member()
+
+    # list, direct link and pdf must all stay closed to the member
+    assert client.get('/tickets/ALL/open', expect_errors=True).status_code \
+        == 403
+    assert client.get(ticket_url, expect_errors=True).status_code == 403
+    assert client.get(
+        ticket_url + '/pdf', expect_errors=True
+    ).status_code == 403
+
+    # the public status page, however, stays reachable: this is the only
+    # ticket view a member (or any visitor with the link) is meant to see
+    assert client.get(ticket_url + '/status').status_code == 200
+
+
+def test_member_cannot_find_tickets_via_search(
     client_with_fts: Client
 ) -> None:
-    # OGC-3775: a member gets 403 on the ticket list, so search, the direct
-    # link and the PDF export must not expose tickets to them either
+    # OGC-3775: tickets are indexed with private access, so a member must not
+    # surface another person's submission data through the global search
     client = client_with_fts
     client.login_editor()
 
@@ -318,22 +362,18 @@ def test_member_cannot_access_tickets_via_search(
     tickets_page = client.get('/tickets/ALL/open')
     ticket_url = tickets_page.pyquery('tr.ticket a').attr('href')
     assert ticket_url
-    client.logout()
 
+    # a manager still finds the ticket through the search
+    search_page = client.get('/search?q=Wohnsitzbestaetigung')
+    assert ticket_url in search_page
+
+    client.logout()
     client.login_member()
 
-    # list, search, direct link and pdf must all stay closed to the member
-    assert client.get('/tickets/ALL/open', expect_errors=True).status_code \
-        == 403
-
+    # the member does not
     search_page = client.get('/search?q=Wohnsitzbestaetigung')
     assert 'Hans Geheim' not in search_page
     assert ticket_url not in search_page
-
-    assert client.get(ticket_url, expect_errors=True).status_code == 403
-    assert client.get(
-        ticket_url + '/pdf', expect_errors=True
-    ).status_code == 403
 
 
 def test_tickets_search_partial_number(client_with_fts: Client) -> None:

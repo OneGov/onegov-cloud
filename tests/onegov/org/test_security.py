@@ -522,7 +522,7 @@ def test_security_ticket_related_model_permissions(
     dsa = DirectorySubmissionAction(app.session(), uuid4(), 'accept', uuid4())
 
     for related in (note, payment, invoice, dsa):
-        related.ticket = ticket  # type:ignore[attr-defined]
+        related.ticket = ticket
 
         # member: only the public status page, never the ticket data
         assert permits('member', related, Public)
