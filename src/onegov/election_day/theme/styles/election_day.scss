@@ -594,6 +594,17 @@ table {
                 background-color: $white;
             }
 
+            // Sorting can interleave hidden candidates with the elected ones.
+            &.table-striped.tablesorter > tbody {
+                > tr:nth-child(odd of .sticky-row) > * {
+                    --bs-table-bg-type: var(--bs-table-striped-bg);
+                }
+
+                > tr:nth-child(even of .sticky-row) > * {
+                    --bs-table-bg-type: initial;
+                }
+            }
+
             tr.total {
                 background-color: $gray-100;
             }
