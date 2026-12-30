@@ -38,6 +38,13 @@
     <tal:block tal:condition="not item.short_title" metal:use-macro="layout.macros['title-translation']" />
 </metal:short-title-translation>
 
+<metal:archive-item-title define-macro="archive-item-title" i18n:domain="onegov.election_day">
+    <tal:block tal:define="source_title source_titles.get(item.id)">
+        <tal:block tal:condition="source_title">${source_title}</tal:block>
+        <tal:block tal:condition="not source_title" metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
+    </tal:block>
+</metal:archive-item-title>
+
 <metal:redirect-filters define-macro="redirect-filters" i18n:domain="onegov.election_day">
     <tal:block tal:repeat="(name, options) redirect_filters.items()">
         <div metal:use-macro="layout.macros['redirect-dropdown']"/>
@@ -1093,7 +1100,7 @@
     <a class="vote-card-link" href="${item.adjusted_url(request)}" tal:define="prefix item.title_prefix(request)">
         <span>
             <tal:block tal:condition="prefix">${prefix}: </tal:block>
-            <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(item) else 'title-translation']" />
+            <tal:block metal:use-macro="layout.macros['archive-item-title']" />
         </span>
         <i data-lucide="chevron-right" aria-hidden="true"></i>
     </a>
@@ -1502,7 +1509,7 @@
                             <a href="${link}" class="dropdown-item text-wrap"
                                tal:define="current option.id == vote.id"
                                tal:attributes="aria-current 'page' if current else None">
-                                <span><tal:block metal:use-macro="layout.macros['short-title-translation']" tal:define="item option" /></span>
+                                <span><tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(option) else 'title-translation']" tal:define="item option" /></span>
                                 <i tal:condition="current" data-lucide="check" aria-hidden="true"></i>
                             </a>
                         </li>

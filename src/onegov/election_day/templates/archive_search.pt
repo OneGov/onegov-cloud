@@ -94,7 +94,7 @@
                                     </tal:block>
                                 </div>
                                 <strong>
-                                    <tal:block metal:use-macro="layout.macros['title-translation' if votes else 'short-title-translation']" />
+                                    <tal:block metal:use-macro="layout.macros['archive-item-title']" />
                                 </strong>
                                 <tal:block tal:condition="votes">
                                     <tal:block tal:define="vote item; answer vote.display_answer(request)"

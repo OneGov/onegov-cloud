@@ -151,12 +151,12 @@ class ArchivedResultCollection:
             for day, domains in days.items()
         }
 
-    def missing_short_titles(
+    def missing_titles(
         self,
-        days: dict[date, list[ArchivedResult]],
+        results: Iterable[ArchivedResult],
         request: ElectionDayRequest
     ) -> dict[UUID, str]:
-        """Look up short titles missing from older local archive entries."""
+        """Recover missing overview titles in batches by source type."""
         locale = request.locale or request.default_locale
         if not locale:
             return {}
@@ -164,25 +164,32 @@ class ArchivedResultCollection:
         missing: dict[
             type[Vote | Election | ElectionCompound], dict[str, ArchivedResult]
         ] = {}
-        for items in days.values():
-            for item in items:
-                if item.is_fetched(request) or not item.external_id:
-                    continue
-                archived = (item.short_title_translations or {}).get(locale)
-                if archived and archived.strip():
-                    continue
-                model = Vote if item.is_complex_vote else item.type_class
-                missing.setdefault(model, {})[item.external_id] = item
+        for item in results:
+            if item.is_fetched(request) or not item.external_id:
+                continue
+            archived = (item.short_title_translations or {}).get(locale)
+            if archived and archived.strip():
+                continue
+            model = Vote if item.is_complex_vote else item.type_class
+            missing.setdefault(model, {})[item.external_id] = item
 
         titles = {}
         for model, entries in missing.items():
             query = self.session.query(
-                model.id, model.date, model.short_title_translations[locale]
+                model.id, model.date, model.short_title_translations[locale],
+                model.title_translations[locale]
             ).filter(model.id.in_(entries.keys()))
-            for key, day, title in query:
+            for key, day, short_title, full_title in query:
                 entry = entries[key]
-                if entry.date == day and title and title.strip():
-                    titles[entry.id] = title.strip()
+                if entry.date != day:
+                    continue
+                # Elections may have been archived with only the short
+                # titles, omitting languages that have just a full title.
+                title = (short_title or '').strip()
+                if not title and not entry.title_translations.get(locale):
+                    title = (full_title or '').strip()
+                if title:
+                    titles[entry.id] = title
         return titles
 
     def group_items(

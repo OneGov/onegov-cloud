@@ -1,3 +1,4 @@
+from itertools import chain
 from operator import itemgetter
 from morepath import redirect
 from morepath.request import Response
@@ -64,10 +65,14 @@ def view_archive(
     archive_year = self.date if self.date and self.date.isdecimal() else None
     if archive_year:
         voting_days = self.get_voting_days(int(archive_year), request)
+        source_titles = self.missing_titles(
+            chain.from_iterable(voting_days.values()), request
+        )
         archive_items = None
     else:
         voting_days = {}
         results, _ = self.by_date()
+        source_titles = self.missing_titles(results, request)
         archive_items = self.group_items(results, request)
 
     return {
@@ -76,7 +81,7 @@ def view_archive(
         'archive_day': self.archive_day,
         'archive_year': archive_year,
         'voting_days': voting_days,
-        'source_short_titles': self.missing_short_titles(voting_days, request),
+        'source_titles': source_titles,
         'archive_items': archive_items,
     }
 
@@ -97,6 +102,7 @@ def view_archive_municipal(
         'layout': layout,
         'date': self.date,
         'archive_items': self.group_items(results, request),
+        'source_titles': self.missing_titles(results, request),
         'municipal_view': True,
         'municipality_display_names': (
             request.app.principal.municipality_display_name_by_slug
@@ -158,6 +164,7 @@ def _municipality_view_data(
         'layout': layout,
         'date': str(year) if year else None,
         'archive_items': self.group_items(results, request),
+        'source_titles': self.missing_titles(results, request),
         'municipality_collection': self,
         'municipality_name': _municipality_display_name(
             self.municipality, request
@@ -243,6 +250,7 @@ def view_principal(
     return {
         'layout': layout,
         'archive_items': archive.group_items(current, request),
+        'source_titles': archive.missing_titles(current, request),
         'date': None,
     }
 
@@ -313,13 +321,15 @@ def view_archive_search(
     if not form.errors:
         form.apply_model(self)
 
+    results = self.batch
     return {
         'item_type': self.item_type,
         'layout': layout,
         'form': form,
         'form_method': 'GET',
         'item_count': self.subset_count,
-        'results': self.batch
+        'results': results,
+        'source_titles': self.missing_titles(results, request)
     }
 
 

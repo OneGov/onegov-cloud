@@ -21,31 +21,23 @@
                         <tal:block i18n:translate="">Archive</tal:block>
                         <ul>
                             <li><a href="${layout.archive_search_link}" i18n:translate="search_label">Search</a></li>
-                            <li tal:repeat="year layout.archive_years">
-                                <tal:block tal:define="archive layout.archive.for_date(year)">
-                                    <a href="${request.link(archive)}">${year}</a>
-                                    <ul tal:define="archive_items archive.group_items(archive.by_date()[0], request)">
-                                        <li tal:repeat="date archive_items">
-                                            <a i18n:translate="" href="${request.link(layout.archive.for_date(date))}">
-                                                Elections and votes on <tal:block tal:content="layout.format_date(date, 'date_long')" i18n:name='date'/>
-                                            </a>
-                                            <ul>
-                                                <tal:block tal:repeat="domain archive_items[date]">
-                                                    <tal:block tal:repeat="type archive_items[date][domain]">
-                                                        <li tal:repeat="item archive_items[date][domain][type]">
-                                                            <tal:block tal:define="prefix item.title_prefix(request)">
-                                                                <a href="${item.adjusted_url(request)}">
-                                                                    <tal:block tal:condition="prefix">${prefix}: </tal:block>
-                                                                    <tal:block metal:use-macro="layout.macros['short-title-translation']" tal:define="item item"/>
-                                                                </a>
-                                                            </tal:block>
-                                                        </li>
-                                                    </tal:block>
-                                                </tal:block>
-                                            </ul>
-                                        </li>
-                                    </ul>
-                                </tal:block>
+                            <li tal:repeat="(year, days) years.items()">
+                                <a href="${request.link(layout.archive.for_date(year))}">${year}</a>
+                                <ul>
+                                    <li tal:repeat="(date, items) days.items()">
+                                        <a i18n:translate="" href="${request.link(layout.archive.for_date(date))}">
+                                            Elections and votes on <tal:block tal:content="layout.format_date(date, 'date_long')" i18n:name='date'/>
+                                        </a>
+                                        <ul>
+                                            <li tal:repeat="item items">
+                                                <a href="${item.adjusted_url(request)}" tal:define="prefix item.title_prefix(request)">
+                                                    <tal:block tal:condition="prefix">${prefix}: </tal:block>
+                                                    <tal:block metal:use-macro="layout.macros['archive-item-title']" />
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                </ul>
                             </li>
                         </ul>
                     </li>
