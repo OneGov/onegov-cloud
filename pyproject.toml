@@ -110,7 +110,9 @@ dependencies = [
     "toposort",
     "transaction",
     "translationstring",
-    "turbohtml >= 1.11.0",
+    # 1.19 serializes inner_xml with an xhtml namespace that reportlab's
+    # paraparser rejects (breaks PDF generation)
+    "turbohtml >= 1.11.0, < 1.19",
     "ua-parser[regex]",
     "unidecode",
     "urllib3.future >= 2.20.906",
