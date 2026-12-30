@@ -13,11 +13,6 @@ $lucide-check: "<path d='M20 6 9 17l-5-5'/>";
     vertical-align: -.125em;
 }
 
-.container {
-    // bump default width globally
-    max-width: 1400px;
-}
-
 .mobile-phone::before { @include translator-icon($lucide-smartphone); }
 .private-phone::before { @include translator-icon($lucide-phone); }
 .office-phone::before { @include translator-icon($lucide-building-2); }
