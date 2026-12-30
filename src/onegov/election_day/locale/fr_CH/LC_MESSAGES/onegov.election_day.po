@@ -1003,8 +1003,10 @@ msgstr "Scrutins précédents"
 msgid "Search the archive"
 msgstr "Rechercher dans les archives"
 
-msgid "Archive Search"
-msgstr "Recherche dans les archives"
+#.
+#. Default: Search
+msgid "search_label"
+msgstr "Recherche"
 
 msgid "Download the entire archive (Status: ${date})"
 msgstr "Télécharger l'archive complète (Version: ${date})"

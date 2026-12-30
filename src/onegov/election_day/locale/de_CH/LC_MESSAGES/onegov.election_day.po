@@ -998,8 +998,10 @@ msgstr "Frühere Urnengänge"
 msgid "Search the archive"
 msgstr "Archiv durchsuchen"
 
-msgid "Archive Search"
-msgstr "Archivsuche"
+#.
+#. Default: Search
+msgid "search_label"
+msgstr "Suche"
 
 msgid "Download the entire archive (Status: ${date})"
 msgstr "Gesamtes Archiv herunterladen (Stand: ${date})"

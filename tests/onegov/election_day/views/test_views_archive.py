@@ -40,12 +40,11 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     current = client.get('/')
     assert "Abstimmung 1. Januar 2013" in current
     assert "Wahl 1. Januar 2013" in current
-    cards = current.pyquery('.homepage-navigation a')
-    assert len(cards) == 1
-    assert cards.attr('id') == 'archive'
-    assert cards('h2').text() == 'Archiv'
-    assert cards('small').text() == 'Frühere Urnengänge'
-    assert not current.pyquery('.archive-years, .archive-year-actions')
+    nav = current.pyquery('header .archive-navigation')
+    assert nav('a[href$="/archive/2013"]').text() == 'Archiv'
+    assert nav('a[href$="/archive-search/vote"]').text() == 'Suche'
+    assert not current.pyquery('.archive-years, .homepage-navigation')
+    assert not current.pyquery('a[href="#archive"]')
     overview = current.click(href='/archive/2013$')
 
     # ... JSON
@@ -68,12 +67,10 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     assert "Noch keine Resultate" not in overview
 
     archive = overview.click(href='/archive/2013-01-01$')
-    assert len(archive.pyquery('a[href$="/archive/2013"]')) == 1
+    assert archive.pyquery('header a[href$="/archive/2013"]')
     breadcrumb = archive.pyquery('.breadcrumb a[href$="/archive/2013"]')
     assert breadcrumb.text() == '2013'
-    assert not archive.pyquery(
-        '.archive-years, .archive-days, .archive-year-actions'
-    )
+    assert not archive.pyquery('.archive-years, .archive-days')
     assert not archive.pyquery('a[href="#archive"]')
     assert len(archive.pyquery('.result-group > h2')) == 2
     assert len(archive.pyquery('h3.vote-card-title')) == 2
@@ -143,7 +140,7 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     assert len(root.pyquery('h1.homepage-title')) == 1
     assert len(root.pyquery('.current-results .result-group > h2')) == 2
     assert len(root.pyquery('.current-results h3.vote-card-title')) == 2
-    assert root.pyquery('.homepage-navigation a#archive')
+    assert root.pyquery('header a[href$="/archive/2022"]')
     assert "Majorz Election" in root
     assert "2 von 11" in root
 
@@ -238,6 +235,10 @@ def test_view_filter_archive(url: str, election_day_app_zg: TestApp) -> None:
     client = Client(election_day_app_zg)
     client.get('/locale/de_CH').follow()
     new = client.get(f'/archive-search/{url}')
+    active = new.pyquery('header a[aria-current="location"]')
+    assert active.text() == 'Suche'
+    assert new.pyquery('h1').text() == 'Suche'
+    assert new.pyquery('title').text().startswith('Suche - ')
     assert new.form
     assert new.form.method == 'GET'
     resp = new.form.submit()
@@ -301,7 +302,7 @@ def test_view_archive_year_switcher(election_day_app_sg: TestApp) -> None:
     assert years('a').text() == '2024'
     search = page.pyquery('a[href$="/archive-search/vote"]')
     assert len(search) == 1
-    assert search.parents('.archive-heading')
+    assert search.parents('header')
     assert len(page.pyquery('.archive-days a')) == 1
     proposals = page.pyquery('.archive-proposals li')
     assert [item.text() for item in proposals.items()] == [
@@ -309,6 +310,8 @@ def test_view_archive_year_switcher(election_day_app_sg: TestApp) -> None:
     ]
 
     page = page.click(href='/archive/2024$')
+    active = page.pyquery('header a[aria-current="location"]')
+    assert active.attr('href').endswith('/archive/2025')
     current = page.pyquery('.archive-years [aria-current="page"]')
     assert current.text() == '2024'
     assert page.pyquery('.archive-days time').attr('datetime') == '2024-03-03'
@@ -344,11 +347,11 @@ def test_view_archive_all_municipal(election_day_app_sg: TestApp) -> None:
     assert 'Au Abstimmung 2025' not in page
     assert 'Au Wahl 2024' not in page
 
-    # The archive, current date and all municipalities are separate links.
+    # The archive is in the header, the two municipal links stay together.
     main = client.get('/')
+    assert main.pyquery('header a[href$="/archive/2025"]')
     nav = main.pyquery('.homepage-navigation')
-    assert len(nav('a')) == 3
-    assert nav('a#archive[href$="/archive/2025"]')
+    assert len(nav('a')) == 2
     current = nav('a[href$="/archive/2025-05-18/municipal"]')
     assert current('h2').text() == 'Ergebnisse nach Gemeinde'
     assert current('time').attr('datetime') == '2025-05-18'

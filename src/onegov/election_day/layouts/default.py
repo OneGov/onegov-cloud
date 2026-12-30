@@ -1,4 +1,5 @@
 from babel import Locale
+from datetime import date
 from functools import cached_property
 from itertools import groupby
 from onegov.core.i18n import SiteLocale
@@ -235,6 +236,28 @@ class DefaultLayout(ChameleonLayout):
     @cached_property
     def archive(self) -> ArchivedResultCollection:
         return ArchivedResultCollection(self.request.session)
+
+    @cached_property
+    def archive_years(self) -> list[int]:
+        return self.archive.get_years()
+
+    @cached_property
+    def archive_link(self) -> str | None:
+        from onegov.election_day.security import MaybePublic
+
+        if not self.request.has_permission(self.principal, MaybePublic):
+            return None
+        years = self.archive_years
+        year = years[0] if years else date.today().year
+        return self.request.link(self.archive.for_date(str(year)))
+
+    @cached_property
+    def archive_section(self) -> str | None:
+        if isinstance(self.model, SearchableArchivedResultCollection):
+            return 'search'
+        if isinstance(self.model, ArchivedResultCollection):
+            return 'archive'
+        return None
 
     @cached_property
     def all_municipal_archive(self) -> AllMunicipalArchivedResultCollection:

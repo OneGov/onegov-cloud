@@ -20,8 +20,8 @@
                     <li>
                         <tal:block i18n:translate="">Archive</tal:block>
                         <ul>
-                            <li><a href="${layout.archive_search_link}" i18n:translate="">Archive Search</a></li>
-                            <li tal:repeat="year layout.archive.get_years()">
+                            <li><a href="${layout.archive_search_link}" i18n:translate="search_label">Search</a></li>
+                            <li tal:repeat="year layout.archive_years">
                                 <tal:block tal:define="archive layout.archive.for_date(year)">
                                     <a href="${request.link(archive)}">${year}</a>
                                     <ul tal:define="archive_items archive.group_items(archive.by_date()[0], request)">

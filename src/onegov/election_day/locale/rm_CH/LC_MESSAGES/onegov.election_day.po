@@ -1008,8 +1008,10 @@ msgstr "Elecziuns e votaziuns precedentas"
 msgid "Search the archive"
 msgstr "Tschertgar en l'archiv"
 
-msgid "Archive Search"
-msgstr "Tschertga en l'archiv"
+#.
+#. Default: Search
+msgid "search_label"
+msgstr "Tschertga"
 
 msgid "Download the entire archive (Status: ${date})"
 msgstr "Chargiar giu l'entir archiv (Stadi: ${date})"

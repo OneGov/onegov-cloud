@@ -46,23 +46,37 @@
         <a accesskey="1" class="show-only-on-tab" href="#content" i18n:translate="">Content</a>
         <a accesskey="3" class="show-only-on-tab" href="${request.link(layout.principal, 'sitemap')}" i18n:translate="">Sitemap</a>
     </div>
-    <div tal:condition="not request.browser_session.get('headerless')" class="container">
-        <div tal:define="logo request.app.logo|nothing; base layout.principal.base|nothing; position layout.principal.logo_position|'left'"
-             tal:condition="logo or base"
-             class="row header align-items-center flex-nowrap py-3 ${'flex-row-reverse' if position == 'right' else ''}">
-            <div tal:condition="logo" class="col d-flex ${'justify-content-end' if position == 'right' else ''}">
-                <a class="mw-100" href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
-                    <img class="img-fluid d-block" aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(logo)}">
-                </a>
-            </div>
-            <div tal:condition="base" class="col-auto d-flex ms-auto">
-                <a href="${base}" class="back-to-base mt-0 d-inline-flex align-items-center gap-1">
-                    <span>${layout.principal.base_domain}</span>
-                    <i data-lucide="arrow-up-right" aria-hidden="true"></i>
-                </a>
+    <header tal:condition="not request.browser_session.get('headerless')" class="site-header">
+        <div class="container">
+            <div tal:define="logo request.app.logo|nothing; base layout.principal.base|nothing; position layout.principal.logo_position|'left'"
+                 tal:condition="logo or base or layout.archive_link"
+                 class="row header align-items-center justify-content-between flex-nowrap ${'flex-row-reverse' if position == 'right' else ''}">
+                <div tal:condition="logo" class="col d-flex ${'justify-content-end' if position == 'right' else ''}">
+                    <a class="mw-100" href="${layout.homepage_link}" title="homepage" i18n:attributes="title">
+                        <img class="img-fluid d-block" aria-hidden="true" alt="${layout.logo_alt_text}" src="${request.link(logo)}">
+                    </a>
+                </div>
+                <nav tal:condition="layout.archive_link" class="archive-navigation col-auto"
+                     aria-label="Archive" i18n:attributes="aria-label">
+                    <a href="${layout.archive_link}" tal:attributes="aria-current 'location' if layout.archive_section == 'archive' else None">
+                        <i data-lucide="archive" aria-hidden="true"></i>
+                        <span i18n:translate="">Archive</span>
+                    </a>
+                    <a href="${layout.archive_search_link}"
+                       tal:attributes="aria-current 'location' if layout.archive_section == 'search' else None">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <span i18n:translate="search_label">Search</span>
+                    </a>
+                </nav>
+                <div tal:condition="base" class="col-auto d-flex">
+                    <a href="${base}" class="back-to-base mt-0 d-inline-flex align-items-center gap-1">
+                        <span>${layout.principal.base_domain}</span>
+                        <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                </div>
             </div>
         </div>
-    </div>
+    </header>
 
     <div class="before-content">
         <div class="container">

@@ -996,8 +996,10 @@ msgstr "Elezioni e votazioni precedenti"
 msgid "Search the archive"
 msgstr "Cerca in archivio"
 
-msgid "Archive Search"
-msgstr "Ricerca in archivio"
+#.
+#. Default: Search
+msgid "search_label"
+msgstr "Ricerca"
 
 msgid "Download the entire archive (Status: ${date})"
 msgstr "Scaricare l'intero archivio (Stato: ${date})"
