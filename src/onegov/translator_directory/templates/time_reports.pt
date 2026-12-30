@@ -57,90 +57,92 @@
                        i18n:translate="">
                         No archived time reports found
                     </p>
-                    <table class="fullwidth" tal:condition="reports">
-                        <thead>
-                            <th i18n:translate="">Translator</th>
-                            <th i18n:translate="">Created</th>
-                            <th i18n:translate="">Assignment Date</th>
-                            <th i18n:translate="">Type</th>
-                            <th i18n:translate="">Duration</th>
-                            <th i18n:translate="">Total</th>
-                            <th i18n:translate="">Status</th>
-                            <th tal:condition="archive"
-                                i18n:translate="">Exported</th>
-                            <th i18n:translate="">Ticket</th>
-                            <th i18n:translate="">Actions</th>
-                        </thead>
-                        <tbody>
-                            <tal:b tal:repeat="report reports">
-                            <tr tal:define="has_error python: report.assignment_type == 'schriftlich' and not report.pages"
-                                style="${python: 'background-color: rgba(255,0,0,0.25)' if has_error else ''}"
-                                title="${python: pages_missing_hint if has_error else ''}"
-                                >
-                                <td>
-                                    <a href="${request.link(report.translator)}"
-                                       tal:condition="report.translator">
-                                        ${report.translator.title}
-                                    </a>
-                                    <small tal:condition="python: report.translator and report.translator.pers_id"
-                                           style="color: #888;"
-                                           >(${report.translator.pers_id})</small>
-                                </td>
-                                <td>
-                                    ${layout.format_date(report.created, 'datetime')}
-                                </td>
-                                <td>
-                                    ${layout.format_date(
-                                        report.assignment_date, 'date')}
-                                </td>
-                                <td tal:define="atype report.assignment_type">
-                                    <span tal:condition="python: atype == 'on-site'"
-                                          title="${layout.format_interpreting_type('on-site')}">
-                                        <i class="fa fa-map-marker"></i>
-                                    </span>
-                                    <span tal:condition="python: atype == 'telephonic'"
-                                          title="${layout.format_interpreting_type('telephonic')}">
-                                        <i class="fa fa-phone"></i>
-                                    </span>
-                                    <span tal:condition="python: atype == 'schriftlich'"
-                                          title="${layout.format_interpreting_type('schriftlich')}">
-                                        <i class="fa fa-edit"></i>
-                                    </span>
-                                </td>
-                                <td>${report.duration} min</td>
-                                <td>${layout.format_currency(
-                                    report.total_compensation)}</td>
-                                <td>
-                                    <span tal:condition="report.status == 'pending'"
-                                          class="label secondary"
-                                          i18n:translate="">Pending</span>
-                                    <span tal:condition="python: report.status == 'confirmed' and not report.exported"
-                                          class="label"
-                                          i18n:translate="">Confirmed</span>
-                                    <span tal:condition="python: report.status == 'confirmed' and report.exported"
-                                          class="label success"
-                                          i18n:translate="">Exported</span>
-                                </td>
-                                <td tal:condition="archive">
-                                    ${layout.format_date(report.exported_at, 'date') if report.exported_at else '-'}
-                                </td>
-                                <td tal:define="ticket report_tickets.get(
-                                    str(report.id))">
-                                    <a href="${request.link(ticket)}"
-                                       tal:condition="ticket"
-                                       >${ticket.number}</a>
-                                    <span tal:condition="not: ticket">-</span>
-                                </td>
-                                <td tal:define="delete_link delete_links.get(
-                                    str(report.id))">
-                                    <tal:b condition="delete_link"
-                                           replace="delete_link(layout)" />
-                                    <span tal:condition="not: delete_link">-</span>
-                                </td>
-                            </tr>
-                            </tal:b>
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-hover" tal:condition="reports">
+                            <thead>
+                                <th i18n:translate="">Translator</th>
+                                <th i18n:translate="">Created</th>
+                                <th i18n:translate="">Assignment Date</th>
+                                <th i18n:translate="">Type</th>
+                                <th i18n:translate="">Duration</th>
+                                <th i18n:translate="">Total</th>
+                                <th i18n:translate="">Status</th>
+                                <th tal:condition="archive"
+                                    i18n:translate="">Exported</th>
+                                <th i18n:translate="">Ticket</th>
+                                <th i18n:translate="">Actions</th>
+                            </thead>
+                            <tbody>
+                                <tal:b tal:repeat="report reports">
+                                <tr tal:define="has_error python: report.assignment_type == 'schriftlich' and not report.pages"
+                                    class="${python: 'table-danger' if has_error else ''}"
+                                    title="${python: pages_missing_hint if has_error else ''}"
+                                    >
+                                    <td>
+                                        <a href="${request.link(report.translator)}"
+                                           tal:condition="report.translator">
+                                            ${report.translator.title}
+                                        </a>
+                                        <small tal:condition="python: report.translator and report.translator.pers_id"
+                                               style="color: #888;"
+                                               >(${report.translator.pers_id})</small>
+                                    </td>
+                                    <td>
+                                        ${layout.format_date(report.created, 'datetime')}
+                                    </td>
+                                    <td>
+                                        ${layout.format_date(
+                                            report.assignment_date, 'date')}
+                                    </td>
+                                    <td tal:define="atype report.assignment_type">
+                                        <span tal:condition="python: atype == 'on-site'"
+                                              title="${layout.format_interpreting_type('on-site')}">
+                                            <i class="fa fa-map-marker"></i>
+                                        </span>
+                                        <span tal:condition="python: atype == 'telephonic'"
+                                              title="${layout.format_interpreting_type('telephonic')}">
+                                            <i class="fa fa-phone"></i>
+                                        </span>
+                                        <span tal:condition="python: atype == 'schriftlich'"
+                                              title="${layout.format_interpreting_type('schriftlich')}">
+                                            <i class="fa fa-edit"></i>
+                                        </span>
+                                    </td>
+                                    <td>${report.duration} min</td>
+                                    <td>${layout.format_currency(
+                                        report.total_compensation)}</td>
+                                    <td>
+                                        <span tal:condition="report.status == 'pending'"
+                                              class="label secondary"
+                                              i18n:translate="">Pending</span>
+                                        <span tal:condition="python: report.status == 'confirmed' and not report.exported"
+                                              class="label"
+                                              i18n:translate="">Confirmed</span>
+                                        <span tal:condition="python: report.status == 'confirmed' and report.exported"
+                                              class="label success"
+                                              i18n:translate="">Exported</span>
+                                    </td>
+                                    <td tal:condition="archive">
+                                        ${layout.format_date(report.exported_at, 'date') if report.exported_at else '-'}
+                                    </td>
+                                    <td tal:define="ticket report_tickets.get(
+                                        str(report.id))">
+                                        <a href="${request.link(ticket)}"
+                                           tal:condition="ticket"
+                                           >${ticket.number}</a>
+                                        <span tal:condition="not: ticket">-</span>
+                                    </td>
+                                    <td tal:define="delete_link delete_links.get(
+                                        str(report.id))">
+                                        <tal:b condition="delete_link"
+                                               replace="delete_link(layout)" />
+                                        <span tal:condition="not: delete_link">-</span>
+                                    </td>
+                                </tr>
+                                </tal:b>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

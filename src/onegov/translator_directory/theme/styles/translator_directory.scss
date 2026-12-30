@@ -33,10 +33,6 @@ $lucide-check: "<path d='M20 6 9 17l-5-5'/>";
     }
 }
 
-.fullwidth {
-    width: 100%;
-}
-
 .nowrap {
     white-space: nowrap;
 }
@@ -96,14 +92,6 @@ form {
 */
 
 table.translator-documents {
-    tr > th:first-of-type {
-        font-size: 1.2rem;
-    }
-
-    td {
-        vertical-align: middle;
-    }
-
     .move-category-form {
         // override the global `form { margin-bottom: 4rem !important }`
         margin: 0 !important;

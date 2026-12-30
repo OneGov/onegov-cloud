@@ -148,7 +148,7 @@
     <tal:b tal:switch="events and True or False" tal:define="for_email for_email|False">
         <tal:b tal:case="True">
             <div class="table-responsive">
-                <table class="table table-hover align-middle events-table">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th i18n:translate>Date</th>
@@ -177,7 +177,7 @@
                                 <td tal:condition="not for_email">${event.presenter_company}</td>
                                 <td class="text-start">${event.available_seats}</td>
                                 <td tal:condition="request.is_manager and not for_email">
-                                    <span tal:condition="event.hidden_from_public" class="hidden-icon" i18n:attributes="title" tal:attributes="title 'Hidden'"></span>
+                                    <span tal:condition="event.hidden_from_public" class="hidden-icon me-sm" i18n:attributes="title" tal:attributes="title 'Hidden'"></span>
                                     <span tal:condition="event.locked_for_subscriptions" class="locked-icon" i18n:attributes="title" tal:attributes="title 'Locked for Subscriptions'"></span>
                                 </td>
                             </tr>
@@ -194,7 +194,7 @@
     <tal:b tal:switch="events and True or False" tal:define="for_email for_email|False; show_course layout.model.course_id is None">
         <tal:b tal:case="True">
             <div class="table-responsive" tal:condition="events">
-                <table class="table table-hover align-middle events-table">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th i18n:translate tal:condition="show_course">Course</th>

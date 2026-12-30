@@ -29,14 +29,6 @@ $lucide-square-check: "<rect width='18' height='18' x='3' y='3' rx='2'/><path d=
     }
 }
 
-// Removes margin for button inside a table td
-td {
-    a.btn,
-    button.btn {
-        margin: 0;
-    }
-}
-
 /*
     fonts
 */
@@ -62,19 +54,6 @@ td {
     border-radius: $border-radius;
     padding: 2rem;
     padding-bottom: 1.5rem;
-}
-
-/*
-    Tables
-*/
-
-.events-table {
-    border: $border-width solid $border-color;
-    border-width: $border-width $border-width 0;
-
-    td > span {
-        padding-right: 1em;
-    }
 }
 
 // Table icons
