@@ -1507,10 +1507,8 @@
                     <ul class="dropdown-menu dropdown-menu-sm-end" aria-labelledby="vote-switcher-toggle">
                         <li tal:repeat="(option, link) layout.vote_switcher">
                             <a href="${link}" class="dropdown-item text-wrap"
-                               tal:define="current option.id == vote.id"
-                               tal:attributes="aria-current 'page' if current else None">
-                                <span><tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(option) else 'title-translation']" tal:define="item option" /></span>
-                                <i tal:condition="current" data-lucide="check" aria-hidden="true"></i>
+                               tal:attributes="aria-current 'page' if option.id == vote.id else None">
+                                <tal:block metal:use-macro="layout.macros['short-title-translation' if layout.use_short_title(option) else 'title-translation']" tal:define="item option" />
                             </a>
                         </li>
                     </ul>
@@ -1556,8 +1554,7 @@
                         <li tal:repeat="(name, link, current) municipalities">
                             <a href="${link}" class="dropdown-item text-wrap"
                                tal:attributes="aria-current 'page' if current else None">
-                                <span>${name}</span>
-                                <i tal:condition="current" data-lucide="check" aria-hidden="true"></i>
+                                ${name}
                             </a>
                         </li>
                     </ul>

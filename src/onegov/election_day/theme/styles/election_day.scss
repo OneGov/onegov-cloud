@@ -2572,11 +2572,7 @@ figcaption {
     }
 
     .dropdown-item {
-        align-items: center;
         border-radius: $border-radius-sm;
-        display: flex;
-        gap: 1rem;
-        justify-content: space-between;
 
         &[aria-current='page'] {
             background-color: tint-color($primary, 92%);
