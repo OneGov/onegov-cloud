@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from onegov.core.utils import Bunch
 from onegov.org.elements import (
     ConfirmLink,
     DeleteLink,
@@ -9,6 +10,8 @@ from onegov.org.elements import (
     Link,
     QrCodeLink,
 )
+
+from typing import Any
 
 
 def test_link_equality_and_repr() -> None:
@@ -62,3 +65,20 @@ def test_delete_link_methods() -> None:
 def test_confirm_link_attributes() -> None:
     link = ConfirmLink('Confirm', '/entry', confirm='Sure?')
     assert link.attributes['data-confirm'] == 'Sure?'
+
+
+@pytest.mark.parametrize('framework_asset, expected', [
+    ('bootstrap', (
+        '<a href="/edit" class="edit-link">'
+        '<i class="me-sm" data-lucide="pencil" aria-hidden="true"></i>'
+        'Edit</a>'
+    )),
+    ('foundation6', '<a href="/edit" class="edit-link">Edit</a>'),
+])
+def test_link_icon(framework_asset: str, expected: str) -> None:
+    request: Any = Bunch(
+        app=Bunch(framework_asset=framework_asset),
+        translate=lambda text: text
+    )
+    link = Link('Edit', '/edit', classes=('edit-link', ), icon='pencil')
+    assert link(request) == expected

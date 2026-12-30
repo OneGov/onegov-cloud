@@ -203,6 +203,7 @@ class SubscriptionLayout(DefaultLayout):
                     self.request.link(self.model)
                 ),
                 attrs={'class': 'delete-link'},
+                icon='trash-2',
                 traits=(
                     Confirm(
                         _('Do you want to cancel the subscription ?'),

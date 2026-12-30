@@ -967,21 +967,6 @@ form {
         }
     }
 
-    // The "select all / deselect all" controls that multicheckbox.js prepends
-    // as a list item without its own checkbox. Keep the three labels grouped on
-    // one line. The standard form macro already does this via
-    // `.group-label > ul li` (flex), but the search filter renders the
-    // multicheckbox outside that wrapper, so its item needs `display: flex`
-    // here too.
-    ul:has(li input[type="checkbox"]) > li:first-child:not(:has(input)) {
-        display: flex;
-        align-items: baseline;
-
-        label {
-            flex: 0 0 auto;
-        }
-    }
-
     input[type="radio"] {
         margin: .29rem .4rem 0 0 !important;
     }
@@ -5301,7 +5286,7 @@ ul.recipients {
             }
         }
 
-        .content li:not(.checkbox-actions) {
+        .content li {
             display: inline-block;
             font-size: .875rem;
             padding: 0;
@@ -7772,4 +7757,41 @@ p.full-text-width {
 
 .sidebar-toggler {
     display: none; // only displayed in Winterthur
+}
+
+/*
+    The "select all / deselect all" links multicheckbox.js adds above the list
+*/
+.checkbox-actions {
+    align-items: baseline;
+    display: flex;
+    margin-bottom: .2rem;
+
+    button,
+    button:hover,
+    button:focus {
+        background: none;
+        color: $form-label-font-color;
+    }
+
+    button {
+        font-size: $form-label-font-size;
+        line-height: $form-label-line-height;
+        margin: 0;
+        padding: 0;
+    }
+
+    button + button {
+        margin-left: .7rem;
+        position: relative;
+
+        &::before {
+            content: '|';
+            left: -.7rem;
+            pointer-events: none;
+            position: absolute;
+            text-align: center;
+            width: .7rem;
+        }
+    }
 }

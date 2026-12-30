@@ -29,6 +29,10 @@ class Search(Pagination[Any]):
     TYPE_LABEL_TEMPLATE = Markup(
         '<span class="with-count" data-count="{count}">{label}</span>'
     )
+    BOOTSTRAP_TYPE_LABEL_TEMPLATE = Markup(
+        '{label} '
+        '<span class="badge badge-info fs-2xs py-xs ms-xs">{count}</span>'
+    )
 
     def __init__(
         self,
@@ -99,10 +103,15 @@ class Search(Pagination[Any]):
 
     @cached_property
     def document_type_filter_choices(self) -> list[SelectChoice]:
+        framework = getattr(self.request.app, 'framework_asset', None)
+        template = (
+            self.BOOTSTRAP_TYPE_LABEL_TEMPLATE
+            if framework == 'bootstrap' else self.TYPE_LABEL_TEMPLATE
+        )
         return [
             SelectChoice(
                 label,
-                self.TYPE_LABEL_TEMPLATE.format(
+                template.format(
                     label=label,
                     count=sum(
                         self.available_documents_per_type[type_name]

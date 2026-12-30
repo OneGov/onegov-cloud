@@ -47,15 +47,12 @@ $(document).ready(function() {
 
                 $currentMenu2.removeClass('is-current');
                 $(parentMenu).removeClass('is-prev').addClass('is-current');
-
-                titleStack.pop();
             }
         });
 
         $offcanvas.on('hidden.bs.offcanvas', function() {
             $body.find('ul.drilldown-menu').removeClass('is-current is-prev');
             $body.find('ul.drilldown-menu').first().addClass('is-current');
-            titleStack.length = 1;
         });
     }
 });

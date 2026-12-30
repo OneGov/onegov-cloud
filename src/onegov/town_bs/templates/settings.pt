@@ -4,82 +4,76 @@
     </tal:b>
     <tal:b metal:fill-slot="content">
         <div class="org-settings">
-            <div class="row settings-search">
-                <div class="col col-md-7 col-lg-5">
-                    <div class="form-floating">
-                        <input class="form-control" id="settings-search" data-settings-search=""
-                        type="search" placeholder="Search"
-                        i18n:attributes="placeholder" autocomplete="off"
-                        role="combobox" aria-autocomplete="list"
-                        aria-controls="settings-search-results"
-                        aria-expanded="false" />
-                        <label class="visually-hidden label-text" for="settings-search"
-                            i18n:translate="">Search</label>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col">
-                    <div id="settings-search-results"
-                        class="settings-search-dropdown"
-                        data-settings-search-results="" role="listbox"
-                        hidden="hidden">
+            <div class="search-field settings-search my-lg">
+                <label class="search-field-btn" for="settings-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <span class="visually-hidden" i18n:translate="">Search</span>
+                </label>
+                <input class="form-control" id="settings-search" data-settings-search=""
+                       type="search" placeholder="Search"
+                       i18n:attributes="placeholder" autocomplete="off"
+                       role="combobox" aria-autocomplete="list"
+                       aria-controls="settings-search-results"
+                       aria-expanded="false" />
+                <div class="typeahead max-height-4xl overflow-y-auto position-absolute top-100 start-0 mt-sm z-3 bg-white rounded-2 shadow-sm px-lg pt-sm pb-lg"
+                     data-settings-search-results="" hidden="hidden">
+                    <ul id="settings-search-results" class="styled-list mt-0" role="listbox">
                         <tal:s tal:repeat="setting settings_search_results">
-                            <a href="${setting.link}"
-                            class="settings-search-result"
-                            data-settings-search-result=""
-                            data-settings-result-kind="section"
-                            data-settings-search-text="${setting.search_text}"
-                            role="option" hidden="hidden">
-                                <strong>${setting.title}</strong>
-                            </a>
-                            <a tal:repeat="fieldset setting.fieldsets"
-                            href="${fieldset.link}"
-                            class="settings-search-result"
-                            data-settings-search-result=""
-                            data-settings-result-kind="fieldset"
-                            data-settings-search-text="${fieldset.search_text}"
-                            role="option" hidden="hidden">
-                                <strong>${fieldset.title}</strong>
-                                <span>${setting.title}</span>
-                            </a>
-                            <a tal:repeat="field setting.fields"
-                            href="${field.link}"
-                            class="settings-search-result"
-                            data-settings-search-result=""
-                            data-settings-result-kind="field"
-                            data-settings-search-text="${field.search_text}"
-                            role="option" hidden="hidden">
-                                <strong>${field.title}</strong>
-                                <span>
-                                    ${setting.title}
-                                    <tal:f tal:condition="field.fieldset">
-                                        · ${field.fieldset}
-                                    </tal:f>
-                                </span>
-                                <small tal:condition="field.description">
-                                    ${field.description}
-                                </small>
-                            </a>
+                            <li class="settings-search-result"
+                                data-settings-search-result=""
+                                data-settings-result-kind="section"
+                                data-settings-search-text="${setting.search_text}"
+                                role="presentation" hidden="hidden">
+                                <a class="styled-list-link py-md" href="${setting.link}" role="option">
+                                    <span class="styled-list-title fs-sm" data-settings-search-highlight="">${setting.title}</span>
+                                </a>
+                            </li>
+                            <li tal:repeat="fieldset setting.fieldsets"
+                                class="settings-search-result"
+                                data-settings-search-result=""
+                                data-settings-result-kind="fieldset"
+                                data-settings-search-text="${fieldset.search_text}"
+                                role="presentation" hidden="hidden">
+                                <a class="styled-list-link py-md" href="${fieldset.link}" role="option">
+                                    <span class="styled-list-title fs-sm" data-settings-search-highlight="">${fieldset.title}</span>
+                                    <span class="styled-list-lead" data-settings-search-highlight="">${setting.title}</span>
+                                </a>
+                            </li>
+                            <li tal:repeat="field setting.fields"
+                                class="settings-search-result"
+                                data-settings-search-result=""
+                                data-settings-result-kind="field"
+                                data-settings-search-text="${field.search_text}"
+                                role="presentation" hidden="hidden">
+                                <a class="styled-list-link py-md" href="${field.link}" role="option">
+                                    <span class="styled-list-title fs-sm" data-settings-search-highlight="">${field.title}</span>
+                                    <span class="styled-list-lead" data-settings-search-highlight="">
+                                        ${setting.title}
+                                        <tal:f tal:condition="field.fieldset">
+                                            · ${field.fieldset}
+                                        </tal:f>
+                                    </span>
+                                </a>
+                            </li>
                         </tal:s>
-                        <p data-settings-no-results="" hidden="hidden"
-                        aria-live="polite" i18n:translate="">
-                            No entries found.
-                        </p>
-                    </div>
+                    </ul>
+                    <p class="pt-md mb-0" data-settings-no-results="" hidden="hidden"
+                       aria-live="polite" i18n:translate="">
+                        No entries found.
+                    </p>
                 </div>
             </div>
 
             <div tal:repeat="item settings_by_category"
                  class="settings-category">
                 <h2 class="h3 mt-xl" tal:content="item[0]" />
-                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3">
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-md">
                     <div tal:repeat="setting item[1]" class="${setting.name} col" data-settings-item="">
                         <a class="link-underline link-underline-opacity-0 " href="${setting.link}">
                             <div class="card border-hover">
                                 <div class="card-body d-flex align-items-center">
-                                    <i tal:condition="setting.lucide_icon|nothing" class="fs-md" data-lucide="${setting.lucide_icon}" aria-hidden="true"></i>
-                                    <span class="ms-md fs-sm">
+                                    <i tal:condition="setting.lucide_icon|nothing" class="fs-sm" data-lucide="${setting.lucide_icon}" aria-hidden="true"></i>
+                                    <span class="ms-md fs-xs">
                                         ${setting.title}
                                     </span>
                                 </div>

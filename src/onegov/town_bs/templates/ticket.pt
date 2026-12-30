@@ -17,7 +17,7 @@
                     <tal:b metal:fill-slot="panel-content">
                         <div class="ticket-submitter ${ticket.muted and 'ticket-submitter-muted' or 'ticket-submitter-unmuted'}">
                             <div class="ticket-submitter-meta ticket-submitter-email mb-sm" tal:attributes="data-edit edit_email_url|nothing">
-                                <p class="d-flex gap-1 mb-0">
+                                <p class="d-flex gap-xs mb-0">
                                     <i data-lucide="mail" class="icon-first-line" aria-hidden="true"></i>
                                     <a href="mailto:${submitter}" class="text-break">${submitter}</a>
                                     <i tal:condition="edit_email_url" id="edit-ticket-email" class="text-primary icon-first-line" data-lucide="square-pen" aria-hidden="true"></i>
@@ -25,28 +25,28 @@
                             </div>
 
                             <div tal:condition="submitter_name" class="ticket-submitter-meta mb-sm">
-                                <p class="d-flex gap-1 mb-0">
+                                <p class="d-flex gap-xs mb-0">
                                     <i data-lucide="user" class="icon-first-line" aria-hidden="true"></i>
                                     <span>${submitter_name}</span>
                                 </p>
                             </div>
 
                             <div tal:condition="submitter_address" class="ticket-submitter-meta mb-sm">
-                                <p class="d-flex gap-1 mb-0">
+                                <p class="d-flex gap-xs mb-0">
                                     <i data-lucide="house" class="icon-first-line" aria-hidden="true"></i>
                                     <span>${submitter_address}</span>
                                 </p>
                             </div>
 
                             <div tal:condition="submitter_phone" class="ticket-submitter-meta mb-sm">
-                                <p class="d-flex gap-1 mb-0">
+                                <p class="d-flex gap-xs mb-0">
                                     <i data-lucide="phone" class="icon-first-line" aria-hidden="true"></i>
                                     <span tal:content="layout.linkify(submitter_phone)"></span>
                                 </p>
                             </div>
 
                             <div tal:condition="not:ticket.muted" class="ticket-submitter-notification-status mb-sm">
-                                <p class="d-flex gap-1">
+                                <p class="d-flex gap-xs">
                                     <i data-lucide="check" class="icon-first-line" aria-hidden="true"></i>
                                     <span i18n:translate>Ticket updates by e-mail</span>
                                 </p>
@@ -57,7 +57,7 @@
                             </div>
 
                             <div tal:condition="ticket.muted" class="ticket-submitter-notification-status mb-sm">
-                                <p class="prevent-text-overflow d-flex gap-1">
+                                <p class="prevent-text-overflow d-flex gap-xs">
                                     <i data-lucide="x" class="icon-first-line" aria-hidden="true"></i>
                                     <span i18n:translate>No ticket updates via e-mail. An e-mail is still sent when a ticket is assigned.</span>
                                 </p>

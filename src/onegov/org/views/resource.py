@@ -1899,7 +1899,8 @@ def view_my_reservations(
         Link(
             _('Subscribe'),
             request.link(self, 'my-reservations-subscribe'),
-            classes={'subscribe-link'}
+            classes={'subscribe-link'},
+            icon='rss'
         )
     ]
 

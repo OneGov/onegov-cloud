@@ -2,3 +2,44 @@
     color: $primary;
     font-style: normal;
 }
+
+.typeahead-match {
+    color: $primary;
+}
+
+// Dark overlay behind an open typeahead, covers everything but the search
+@mixin search-overlay($z-index) {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: $z-index;
+    background: rgba($black, .4);
+    animation: search-overlay-fade-in .2s ease-out;
+}
+
+@keyframes search-overlay-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+:is(#homepage .homepage-searchbox-wrapper, .searchbox .search-field):has(
+    .form-control:focus ~ .typeahead [data-typeahead-container] > *,
+    .typeahead:hover [data-typeahead-container] > *
+) {
+    z-index: $zindex-modal !important;
+
+    &::before {
+        @include search-overlay(-1);
+    }
+}
+
+.org-settings:has([data-settings-search-results]:not([hidden])) {
+    &::before {
+        @include search-overlay($zindex-modal-backdrop);
+    }
+
+    .settings-search {
+        z-index: $zindex-modal;
+    }
+}

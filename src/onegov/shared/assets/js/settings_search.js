@@ -13,6 +13,31 @@
         document.querySelectorAll('[data-settings-search-result]')
     );
 
+    // wraps the parts which match the query, for elements that opt in
+    var highlightMatches = function(element, query) {
+        var text = element.textContent;
+        var haystack = text.toLowerCase();
+        var fragment = document.createDocumentFragment();
+        var start = 0;
+        var ix = haystack.indexOf(query);
+
+        while (ix !== -1) {
+            var match = document.createElement('span');
+            match.className = 'typeahead-match';
+            match.textContent = text.slice(ix, ix + query.length);
+            fragment.appendChild(
+                document.createTextNode(text.slice(start, ix))
+            );
+            fragment.appendChild(match);
+            start = ix + query.length;
+            ix = haystack.indexOf(query, start);
+        }
+        fragment.appendChild(document.createTextNode(text.slice(start)));
+
+        element.textContent = '';
+        element.appendChild(fragment);
+    };
+
     var closeDropdown = function() {
         dropdown.hidden = true;
         search.setAttribute('aria-expanded', 'false');
@@ -35,6 +60,15 @@
 
             result.hidden = !visible;
             visibleResults += visible ? 1 : 0;
+
+            if (visible) {
+                Array.prototype.forEach.call(
+                    result.querySelectorAll('[data-settings-search-highlight]'),
+                    function(element) {
+                        highlightMatches(element, query);
+                    }
+                );
+            }
         });
 
         noResults.hidden = visibleResults !== 0;

@@ -14,7 +14,7 @@
                 </div>
 
                 <tal:b tal:condition="connection">
-                    <form class="searchbox" action="${request.link(model).split('?')[0]}" method="GET" data-typeahead="on" data-typeahead-source="${request.link(model, name='suggest')}" data-typeahead-target="${request.link(model)}" data-typeahead-filter-params='["type"${form.start and form.end and ",\"start\",\"end\""|""}]'>
+                    <form class="searchbox" action="${request.link(model).split('?')[0]}" method="GET" data-typeahead="on" data-typeahead-source="${request.link(model, name='suggest')}" data-typeahead-target="${request.link(model)}" data-typeahead-filter-params='["type"${form.start and form.end and ",\"start\",\"end\""|""}]' data-typeahead-all-results="All results" i18n:attributes="data-typeahead-all-results">
                     <tal:b tal:condition="form.type">
                         ${form.type(class_='row row-cols-1 row-cols-md-2 row-cols-lg-3 px-md')}
                     </tal:b>
@@ -30,15 +30,12 @@
                             </li>
                         </ul>
                     </div>
-                    <div class="input-group mt-lg mb-lg">
-                        <button type="submit" placeholder="${searchlabel}" class="btn btn-outline-secondary rounded-start-1" aria-label="Search" i18n:attributes="aria-label">
-                            <i class="fa fa-fw fa-search"></i>
-                        </button>
-                        ${form.q(class_='input-group-field', placeholder=request.translate(searchlabel))}
-                    </div>
-                    <div class="typeahead">
-                        <div data-typeahead-container></div>
-                    </div>
+                    <metal:b use-macro="layout.macros['search_field_input']"
+                             tal:define="search_value form.q.data or ''; search_placeholder request.translate(searchlabel); search_required 'required'">
+                        <metal:b fill-slot="typeahead">
+                            <metal:b use-macro="layout.macros['typeahead_container']"/>
+                        </metal:b>
+                    </metal:b>
                     </form>
                 </tal:b>
 
