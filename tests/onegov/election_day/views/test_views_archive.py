@@ -70,7 +70,7 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     archive = overview.click(href='/archive/2013-01-01$')
     assert len(archive.pyquery('a[href$="/archive/2013"]')) == 1
     breadcrumb = archive.pyquery('.breadcrumb a[href$="/archive/2013"]')
-    assert breadcrumb.text() == 'Archiv 2013'
+    assert breadcrumb.text() == '2013'
     assert not archive.pyquery(
         '.archive-years, .archive-days, .archive-year-actions'
     )

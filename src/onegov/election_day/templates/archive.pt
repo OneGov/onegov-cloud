@@ -42,7 +42,7 @@
                             </a>
                         </li>
                         <li tal:define="day archive_day or municipal_day" tal:condition="day" class="breadcrumb-item">
-                            <a href="${request.link(layout.archive.for_date(day.year))}"><tal:block i18n:translate="">Archive</tal:block> ${day.year}</a>
+                            <a href="${request.link(layout.archive.for_date(day.year))}">${day.year}</a>
                         </li>
                         <li tal:condition="municipal_day" class="breadcrumb-item">
                             <a href="${request.link(layout.archive.for_date(date))}">${layout.format_date(municipal_day, 'day_long')}</a>

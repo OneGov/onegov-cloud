@@ -1467,7 +1467,7 @@
         <ol class="breadcrumb back-links">
             <li class="breadcrumb-item"><a href="${layout.homepage_link}" i18n:translate="homepage">Start</a></li>
             <li class="breadcrumb-item">
-                <a href="${request.link(layout.archive.for_date(item.date.year))}"><tal:block i18n:translate="">Archive</tal:block> ${item.date.year}</a>
+                <a href="${request.link(layout.archive.for_date(item.date.year))}">${item.date.year}</a>
             </li>
             <li class="breadcrumb-item"><a href="${request.link(layout.archive.for_date(item.date))}">${layout.format_date(item.date, 'day_long')}</a></li>
         </ol>
