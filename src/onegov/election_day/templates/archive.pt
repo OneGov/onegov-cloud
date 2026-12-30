@@ -264,36 +264,36 @@
             </tal:block>
         </div>
 
-        <div tal:condition="overview_year or current_municipal" class="homepage-navigation">
-            <nav tal:condition="overview_year" aria-labelledby="archive" class="card card-body p-3 p-md-4">
-                <h2 id="archive">
-                    <i data-lucide="archive" aria-hidden="true"></i>
-                    <span i18n:translate="">Archive</span>
-                </h2>
-                <a href="${request.link(layout.archive.for_date(overview_year))}">
-                    <span i18n:translate="">Earlier voting days</span>
-                    <i data-lucide="chevron-right" aria-hidden="true"></i>
-                </a>
-            </nav>
-            <nav tal:condition="current_municipal or layout.has_municipal_results"
-                 aria-labelledby="municipal-results-title" class="card card-body p-3 p-md-4">
-                <h2 id="municipal-results-title">
-                    <i data-lucide="map-pin" aria-hidden="true"></i>
-                    <span i18n:translate="">Municipal results</span>
-                </h2>
-                <a tal:condition="current_municipal" href="${request.link(layout.municipal_archive.for_date(navigation_day))}">
-                    <span>
-                        <span i18n:translate="">Results by municipality</span>
-                        <time datetime="${navigation_day.isoformat()}">${layout.format_date(navigation_day, 'date_long')}</time>
-                    </span>
-                    <i data-lucide="chevron-right" aria-hidden="true"></i>
-                </a>
-                <a tal:condition="layout.has_municipal_results" href="${request.link(layout.all_municipal_archive)}">
-                    <span i18n:translate="">All municipal elections and votes</span>
-                    <i data-lucide="chevron-right" aria-hidden="true"></i>
-                </a>
-            </nav>
-        </div>
+        <nav tal:condition="overview_year or current_municipal" class="homepage-navigation"
+             aria-label="Results" i18n:attributes="aria-label">
+            <a tal:condition="overview_year" id="archive" class="navigation-card"
+               href="${request.link(layout.archive.for_date(overview_year))}">
+                <span class="navigation-icon"><i data-lucide="archive" aria-hidden="true"></i></span>
+                <div>
+                    <h2 i18n:translate="">Archive</h2>
+                    <small i18n:translate="">Earlier voting days</small>
+                </div>
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </a>
+            <a tal:condition="current_municipal" class="navigation-card"
+               href="${request.link(layout.municipal_archive.for_date(navigation_day))}">
+                <span class="navigation-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span>
+                <div>
+                    <h2 i18n:translate="">Results by municipality</h2>
+                    <small><time datetime="${navigation_day.isoformat()}">${layout.format_date(navigation_day, 'date_long')}</time></small>
+                </div>
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </a>
+            <a tal:condition="layout.has_municipal_results" class="navigation-card"
+               href="${request.link(layout.all_municipal_archive)}">
+                <span class="navigation-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span>
+                <div>
+                    <h2 id="municipal-results-title" i18n:translate="">Municipal results</h2>
+                    <small i18n:translate="">All municipal elections and votes</small>
+                </div>
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </a>
+        </nav>
 
         <div class="row archive" tal:condition="municipality_view and years">
             <div class="col-12 mx-auto">

@@ -798,7 +798,6 @@ table {
 }
 
 .vote-card,
-.homepage-navigation > .card,
 .archive-days,
 .archive-year-switcher,
 .canton-info {
@@ -806,13 +805,11 @@ table {
     border-radius: $border-radius-sm;
 }
 
-.homepage-results .result-group > h2,
-.homepage-navigation h2 {
+.homepage-results .result-group > h2 {
     font-size: clamp(1.25rem, 1rem + .5vw, 1.375rem);
     font-weight: $font-weight-bold;
 }
 
-.homepage-navigation h2,
 .archive-year-switcher h2 {
     align-items: baseline;
     display: flex;
@@ -827,7 +824,6 @@ table {
     }
 }
 
-.homepage-navigation a,
 .archive-year-overview a,
 .archive-year-actions a {
     color: $primary;
@@ -878,42 +874,6 @@ table {
         border-color: $primary;
         color: color-contrast($primary);
         font-weight: $font-weight-bold;
-    }
-}
-
-.homepage-navigation {
-    display: grid;
-    gap: 1rem;
-
-    @include media-breakpoint-up(lg) {
-        &:has(> :nth-child(2)) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    nav > a {
-        align-items: center;
-        display: flex;
-        gap: 1rem;
-        justify-content: space-between;
-        min-height: 2.75rem;
-        padding-block: .5rem;
-        text-decoration: none;
-
-        + a {
-            border-top: 1px solid $gray-300;
-        }
-
-        time {
-            color: $gray-700;
-            display: block;
-            font-size: $font-size-sm;
-        }
-
-        &:hover span,
-        &:focus-visible span {
-            text-decoration: underline;
-        }
     }
 }
 
@@ -1521,12 +1481,20 @@ figcaption {
 
 
 /*
-    Downloads
+    Downloads and result navigation
 */
+.homepage-navigation,
 .open-data {
     overflow-wrap: anywhere;
     text-underline-offset: .15em;
 
+    :focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 3px;
+    }
+}
+
+.open-data {
     h4 {
         font-size: clamp(1.125rem, 1rem + .5vw, 1.25rem);
         font-weight: $font-weight-bold;
@@ -1537,27 +1505,21 @@ figcaption {
         font-style: normal;
         font-weight: $font-weight-semibold;
     }
-
-    :focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 3px;
-    }
 }
 
+.homepage-navigation,
 .download-cards {
     display: grid;
     gap: $result-row-gap;
     grid-auto-rows: 1fr;
 
     @include media-breakpoint-up(lg) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-
-        &:has(> :nth-child(3)) {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
     }
 }
 
+.navigation-card,
 .download-card,
 .citation {
     background-color: $white;
@@ -1570,6 +1532,7 @@ figcaption {
     }
 }
 
+.navigation-card,
 .download-card {
     align-items: center;
     color: $primary;
@@ -1582,6 +1545,7 @@ figcaption {
     &:focus-visible {
         border-color: $primary;
 
+        h2,
         strong {
             text-decoration: underline;
         }
@@ -1599,6 +1563,13 @@ figcaption {
     }
 }
 
+.navigation-card h2 {
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0;
+}
+
+.navigation-icon,
 .download-icon {
     background-color: tint-color($primary, 88%);
     border-radius: $border-radius-sm;

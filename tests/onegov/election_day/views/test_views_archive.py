@@ -40,9 +40,11 @@ def test_view_archive_no_results(election_day_app_zg: TestApp) -> None:
     current = client.get('/')
     assert "Abstimmung 1. Januar 2013" in current
     assert "Wahl 1. Januar 2013" in current
-    links = current.pyquery('nav[aria-labelledby="archive"] a')
-    assert len(links) == 1
-    assert links.text() == 'Frühere Urnengänge'
+    cards = current.pyquery('.homepage-navigation a')
+    assert len(cards) == 1
+    assert cards.attr('id') == 'archive'
+    assert cards('h2').text() == 'Archiv'
+    assert cards('small').text() == 'Frühere Urnengänge'
     assert not current.pyquery('.archive-years, .archive-year-actions')
     overview = current.click(href='/archive/2013$')
 
@@ -137,7 +139,7 @@ def test_view_archive_simple_results(election_day_app_zg: TestApp) -> None:
     assert len(root.pyquery('h1.homepage-title')) == 1
     assert len(root.pyquery('.current-results .result-group > h2')) == 2
     assert len(root.pyquery('.current-results h3.vote-card-title')) == 2
-    assert root.pyquery('.homepage-navigation h2#archive')
+    assert root.pyquery('.homepage-navigation a#archive')
     assert "Majorz Election" in root
     assert "2 von 11" in root
 
@@ -324,10 +326,19 @@ def test_view_archive_all_municipal(election_day_app_sg: TestApp) -> None:
     assert 'Au Abstimmung 2025' not in page
     assert 'Au Wahl 2024' not in page
 
-    # link to communal results exists
+    # The archive, current date and all municipalities are separate links.
     main = client.get('/')
-    assert main.pyquery('.homepage-navigation h2#municipal-results-title')
-    assert 'Alle kommunalen Wahlen und Abstimmungen' in main
+    nav = main.pyquery('.homepage-navigation')
+    assert len(nav('a')) == 3
+    assert nav('a#archive[href$="/archive/2025"]')
+    current = nav('a[href$="/archive/2025-05-18/municipal"]')
+    assert current('h2').text() == 'Ergebnisse nach Gemeinde'
+    assert current('time').attr('datetime') == '2025-05-18'
+    municipal = nav('a[href$="/archive/municipal"]')
+    assert municipal('h2').text() == 'Kommunale Ergebnisse'
+    assert municipal('small').text() == (
+        'Alle kommunalen Wahlen und Abstimmungen'
+    )
 
 
 def test_view_archive_all_municipal_link_hidden_for_cantonal_vote(
