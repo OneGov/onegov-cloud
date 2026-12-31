@@ -1208,6 +1208,7 @@ def test_export_events_access_levels(
         assert count == expected, file_format
 
 
+# permission tiers: public (anonymous), personal (member), private (admin)
 # ical emits only future occurrences, so the baseline is 4 (not 12)
 @pytest.mark.parametrize('access,permission,expected', [
     ('public', 'public', 4),

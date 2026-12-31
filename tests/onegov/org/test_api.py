@@ -219,7 +219,7 @@ def test_view_api(
     assert len(collection('/api/topics?page_size=1').items) == 1
 
 
-# the api lists occurrences, so the baseline is 12 (recurrences expanded)
+# permission tiers: public (anonymous), personal (member), private (admin)
 @pytest.mark.parametrize('access,permission,expected', [
     ('public', 'public', 12),
     ('public', 'personal', 12),
