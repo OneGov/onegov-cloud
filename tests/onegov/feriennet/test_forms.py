@@ -146,6 +146,37 @@ def test_period_form(
     assert period.prebooking_end == new_booking_start
 
 
+def test_period_form_clear_prebooking_confirmable(session: Session) -> None:
+    # PRO-1207 / PRO-1244: clearing prebooking dates on a confirmable period
+    # must fail validation, not write NULL into prebooking_start.
+    start = date(2020, 4, 1)
+    delta = timedelta(days=10)
+
+    form = create_form(session, confirmable=True, start=start, delta=delta)
+    assert form.validate(), form.errors
+    period = add_period_by_form(form, session)
+    session.flush()
+
+    # disabled 'confirmable' checkbox isn't submitted; prebooking cleared
+    fmt = '%Y-%m-%d'
+    edit = PeriodForm(MultiDict([
+        ('title', 'My Period'),
+        ('finalizable', False),
+        ('prebooking_start', ''),
+        ('prebooking_end', ''),
+        ('booking_start', (start + 2 * delta).strftime(fmt)),
+        ('booking_end', (start + 3 * delta).strftime(fmt)),
+        ('execution_start', (start + 4 * delta).strftime(fmt)),
+        ('execution_end', (start + 5 * delta).strftime(fmt)),
+    ]))
+    edit.request = form.request
+    edit_period_by_form(edit, period)
+
+    assert not edit.validate()
+    assert 'prebooking_start' in edit.errors
+    assert 'prebooking_end' in edit.errors
+
+
 def test_vacation_activity_form(session: Session, test_password: str) -> None:
     users = UserCollection(session)
     users.add(
