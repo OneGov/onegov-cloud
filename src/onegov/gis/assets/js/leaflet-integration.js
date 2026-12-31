@@ -595,9 +595,12 @@ var MapboxInput = function(input) {
 
     var label = input.closest('label');
 
-    var wrapper = $('<div class="map-wrapper">').insertAfter(label);
+    // in town_bs the label is next to the input instead of around it
+    var wrapper = $('<div class="map-wrapper">').insertAfter(label.length ? label : input);
 
-    if (input.attr('placeholder')) {
+    if (input.attr('placeholder') && !label.length) {
+        $('<div class="form-text">').text(input.attr('placeholder')).insertAfter(wrapper);
+    } else if (input.attr('placeholder')) {
         $('<div class="placeholder">' + input.attr('placeholder') + '</div>').appendTo(label);
     }
 

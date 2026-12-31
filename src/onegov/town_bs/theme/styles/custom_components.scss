@@ -353,7 +353,7 @@ $step-border-width: 2px;
 
     .form-control {
         padding: $s-md $s-md $s-md calc(3 * $s-lg);
-        border: 2px solid $light;
+        border-width: 2px;
         border-radius: $border-radius-sm;
         @include font-size($fs-md);
     }

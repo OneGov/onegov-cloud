@@ -103,6 +103,21 @@ $modal-dialog-margin-y-sm-up: 200px;
 
 // Form inputs
 $form-check-input-border: 1px solid $light;
+$form-check-input-border-radius: $border-radius-sm;
+$form-check-radio-checked-bg-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><circle r='2.7' fill='#{$body-color}'/></svg>");
+
+$input-border-radius:            $border-radius-sm;
+$input-border-color:             $light;
+$input-placeholder-color:        $light;
+$input-hover-color:              $light-text-emphasis;
+$input-focus-bg:                 $light-subtle;
+$input-focus-border-color:       $input-focus-bg;
+$input-focus-box-shadow:         none;
+
+$form-select-border-radius:      $input-border-radius;
+$form-select-border-color:       $input-border-color;
+$form-select-focus-border-color: $input-focus-border-color;
+$form-select-focus-box-shadow:   $input-focus-box-shadow;
 
 // Striped rows
 $table-striped-bg:    tint-color($light-bg-subtle, 50%); // default: rgba(var(--bs-emphasis-color-rgb), .05)

@@ -21,3 +21,271 @@
     width: 2px;
 }
 
+// Field states: light by default, darker on hover, filled on focus. The colors
+// bootstrap has variables for are set in _post_variable_imports.scss
+.form-control,
+.form-select {
+    &:hover:not(:focus, :focus-within, :disabled) {
+        border-color: $input-hover-color;
+    }
+}
+
+// With a floating label the placeholder has to stay hidden behind it
+:not(.form-floating) > .form-control:hover:not(:focus, :disabled)::placeholder {
+    color: $input-hover-color;
+}
+
+// The focus is inside the code editor, so form-control doesn't notice it
+.form-select:focus,
+.code-editor-wrapper.focused {
+    background-color: $input-focus-bg;
+    border-color: $input-focus-border-color;
+}
+
+.code-editor-wrapper .code-editor {
+    background-color: transparent;
+    font-size: $font-size-sm !important; // the script sets 12px inline
+}
+
+.form-floating {
+    > label {
+        color: $input-placeholder-color;
+        transition: $form-floating-transition, color .1s ease-in-out;
+    }
+
+    > :hover ~ label,
+    > :is(.form-control:not(:placeholder-shown), .form-select, .chosen-container) ~ label {
+        color: $input-hover-color;
+    }
+
+    > :is(.form-control:focus, .form-select:focus, .code-editor-wrapper.focused, .chosen-container-active) ~ label {
+        color: $body-color;
+        font-weight: bold;
+    }
+
+    // The strip behind the label of a textarea
+    > textarea:focus ~ label::after {
+        background-color: $input-focus-bg;
+    }
+
+    // Bootstrap always hides it, but the label makes room for it on focus
+    > .form-control:focus::placeholder {
+        color: $input-hover-color;
+    }
+}
+
+// These fields bring their own markup, so the label can't float inside of them
+.form-floating:has(> :is(
+    .form-preview-widget,
+    .formcode-ace-editor-toolbar,
+    .formcode-select,
+    .icon-widget,
+    .map-wrapper,
+    .redactor-box,
+    .tags-input,
+    .upload-widget,
+    [type="color"]
+)) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    > div {
+        width: 100%;
+    }
+
+    > .code-editor-wrapper {
+        padding-top: $form-floating-input-padding-b;
+    }
+
+    > label {
+        order: -1;
+        position: static;
+        height: auto;
+        padding: 0;
+        margin-bottom: $s-xs;
+        border: 0;
+        color: $body-color !important; // same color in every field state
+        font-weight: bold;
+        transform: none !important; // bootstrap shrinks it once there is a value
+
+        &::after {
+            display: none;
+        }
+    }
+}
+
+// Keyword field, the script builds its own markup around a new input
+.tags-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $s-xs;
+    min-height: $form-floating-height;
+    padding: $s-sm $form-floating-padding-x;
+    background-color: $input-bg;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    transition: $input-transition;
+    cursor: text;
+
+    &:hover {
+        border-color: $input-hover-color;
+    }
+
+    &.focus {
+        background-color: $input-focus-bg;
+        border-color: $input-focus-border-color;
+    }
+
+    > .tag {
+        padding: $s-xs $s-sm;
+        background-color: $light-subtle;
+        border-radius: $border-radius-sm;
+        font-weight: normal;
+        cursor: pointer;
+
+        &.selected,
+        &.dupe {
+            background-color: $light;
+        }
+    }
+
+    // Keep the tags visible on the filled field
+    &.focus > .tag:not(.selected, .dupe) {
+        background-color: $input-bg;
+    }
+
+    > input {
+        flex: 1;
+        min-width: 6rem;
+        padding: 0;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: $input-color;
+    }
+}
+
+// The original input is invisible, but must not cover the field above
+.form-floating > [type="tags"] {
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
+// Title and description of radio and checkbox groups
+.group-label:has(> ul) {
+    > label {
+        font-weight: bold;
+    }
+
+    > .form-text {
+        margin-top: 0;
+        color: $body-color;
+        font-size: inherit;
+    }
+}
+
+ul:has(> .form-check) {
+    margin: $s-sm 0 0;
+    padding: 0;
+}
+
+// Checkboxes, in a group or on their own
+li.form-check:has(> [type="checkbox"]),
+.field-type-booleanfield .group-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 $s-sm;
+    min-height: 0;
+    padding: 0;
+
+    > .form-check-input {
+        float: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: 0;
+
+        // Only show the focus when using the keyboard
+        &:focus:not(:focus-visible) {
+            box-shadow: none;
+        }
+
+        &:focus:not(:checked) {
+            border-color: $input-hover-color;
+        }
+    }
+
+    > .form-check-label {
+        flex: 1;
+    }
+
+    > .form-text {
+        flex-basis: 100%;
+    }
+}
+
+li.form-check:has(> [type="checkbox"]) {
+    margin-bottom: $s-sm;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+// Radio options: every option is a box like the other fields
+.form-check:has(> [type="radio"]) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: $s-sm;
+    min-height: $form-floating-height;
+    margin-bottom: $s-sm;
+    padding: $s-sm $form-floating-padding-x;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    transition: $input-transition;
+
+    &:hover {
+        border-color: $input-hover-color;
+    }
+
+    &:has(> :checked) {
+        border-color: $body-color;
+    }
+
+    &:has(> :focus-visible) {
+        background-color: $input-focus-bg;
+    }
+
+    > .form-check-input {
+        position: relative;
+        z-index: 1; // above the stretched label
+        float: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: 0;
+        box-shadow: none;
+
+        &:checked {
+            background-color: $input-bg;
+            border-color: $body-color;
+        }
+    }
+
+    // The whole box is clickable
+    > .form-check-label::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+}
+
+// The link dialog of the internal link fields only needs the page selection
+.input-with-button #redactor-modal-link-insert {
+    > input,
+    > label {
+        display: none;
+    }
+}

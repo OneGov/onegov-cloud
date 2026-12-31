@@ -1,0 +1,95 @@
+// Text editor. Redactor generates its own markup, so bootstrap's form classes
+// can't be used. The nesting outweighs redactor.css, which is loaded later.
+.redactor-box.redactor-box {
+    margin-bottom: 0;
+    background-color: $input-bg;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    transition: $input-transition;
+
+    &:hover {
+        border-color: $input-hover-color;
+    }
+
+    &:focus-within {
+        background-color: $input-focus-bg;
+        border-color: $input-focus-border-color;
+    }
+
+    &.redactor-box-fullscreen {
+        border-radius: 0;
+    }
+
+    .redactor-toolbar {
+        padding: $s-xs !important;
+        background-color: inherit; // it covers the text while scrolling
+        border-bottom: $input-border-width solid $input-border-color;
+        border-radius: $input-border-radius $input-border-radius 0 0;
+        box-shadow: none;
+
+        li a {
+            border-radius: $border-radius-sm;
+            color: $body-color;
+
+            &:hover:not(.redactor-button-disabled),
+            &.redactor-act,
+            &.dropact {
+                background-color: $primary;
+                color: $white;
+            }
+        }
+    }
+
+    .redactor-editor {
+        padding: $s-md $form-floating-padding-x;
+        background: none;
+        border: 0;
+        color: $input-color;
+        font-family: inherit !important;
+        font-size: $input-font-size;
+        line-height: $line-height-base;
+
+        :is(p, div, ul, ol, dl, table, blockquote) {
+            font-size: inherit;
+        }
+    }
+
+    // Source code view
+    > textarea {
+        padding: $s-md $form-floating-padding-x;
+        border-radius: 0 0 $input-border-radius $input-border-radius;
+        font-size: $font-size-sm;
+    }
+}
+
+div.redactor-dropdown {
+    border: $dropdown-border-width solid $dropdown-border-color;
+    border-radius: $input-border-radius;
+    box-shadow: $dropdown-box-shadow;
+    font-family: inherit !important;
+
+    a {
+        padding: $s-sm $form-floating-padding-x;
+        color: $body-color;
+
+        &:hover {
+            background-color: $light-subtle;
+            color: $body-color !important;
+        }
+    }
+}
+
+// Lettered lists, redactor has no icon for them
+ol.alpha-list {
+    list-style-type: lower-alpha;
+}
+
+.re-alphalist::before {
+    content: 'a.';
+    font-family: $font-family-base;
+}
+
+.re-superscript,
+.re-subscript {
+    font-family: $font-family-base !important;
+}

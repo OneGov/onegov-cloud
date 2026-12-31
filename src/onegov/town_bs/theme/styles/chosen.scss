@@ -17,8 +17,14 @@
         transition: $input-transition;
     }
 
+    &:hover .chosen-single,
+    &:hover .chosen-choices {
+        border-color: $input-hover-color;
+    }
+
     &.chosen-container-active .chosen-single,
     &.chosen-container-active .chosen-choices {
+        background-color: $input-focus-bg;
         border-color: $input-focus-border-color;
         border-radius: $input-border-radius;
         box-shadow: $input-focus-box-shadow;
