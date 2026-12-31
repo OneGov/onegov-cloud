@@ -48,7 +48,8 @@
             <div class="large-4 medium-4 cell large-offset-1 sidebar occurrence-sidebar">
                 <div class="sidebar-wrapper">
                     <div class="side-panel filter-panel">
-                        <form action="${request.path_url}" method="GET">
+                        <form action="${request.path_url}" method="GET" class="sidebar-filter-form"
+                              tal:define="filters_active python: any(k in filter_form for k in request.GET)">
                             <h3 i18n:translate>Filters</h3>
                             <tal:b tal:repeat="param request.GET.items()">
                                 <input type="hidden" name="${param[0]}" value="${param[1]}"
@@ -111,9 +112,8 @@
                                 </li>
                             </ul>
 
-                            <div>
-                                <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
-                            </div>
+                            <input type="submit" value="Apply Filters" class="button" i18n:attributes="value" />
+                            <a href="${request.path_url}" class="button hollow" tal:condition="filters_active" i18n:translate>Reset</a>
                         </form>
                     </div>
 
