@@ -605,7 +605,13 @@ class OccurrenceCollection(Pagination[Occurrence]):
         """ Applies filters that are common to multiple queries.
         """
         if self.available_accesses:
-            query = self.filter_accesses(query)
+            query = query.filter(or_(
+                *(
+                    Event.meta['access'].astext == access
+                    for access in self.available_accesses
+                ),
+                Event.meta['access'].is_(None)
+            ))
 
         if self.start is not None or self.outdated is False:
             if self.start is None:
@@ -647,18 +653,6 @@ class OccurrenceCollection(Pagination[Occurrence]):
                 )
 
             query = query.filter(or_(*expressions))
-        return query
-
-    def filter_accesses[T](self, query: Query[T]) -> Query[T]:
-        if not self.available_accesses:
-            return query
-        query = query.filter(or_(
-            *(
-                Event.meta['access'].astext == access
-                for access in self.available_accesses
-            ),
-            Event.meta['access'].is_(None)
-        ))
         return query
 
     def query(self) -> Query[Occurrence]:
@@ -848,10 +842,7 @@ class OccurrenceCollection(Pagination[Occurrence]):
         xml = '<events></events>'
         root = objectify.fromstring(xml)
 
-        query = self.session.query(Occurrence).join(Event).options(
-            contains_eager(Occurrence.event)
-        )
-        query = self.filter_accesses(query)
+        query = self.query().options(contains_eager(Occurrence.event))
         for occ in query:
             e = occ.event
 
