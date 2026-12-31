@@ -14,7 +14,6 @@ from sedate import standardize_date
 from sqlalchemy import and_, or_, func, text
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.orm import contains_eager
-from sqlalchemy.orm import joinedload
 from sqlalchemy.orm import raiseload
 from sqlalchemy.orm import undefer
 from webob.multidict import MultiDict
@@ -843,10 +842,7 @@ class OccurrenceCollection(Pagination[Occurrence]):
         xml = '<events></events>'
         root = objectify.fromstring(xml)
 
-        query = self.session.query(Occurrence).options(
-            # load relevant event eagerly
-            joinedload(Occurrence.event)
-        )
+        query = self.query().options(contains_eager(Occurrence.event))
         for occ in query:
             e = occ.event
 

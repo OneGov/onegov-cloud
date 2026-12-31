@@ -1,10 +1,12 @@
 import json
+import pytest
 import textwrap
 import transaction
 from base64 import b64encode
 from datetime import timedelta
 from collection_json import Collection, Template  # type: ignore[import-untyped]
 from onegov.directory import DirectoryCollection, DirectoryConfiguration
+from onegov.event import EventCollection
 from onegov.form import FormCollection
 from onegov.form.parser import ParsedForm
 from onegov.org.models.external_link import (
@@ -215,6 +217,44 @@ def test_view_api(
     # test page_size
     assert len(collection('/api/topics').items) > 1
     assert len(collection('/api/topics?page_size=1').items) == 1
+
+
+# permission tiers: public (anonymous), personal (member), private (admin)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 12),
+    ('public', 'personal', 12),
+    ('public', 'private', 12),
+    ('member', 'public', 0),
+    ('member', 'personal', 12),
+    ('member', 'private', 12),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 12),
+])
+@patch('onegov.websockets.integration.connect')
+@patch('onegov.websockets.integration.broadcast')
+@patch('onegov.websockets.integration.authenticate')
+def test_view_api_events_access_levels(
+    authenticate: MagicMock,
+    broadcast: MagicMock,
+    connect: MagicMock,
+    client: Client,
+    access: str,
+    permission: str,
+    expected: int,
+) -> None:
+    session = client.app.session()
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    items = Collection.from_json(client.get('/api/events').body).items
+    assert len(items) == expected
 
 
 @patch('onegov.websockets.integration.connect')
