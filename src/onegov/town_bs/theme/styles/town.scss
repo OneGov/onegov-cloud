@@ -164,3 +164,10 @@ form .field-roboter_falle {
 form .field-hidden {
     display: none;
 }
+
+// Links generated from the contact and opening hours settings have no classes,
+// so they can't use the utilities of the other footer links
+#footer a:not([class]) {
+    color: $body-secondary-color;
+    text-decoration: none;
+}

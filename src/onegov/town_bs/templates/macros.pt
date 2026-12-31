@@ -221,11 +221,15 @@
 </metal:panel-links>
 
 <metal:footer define-macro="footer">
-    <footer id="footer" class="bg-light-subtle">
-        <div class="container">
-            <div class="row g-lg py-5xl">
-                <metal:b use-macro="layout.macros['footer_columns']" />
+    <footer id="footer">
+        <div class="bg-light-subtle">
+            <div class="container">
+                <div class="row g-lg py-5xl">
+                    <metal:b use-macro="layout.macros['footer_columns']" />
+                </div>
             </div>
+        </div>
+        <div class="container">
             <metal:b use-macro="layout.macros['footer_links']" />
         </div>
     </footer>
@@ -277,45 +281,38 @@
 <metal:footer_custom_links define-macro="footer_custom_links">
     <tal:b define="custom_links layout.custom_links">
         <tal:b tal:condition="custom_links" tal:repeat="link custom_links">
-            <h5 class="custom-links"><a class="footer-link" href="${link[1]}">${link[0]}</a></h5>
+            <h5 class="custom-links"><a class="footer-link text-body-secondary text-decoration-none" href="${link[1]}">${link[0]}</a></h5>
         </tal:b>
     </tal:b>
 </metal:footer_custom_links>
 
 <metal:footer_links define-macro="footer_links" i18n:domain="onegov.town_bs">
-<div class="d-flex justify-content-center footer-links pb-md">
-    <div class="footer-links">
-        <tal:b condition="not request.app.org.hide_onegov_footer|True">
-            <span>
-                <a class="footer-link" href="https://www.admin.digital">OneGov Cloud</a> | <a class="footer-link" href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}">${layout.app.version}</a>
-            </span>
-            <br/>
-            <span>
-                <a class="footer-link" href="https://www.admin.digital/datenschutz" i18n:translate>
-                    Privacy Protection
-                </a>
-            </span>
-            <span tal:condition="request.app.org.impressum_url|None">
-                <a class="footer-link" href="${request.app.org.impressum_url}" i18n:translate>
-                    Impressum
-                </a>
-            </span>
-        </tal:b>
-        <span tal:condition="not request.is_logged_in">
-            <a class="footer-link" href="${layout.login_from_path()}" i18n:translate>
-                Login
+<div class="footer-links pt-2xl pb-md">
+    <div class="footer-links row g-lg">
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="footer-link text-body-secondary text-decoration-none" href="https://www.admin.digital/datenschutz" i18n:translate>
+                Privacy Protection
             </a>
-        </span>
-        <span tal:condition="request.app.org.citizen_login_enabled and not request.authenticated_email">
-            <a href="${layout.citizen_login()}" i18n:translate>
-                Citizen Login
+            <a tal:condition="request.app.org.impressum_url|None" class="footer-link text-body-secondary text-decoration-none" href="${request.app.org.impressum_url}" i18n:translate>
+                Impressum
             </a>
-        </span>
-        <span tal:define="about_url layout.org.meta.about_url|nothing" tal:condition="about_url">
-            <a class="footer-link" href="${about_url}" i18n:translate>
+            <a tal:define="about_url layout.org.meta.about_url|nothing" tal:condition="about_url" class="footer-link text-body-secondary text-decoration-none" href="${about_url}" i18n:translate>
                 About
             </a>
-        </span>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4 justify-content-center text-center">
+            <a tal:condition="not request.is_logged_in" class="footer-link text-body-secondary text-decoration-none" href="${layout.login_from_path()}" i18n:translate>
+                <i data-lucide="log-in" aria-hidden="true"></i> Login
+            </a>
+            <a tal:condition="request.app.org.citizen_login_enabled and not request.authenticated_email" class="footer-link text-body-secondary text-decoration-none" href="${layout.citizen_login()}" i18n:translate>
+                Citizen Login
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4 justify-content-end text-end">
+            <tal:b condition="not request.app.org.hide_onegov_footer|True">
+                <a class="footer-link text-body-secondary text-decoration-none" href="https://www.admin.digital">OneGov Cloud</a> | <a class="footer-link text-body-secondary text-decoration-none" href="https://github.com/OneGov/onegov-cloud/blob/master/CHANGES.md#release-${layout.app.version.replace('.', '')}">${layout.app.version}</a>
+            </tal:b>
+        </div>
     </div>
 </div>
 </metal:footer_links>
@@ -323,10 +320,10 @@
 <metal:footer_contact define-macro="footer_contact" i18n:domain="onegov.town_bs">
     <h5 class="text-primary fs-xs fw-bold" i18n:translate tal:condition="contact or contact_url">Contact</h5>
     <div tal:content="layout.org.contact_html" />
-    <a class="footer-link" tal:condition="contact_url" tal:attributes="href contact_url">
+    <a class="footer-link text-body-secondary text-decoration-none" tal:condition="contact_url" tal:attributes="href contact_url">
         <strong>
-            <tal:b tal:condition="not contact_url_label|nothing" i18n:translate>more</tal:b>…
-            <tal:b tal:condition="contact_url_label|nothing" i18n:translate tal:content="contact_url_label" />…
+            <tal:b tal:condition="not contact_url_label|nothing" i18n:translate>more</tal:b>
+            <tal:b tal:condition="contact_url_label|nothing" i18n:translate tal:content="contact_url_label" />
         </strong>
     </a>
 </metal:footer_contact>
@@ -334,10 +331,10 @@
 <metal:footer_opening_hours define-macro="footer_opening_hours" i18n:domain="onegov.town_bs">
     <h5 class="text-primary fs-xs fw-bold" i18n:translate tal:condition="opening_hours or opening_hours_url">Opening Hours</h5>
     <div tal:content="opening_hours" />
-    <a class="footer-link" tal:condition="opening_hours_url" tal:attributes="href opening_hours_url">
+    <a class="footer-link text-body-secondary text-decoration-none" tal:condition="opening_hours_url" tal:attributes="href opening_hours_url">
         <strong>
             <tal:b tal:condition="not opening_hours_url_label|nothing" i18n:translate>more</tal:b>…
-            <tal:b tal:condition="opening_hours_url_label|nothing" i18n:translate tal:content="opening_hours_url_label" />…
+            <tal:b tal:condition="opening_hours_url_label|nothing" i18n:translate tal:content="opening_hours_url_label" />
         </strong>
     </a>
 </metal:footer_opening_hours>
@@ -355,32 +352,32 @@
         <h5 class="text-primary fs-xs fw-bold" i18n:translate>Social Media</h5>
         <ul class="social-media-links">
             <li tal:condition="facebook">
-                <a class="footer-link" tal:attributes="href facebook">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href facebook">
                     <i class="fab fa-facebook fa-fw"></i> Facebook
                 </a>
             </li>
             <li tal:condition="twitter">
-                <a class="footer-link" tal:attributes="href twitter">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href twitter">
                     <i class="fab fa-twitter fa-fw"></i> Twitter
                 </a>
             </li>
             <li tal:condition="instagram">
-                <a class="footer-link" tal:attributes="href instagram">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href instagram">
                     <i class="fab fa-instagram fa-fw"></i> Instagram
                 </a>
             </li>
             <li tal:condition="youtube">
-                <a class="footer-link" tal:attributes="href youtube">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href youtube">
                     <i class="fab fa-youtube fa-fw"></i> YouTube
                 </a>
             </li>
             <li tal:condition="linkedin">
-                <a class="footer-link" tal:attributes="href linkedin">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href linkedin">
                     <i class="fab fa-linkedin fa-fw"></i> LinkedIn
                 </a>
             </li>
             <li tal:condition="tiktok">
-                <a class="footer-link" tal:attributes="href tiktok">
+                <a class="footer-link text-body-secondary text-decoration-none" tal:attributes="href tiktok">
                     <i class="fab fa-tiktok fa-fw"></i> TikTok
                 </a>
             </li>
@@ -393,8 +390,8 @@
         <h5 class="text-primary fs-xs fw-bold">Languages</h5>
         <div class="text-links">
             <tal:b repeat="(name, url) layout.locales">
-                <a class="footer-link" tal:condition="request.locale not in url" href="${url}">${name}</a>
-                <a class="footer-link" tal:condition="request.locale in url" style="cursor: default"><strong>${name}</strong></a>
+                <a class="footer-link text-body-secondary text-decoration-none" tal:condition="request.locale not in url" href="${url}">${name}</a>
+                <a class="footer-link text-body-secondary text-decoration-none" tal:condition="request.locale in url" style="cursor: default"><strong>${name}</strong></a>
             </tal:b>
         </div>
     </div>
@@ -527,8 +524,9 @@
 </metal:fields>
 
 <metal:single_field define-macro="field">
-    <!--! render the label after the field if it's a boolean field -->
-    <tal:b define="field_type_groups python: {
+    <!--! render the label after the field if it's a boolean field.
+        With floating_labels False the labels are above the fields instead -->
+    <tal:b define="floating_labels floating_labels|True; field_type_groups python: {
         'URLPanelField': 'panel',
         'PanelField': 'panel',
         'MultiCheckboxField': 'choice',
@@ -571,15 +569,24 @@
 
                     See onegov.core.i18n.get_translation_bound_meta.render_field
                 -->
-                <div class="form-floating">
+                <div class="${'form-floating' if floating_labels else 'label-above'}">
                     <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or '')); long_description form.additional_field_help(field); content field(placeholder=description if not long_description else '', iconfont='Font Awesome 5 Free')">
+                        <div class="mb-sm" tal:condition="not floating_labels">
+                            <label for="${field.id}" class="fw-bold">
+                                <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
+                                <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
+                            </label>
+                            <div tal:condition="long_description">
+                                <tal:b replace="long_description"/>
+                            </div>
+                        </div>
                         <!--! The field is placed here -->
                         <tal:b replace="content" />
-                        <label>
+                        <label tal:condition="floating_labels">
                             <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
                             <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
                         </label>
-                        <div class="form-text" tal:condition="long_description">
+                        <div class="form-text" tal:condition="floating_labels and long_description">
                             <tal:b replace="long_description"/>
                         </div>
                     </tal:b>
@@ -2766,8 +2773,8 @@
 
 <metal:group_record_form_link define-macro="group_record_form_link" i18n:domain="onegov.town_bs">
     <li tal:define="link edit_link(record)|nothing;
-                     modal_href request.link(record, 'modal')|nothing;
-                         form_href form_url(record);
+                     modal_href modal_url(record)|request.link(record, 'modal')|nothing;
+                         form_href form_url(record)|nothing;
                      internal record.name|False;">
 
         <a class="styled-list-link"
@@ -2783,7 +2790,7 @@
             <p class="styled-list-title">${record.title}</p>
             <metal:hint use-macro="layout.macros['access_hint']" tal:define="item record" />
             <p class="styled-list-lead" tal:condition="lead">${lead}</p>
-            <div class="list-hint hints alert alert-warning mb-0" tal:define="hint hint(record)|False" tal:condition="hint">${hint}</div>
+            <div class="list-hint hints alert alert-${'warning' if 'hint-stop' in hint else 'info'} mb-0" tal:define="hint hint(record)|False" tal:condition="hint">${hint}</div>
         </a>
 
         <a class="edit-link" href="${link}" tal:condition="link"><i data-lucide="square-pen"></i></a>

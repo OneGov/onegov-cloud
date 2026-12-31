@@ -115,6 +115,20 @@
     }
 }
 
+// Labels above the fields, which are as high as the ones with a floating label
+.label-above {
+    > .form-control,
+    > .form-select {
+        min-height: $form-floating-height;
+    }
+
+    > .chosen-container .chosen-single,
+    > .chosen-container .chosen-choices {
+        padding-top: $form-floating-padding-y;
+        padding-bottom: $form-floating-padding-y;
+    }
+}
+
 // Keyword field, the script builds its own markup around a new input
 .tags-input {
     display: flex;
@@ -168,7 +182,7 @@
 }
 
 // The original input is invisible, but must not cover the field above
-.form-floating > [type="tags"] {
+:is(.form-floating, .label-above) > [type="tags"] {
     min-height: 0;
     padding: 0;
     pointer-events: none;
@@ -287,5 +301,44 @@ li.form-check:has(> [type="checkbox"]) {
     > input,
     > label {
         display: none;
+    }
+}
+
+// Fields with errors
+small.error {
+    color: $form-feedback-invalid-color;
+}
+
+.group-label.error :is(
+    .form-control,
+    .form-select,
+    .form-check:has(> [type="radio"]),
+    .form-check-input[type="checkbox"],
+    .chosen-single,
+    .chosen-choices,
+    .code-editor-wrapper,
+    .redactor-box,
+    .tags-input
+):not(.many-fields *),
+.many-fields div:has(> small.error) .form-control {
+    border-color: $form-invalid-border-color !important; // in every field state
+}
+
+// Other fields already have something at their end, e.g. an arrow or a button
+.group-label.error :is(.form-floating, .label-above) > .form-control:not(
+    [type="color"],
+    [type="tags"],
+    .image-url,
+    .file-url,
+    .internal-url
+) {
+    padding-right: calc(1.5rem + #{$form-floating-padding-x} * 2);
+    background-image: escape-svg($form-feedback-icon-invalid);
+    background-repeat: no-repeat;
+    background-position: right $form-floating-padding-x center;
+    background-size: 1.5rem;
+
+    &:is(textarea) {
+        background-position-y: $s-md;
     }
 }
