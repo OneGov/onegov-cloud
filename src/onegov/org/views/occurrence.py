@@ -119,7 +119,7 @@ def view_occurrence(
 
 
 @OrgApp.view(model=Occurrence, name='ical', permission=Public)
-def ical_export_occurence(self: Occurrence, request: OrgRequest) -> Response:
+def ical_export_occurrence(self: Occurrence, request: OrgRequest) -> Response:
     """ Returns the occurrence as ics. """
 
     return Response(
@@ -130,7 +130,7 @@ def ical_export_occurence(self: Occurrence, request: OrgRequest) -> Response:
 
 
 @OrgApp.view(model=OccurrenceCollection, name='ical', permission=Public)
-def ical_export_occurences(
+def ical_export_occurrences(
     self: OccurrenceCollection,
     request: OrgRequest
 ) -> Response:

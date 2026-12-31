@@ -1208,6 +1208,36 @@ def test_export_events_access_levels(
         assert count == expected, file_format
 
 
+# ical emits only future occurrences, so the baseline is 4 (not 12)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 4),
+    ('public', 'personal', 4),
+    ('public', 'private', 4),
+    ('member', 'public', 0),
+    ('member', 'personal', 4),
+    ('member', 'private', 4),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 4),
+])
+def test_view_occurrences_ical_access_levels(
+    client: Client, access: str, permission: str, expected: int
+) -> None:
+    session = client.app.session()
+
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    body = client.get('/events/ical').body.decode()
+    assert body.count('BEGIN:VEVENT') == expected
+
+
 def get_event_filter_definition(client: Client) -> str:
     if parsed := client.app.org.event_filter_parsed_definition:
         return parsed.formcode
