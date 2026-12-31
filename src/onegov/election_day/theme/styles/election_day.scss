@@ -6,6 +6,8 @@ $header-navigation-padding-y: .375rem;
 $header-navigation-touch-height: 2.75rem;
 $section-gap: clamp(1.5rem, 3vw, 2rem);
 $result-row-gap: clamp(.75rem, 1.5vw, 1rem);
+$card-padding-x: 1.25rem;
+$card-chevron-size: 1.25rem;
 
 :root {
     --bs-body-font-family: 'Inter', var(--bs-font-sans-serif);
@@ -844,7 +846,6 @@ table {
     }
 }
 
-.vote-card,
 .archive-year-switcher {
     border: 1px solid $gray-300;
     border-radius: $border-radius-sm;
@@ -960,6 +961,7 @@ table {
     }
 
     h2 {
+        color: $primary;
         grid-area: title;
     }
 
@@ -1246,13 +1248,32 @@ table {
     }
 }
 
-.vote-card {
+.vote-card,
+.navigation-card,
+.download-card,
+.archive-search-panel,
+.archive-search-empty,
+.citation {
     background-color: $white;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius-sm;
+    padding: .875rem;
+
+    @include media-breakpoint-up(sm) {
+        padding: 1.125rem $card-padding-x;
+    }
+}
+
+.vote-card {
     display: flex;
     flex-direction: column;
     isolation: isolate;
-    padding: clamp(.875rem, 1.5vw, 1.25rem);
     position: relative;
+
+    // Reserve the chevron column beside the entire result, as in the archive.
+    @include media-breakpoint-up(sm) {
+        padding-inline-end: calc($card-padding-x + $card-chevron-size + $result-row-gap);
+    }
 
     .vote-card-title {
         font-size: $font-size-base;
@@ -1266,26 +1287,33 @@ table {
         text-wrap: balance;
     }
 
-    @media (hover: hover) {
-        &:hover {
-            border-color: $gray-500;
-        }
+    &:hover,
+    &:has(.vote-card-link:focus-visible) {
+        border-color: $primary;
     }
 
     .vote-card-link {
-        align-items: baseline;
-        color: $body-color;
+        align-items: center;
+        color: $primary;
         display: flex;
         font-weight: $font-weight-semibold;
-        gap: .75rem;
+        gap: $result-row-gap;
         justify-content: space-between;
+        line-height: 1.4;
         text-decoration: none;
         text-underline-offset: .15em;
 
         .lucide {
-            color: $gray-600;
-            flex: none;
-            font-size: .75rem;
+            color: $primary;
+            font-size: $card-chevron-size;
+            stroke-width: $normal-stroke;
+
+            @include media-breakpoint-up(sm) {
+                inset-inline-end: $card-padding-x;
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+            }
         }
 
         &:hover > span,
@@ -2080,21 +2108,6 @@ figcaption {
 }
 
 .navigation-card,
-.download-card,
-.archive-search-panel,
-.archive-search-empty,
-.citation {
-    background-color: $white;
-    border: 1px solid $gray-300;
-    border-radius: $border-radius-sm;
-    padding: .875rem;
-
-    @include media-breakpoint-up(sm) {
-        padding: 1.125rem 1.25rem;
-    }
-}
-
-.navigation-card,
 .download-card {
     align-items: center;
     color: $primary;
@@ -2120,7 +2133,7 @@ figcaption {
     }
 
     > .lucide {
-        font-size: 1.25rem;
+        font-size: $card-chevron-size;
         margin-left: auto;
     }
 }

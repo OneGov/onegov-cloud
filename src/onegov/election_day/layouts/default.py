@@ -131,7 +131,9 @@ class DefaultLayout(ChameleonLayout):
             return [(True, elections)]
 
         def use_cards(election: ArchivedResult) -> bool:
-            if self.is_root and election.domain == 'canton':
+            if self.is_root and election.domain in (
+                'canton', 'region', 'district', 'none'
+            ):
                 return True
             return (
                 election.type == 'election'
