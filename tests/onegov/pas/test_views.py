@@ -2441,3 +2441,66 @@ def test_admin_cannot_book_outside_commission_membership(
         )
     }
     assert dates == {datetime.date(2024, 10, 15), datetime.date(2024, 10, 29)}
+
+
+def _serialization_error() -> Any:
+    # serialization failure (SQLSTATE 40001) as raised under SERIALIZABLE
+    from sqlalchemy.exc import OperationalError
+    orig = Mock()
+    orig.sqlstate = '40001'
+    return OperationalError('UPDATE ...', {}, orig)
+
+
+def test_is_serialization_conflict() -> None:
+    # the shared predicate every import-view/importer guard relies on
+    from onegov.pas.importer.zug_kub_importer import is_serialization_conflict
+
+    assert is_serialization_conflict(_serialization_error())
+    # other SQLSTATE class -> not a retryable conflict
+    other = _serialization_error()
+    other.orig.sqlstate = '23505'  # unique_violation
+    assert not is_serialization_conflict(other)
+    # non-DB exception -> no .orig
+    assert not is_serialization_conflict(RuntimeError('boom'))
+
+
+def test_trigger_import_view_propagates_serialization_conflict() -> None:
+    # conflict must propagate so more.transaction retries, not be swallowed
+    from unittest.mock import patch
+    from onegov.pas.collections import ImportLogCollection
+    from onegov.pas.views.import_log import trigger_import_view
+
+    model = ImportLogCollection(Mock())
+    request = Mock()
+
+    with patch(
+        'onegov.pas.views.import_log.trigger_kub_data_import',
+        side_effect=_serialization_error(),
+    ):
+        with pytest.raises(Exception) as exc_info:
+            trigger_import_view(model, request)
+
+    from onegov.pas.importer.zug_kub_importer import is_serialization_conflict
+    assert is_serialization_conflict(exc_info.value)
+    request.alert.assert_not_called()
+    request.success.assert_not_called()
+
+
+def test_trigger_import_view_swallows_other_errors() -> None:
+    # non-conflict failures still become a flash alert, not raised
+    from unittest.mock import patch
+    from onegov.pas.collections import ImportLogCollection
+    from onegov.pas.views.import_log import trigger_import_view
+
+    model = ImportLogCollection(Mock())
+    request = Mock()
+    request.link.return_value = '/import-logs'
+
+    with patch(
+        'onegov.pas.views.import_log.trigger_kub_data_import',
+        side_effect=RuntimeError('boom'),
+    ):
+        trigger_import_view(model, request)
+
+    request.alert.assert_called_once()
+    request.success.assert_not_called()

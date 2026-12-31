@@ -4,6 +4,7 @@ from morepath import redirect
 from onegov.pas import PasApp, _
 from onegov.pas.collections import ImportLogCollection
 from onegov.pas.cronjobs import trigger_kub_data_import
+from onegov.pas.importer.zug_kub_importer import is_serialization_conflict
 from onegov.pas.layouts.import_log import (
     ImportLogCollectionLayout,
     ImportLogLayout
@@ -151,6 +152,9 @@ def trigger_import_view(
     except ValueError as e:
         request.alert(str(e))
     except Exception as e:
+        if is_serialization_conflict(e):
+            # let more.transaction retry instead of swallowing the conflict
+            raise
         request.alert(_('Import failed: ${error}', mapping={'error': str(e)}))
 
     return redirect(request.link(self))
