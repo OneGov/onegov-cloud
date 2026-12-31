@@ -1,5 +1,5 @@
 from morepath import redirect
-from onegov.core.elements import BackLink, Link
+from onegov.core.elements import Link
 from onegov.core.security import Private
 from onegov.core.templates import render_macro
 from onegov.landsgemeinde import _
@@ -52,7 +52,6 @@ def add_votum(
     layout.breadcrumbs.append(Link(_('New'), '#'))
     layout.include_editor()
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(attrs={'class': 'cancel-link'})
 
     return {
         'layout': layout,
@@ -89,12 +88,8 @@ def edit_votum(
     layout = VotumLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
     layout.edit_mode = True
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.return_to_url(
-            request.link(self.agenda_item, fragment=f'votum-{self.number}')
-        ),
-        attrs={'class': 'cancel-link'}
+    layout.cancel_url = request.link(
+        self.agenda_item, fragment=f'votum-{self.number}'
     )
 
     return {

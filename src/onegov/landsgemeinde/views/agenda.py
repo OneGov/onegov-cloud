@@ -1,5 +1,5 @@
 from morepath import redirect
-from onegov.core.elements import BackLink, Link
+from onegov.core.elements import Link
 from onegov.core.security import Private
 from onegov.core.security import Public
 from onegov.core.templates import render_macro
@@ -67,7 +67,6 @@ def add_agenda_item(
     layout.breadcrumbs.append(Link(_('New'), '#'))
     layout.include_editor()
     layout.edit_mode = True
-    layout.editmode_links[1] = BackLink(attrs={'class': 'cancel-link'})
 
     return {
         'layout': layout,
@@ -176,11 +175,7 @@ def edit_agenda_item(
     layout = AgendaItemLayout(self, request)
     layout.breadcrumbs.append(Link(_('Edit'), '#'))
     layout.edit_mode = True
-    layout.editmode_links[1] = Link(
-        text=_('Cancel'),
-        url=request.return_to_url(request.link(self)),
-        attrs={'class': 'cancel-link'}
-    )
+    layout.cancel_url = request.link(self)
 
     return {
         'layout': layout,

@@ -464,10 +464,12 @@ def paragraphify(text: str) -> Markup:
 
 def to_html_ul(
     value: str | None,
-    convert_dashes: bool = True,
-    with_title: bool = False
+    convert_dashes: bool = True
 ) -> Markup:
     """ Linkify and convert to text to one or multiple ul's or paragraphs.
+
+    The first line is wrapped in a bare ``<span>`` (kept inline in the block)
+    so themes can style it as a title without splitting the block.
     """
     if not value:
         return Markup('')
@@ -475,10 +477,14 @@ def to_html_ul(
     value = value.replace('\r', '').strip('\n')
     value = value.replace('\n\n', '\n \n')
 
+    def title(line: Markup) -> Markup:
+        return Markup('<span>{}</span>').format(line)
+
     if not convert_dashes:
-        return Markup('<p>{}</p>').format(
-            Markup('<br>').join(linkify(value).splitlines())
-        )
+        lines = linkify(value).splitlines()
+        if lines:
+            lines[0] = title(lines[0])
+        return Markup('<p>{}</p>').format(Markup('<br>').join(lines))
 
     elements = []
     temp: list[Markup] = []
@@ -493,6 +499,7 @@ def to_html_ul(
         return Markup('<p>{}</p>').format(inner)
 
     was_list = False
+    first_line = True
 
     for i, line in enumerate(value.splitlines()):
         if not line:
@@ -504,21 +511,20 @@ def to_html_ul(
 
         line = line.lstrip('-').strip()
 
-        if with_title:
-            elements.append(p(
-                Markup('<span class="title">{}</span>').format(line)))
-            with_title = False
-        else:
-            if new_p_or_ul or (was_list != is_list and i > 0):
-                elements.append(
-                    ul(Markup('').join(temp)) if was_list
-                    else p(Markup('<br>').join(temp))
-                )
-                temp = []
-                was_list = False
+        if first_line and not new_p_or_ul:
+            line = title(line)
+            first_line = False
 
-            if not new_p_or_ul:
-                temp.append(li(line) if is_list else line)
+        if new_p_or_ul or (was_list != is_list and i > 0):
+            elements.append(
+                ul(Markup('').join(temp)) if was_list
+                else p(Markup('<br>').join(temp))
+            )
+            temp = []
+            was_list = False
+
+        if not new_p_or_ul:
+            temp.append(li(line) if is_list else line)
 
         new_p_or_ul = False
         was_list = is_list

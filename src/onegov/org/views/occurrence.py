@@ -100,11 +100,9 @@ def view_occurrence(
         self.event.description or '').replace('\n', Markup('<br>'))
     session = request.session
     ticket = TicketCollection(session).by_handler_id(self.event.id.hex)
-    framed = request.GET.get('framed')
 
     return {
         'description': description,
-        'framed': framed,
         'filter_names': request.app.org.event_filter_names,
         'organizer': self.event.organizer,
         'organizer_email': self.event.organizer_email,
@@ -121,7 +119,7 @@ def view_occurrence(
 
 
 @OrgApp.view(model=Occurrence, name='ical', permission=Public)
-def ical_export_occurence(self: Occurrence, request: OrgRequest) -> Response:
+def ical_export_occurrence(self: Occurrence, request: OrgRequest) -> Response:
     """ Returns the occurrence as ics. """
 
     return Response(
@@ -132,7 +130,7 @@ def ical_export_occurence(self: Occurrence, request: OrgRequest) -> Response:
 
 
 @OrgApp.view(model=OccurrenceCollection, name='ical', permission=Public)
-def ical_export_occurences(
+def ical_export_occurrences(
     self: OccurrenceCollection,
     request: OrgRequest
 ) -> Response:
@@ -223,9 +221,8 @@ def xml_export_all_occurrences(
     Url for xml view: ../events/xml
 
     """
-    collection = OccurrenceCollection(request.session)
     return Response(
-        collection.as_xml(),
+        self.as_xml(),
         content_type='text/xml',
         content_disposition='inline; filename=events.xml'
     )

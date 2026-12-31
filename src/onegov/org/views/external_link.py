@@ -1,4 +1,4 @@
-from onegov.core.elements import BackLink, Link
+from onegov.core.elements import Link
 from onegov.org import _
 from onegov.core.security import Private
 from onegov.org import OrgApp
@@ -48,9 +48,8 @@ def handle_new_external_link(
     layout = layout or ExternalLinkLayout(self, request)
     layout.edit_mode = True
     target = self.supported_collections.get(self.type) if self.type else None
-    layout.editmode_links[1] = Link(
-        _('Cancel'), request.class_link(target), attrs={'class': 'cancel-link'}
-    ) if target else BackLink(attrs={'class': 'cancel-link'})
+    if target:
+        layout.cancel_url = request.class_link(target)
     layout.breadcrumbs.append(
         Link(_('New external form'), '#'),
     )

@@ -20,7 +20,9 @@ from onegov.core.collection import Pagination
 from onegov.core.html import html_to_text
 from onegov.core.utils import increment_name
 from onegov.core.utils import normalize_for_url
+from onegov.event.collections.occurrences import OccurrenceCollection
 from onegov.event.models import Event
+from onegov.event.models import Occurrence
 from onegov.gis import Coordinates
 from pytz import UTC
 from sedate import as_datetime
@@ -784,11 +786,15 @@ class EventCollection(Pagination[Event]):
                '</import>')
         root = etree.XML(xml)
 
-        query = self.session.query(Event)
+        occurrences = OccurrenceCollection(
+            self.session,
+            outdated=not future_events_only,
+            available_accesses=request.available_accesses,
+        )
+        event_ids = occurrences.query().with_entities(Occurrence.event_id)
+        query = self.query().filter(Event.id.in_(event_ids))
         for e in query:
             if e.state != 'published':
-                continue
-            if future_events_only and not e.future_occurrences().all():
                 continue
 
             last_change = e.last_change.strftime('%Y-%m-%d %H:%M:%S')
