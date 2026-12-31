@@ -3849,39 +3849,29 @@
 
 </metal:jobs>
 
-<metal:display_results define-macro="display_results">
-    <tal:b tal:condition="not submission_count" i18n:translate="">No submissions yet.</tal:b>
-    <p tal:condition="submission_count"><b><tal:b i18n:translate="">Number of participants</tal:b>:</b><br/> ${submission_count}</p><br/>
-    <div tal:repeat="field fields" tal:condition="submission_count" class="card">
-        <div class="card-section">
-            <a id="${field.id}" class="category-anchor"></a>
-            <span class="result-field">${field.label.text}</span>
-            <p tal:condition="field.type not in aggregated">
-                <tal:b tal:condition="field.type == 'StringField'">
-                    "${'", "'.join(results.get(field.id, []))}"
-                </tal:b>
-                <tal:b tal:condition="field.type == 'TextAreaField'">
-                    <p tal:repeat="value results.get(field.id, [])">"${value}"</p>
-                </tal:b>
-            </p>
-            <tal:b tal:condition="field.type in aggregated">
-                <div class="chart-wrap" tal:condition="field.type == 'MultiCheckboxField'">
-                    <div tal:define="maximum max(results[field.id].values())" class="grid horizontal">
-                        <tal:b tal:repeat="choice field.choices">
-                            <tal:b tal:define="val results[field.id][choice[0]]; max max(maximum, 1)">
-                                <div class="bar" style="--bar-value:${val/max*100}%;" data-name="${choice[1]} (${val})" title="${choice[1]} (${val})"></div>
-                            </tal:b>
-                        </tal:b>
-                    </div>
-                </div>
-                <div class="chart-wrap" tal:condition="field.type == 'RadioField'">
-                    <div tal:define="sum sum(results[field.id].values())" class="grid horizontal">
-                        <tal:b tal:repeat="choice field.choices" >
-                            <tal:b tal:define="val results[field.id][choice[0]]">
-                                <div class="bar" style="--bar-value:${val/sum*100}%;" data-name="${choice[1]} (${val}/${sum})" title="${choice[1]} (${val}/${sum})"></div>
-                            </tal:b>
-                        </tal:b>
-                    </div>
+<metal:display_results define-macro="display_results" i18n:domain="onegov.town_bs">
+    <p tal:condition="not submission_count" i18n:translate="">No submissions yet.</p>
+    <p tal:condition="submission_count" class="mb-lg"><b><tal:b i18n:translate="">Number of participants</tal:b>:</b> ${submission_count}</p>
+    <div tal:repeat="field fields" tal:condition="submission_count" id="${field.id}" class="card border-1 mb-md">
+        <div class="card-body">
+            <h3 class="fs-md mb-md">${field.label.text}</h3>
+            <!--! uploads would show their raw data and passwords shouldn't be shown -->
+            <p tal:condition="field.type not in ('TextAreaField', 'MultiCheckboxField', 'RadioField', 'UploadField', 'UploadMultipleField', 'PasswordField') and results.get(field.id)">"${'", "'.join(results[field.id])}"</p>
+            <tal:b tal:condition="field.type == 'TextAreaField'">
+                <p tal:repeat="value results.get(field.id, [])">"${value}"</p>
+            </tal:b>
+            <tal:b tal:condition="field.type in ('MultiCheckboxField', 'RadioField')"
+                   tal:define="is_radio field.type == 'RadioField'; total sum(results[field.id].values()) if is_radio else submission_count">
+                <div tal:repeat="choice field.choices" class="mb-md">
+                    <tal:b tal:define="val results[field.id][choice.value]">
+                        <div class="d-flex justify-content-between gap-md mb-xs">
+                            <span>${choice.label}</span>
+                            <span>${val}/${total}</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="${choice.label}" aria-valuenow="${val}" aria-valuemin="0" aria-valuemax="${total or 1}">
+                            <div class="progress-bar" style="width: ${val/(total or 1)*100}%"></div>
+                        </div>
+                    </tal:b>
                 </div>
             </tal:b>
         </div>

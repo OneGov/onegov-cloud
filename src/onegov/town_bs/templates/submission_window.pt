@@ -2,34 +2,26 @@
     <tal:b metal:fill-slot="title">
         ${title}
     </tal:b>
-    <tal:b metal:fill-slot="post-title">
-        <span class="small"><tal:b i18n:translate="">Submission Window</tal:b>: ${date_range}</span>
-    </tal:b>
     <tal:b metal:fill-slot="content">
-        <div class="grid-x grid-padding-x">
-
-            <div class="small-12 medium-8 cell">
-                <h2>
-                    ${window_name}
-                </h2>
+        <tal:b metal:use-macro="layout.macros.page_content"
+                 tal:define="lead None; text None; people None; coordinates None; contact None; show_side_panel True">
+            <tal:b metal:fill-slot="main-content">
+                <h2>${window_name}</h2>
+                <p><tal:b i18n:translate="">Submission Window</tal:b>: ${date_range}</p>
                 <tal:b metal:use-macro="layout.macros['display-results']" />
-            </div>
-
-            <div class="small-12 medium-4 cell">
-                <tal:b metal:fill-slot="before-panels">
-                    <div class="side-panel" tal:condition="results">
-                        <h3 i18n:translate="">Fields</h3>
-                        <div class="side-panel-with-bg">
-                            <ul class="more-list">
-                                <li tal:repeat="field fields">
-                                    <a class="list-link" href="#${field.id}">${field.label.text}</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
+            </tal:b>
+            <tal:b metal:fill-slot="before-panels">
+                <tal:b metal:use-macro="layout.macros['side_panel_card']" tal:condition="submission_count">
+                    <tal:b metal:fill-slot="panel-title" i18n:translate="">Fields</tal:b>
+                    <tal:b metal:fill-slot="panel-content">
+                        <ul class="styled-list styled-list-xs">
+                            <li tal:repeat="field fields">
+                                <a class="styled-list-link" href="#${field.id}"><span class="styled-list-title">${field.label.text}</span></a>
+                            </li>
+                        </ul>
+                    </tal:b>
                 </tal:b>
-            </div>
-
-        </div>
+            </tal:b>
+        </tal:b>
     </tal:b>
 </div>
