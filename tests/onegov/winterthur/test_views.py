@@ -260,6 +260,41 @@ def test_occurrence_iframe_back_button(client: 'Client[TestApp]') -> None:
     assert back.request.path == '/events'
 
 
+def test_anthrazit_xml_export_respects_access(
+    client: 'Client[TestApp]'
+) -> None:
+    transaction.begin()
+
+    events = EventCollection(client.app.session())
+    event = events.add(
+        title='Internes Meeting',
+        start=utcnow() + timedelta(days=1),
+        end=utcnow() + timedelta(days=1, hours=1),
+        timezone='Europe/Zurich',
+        tags=[],
+        content={'description': 'Geheim'},
+        meta={'submitter_email': 'test@example.org'}
+    )
+    event.submit()
+    event.publish()
+    event.access = 'private'
+
+    transaction.commit()
+
+    # anonymous users must not get the restricted event
+    assert 'Internes Meeting' not in client.get('/events/xml')
+
+    # members must not get the restricted event either
+    client.login_member()
+    assert 'Internes Meeting' not in client.get('/events/xml')
+
+    # managers still get it
+    client.login_editor()
+    assert 'Internes Meeting' in client.get('/events/xml')
+    client.login_admin()
+    assert 'Internes Meeting' in client.get('/events/xml')
+
+
 def test_no_data_retention_note(client: Client[TestApp]) -> None:
     # the data-retention admin note is limited to the base org and town apps;
     # a derived app must not show it, even under the triggering conditions
