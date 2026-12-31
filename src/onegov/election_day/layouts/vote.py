@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 class VoteLayout(DetailLayout):
 
     model: Vote
+    tab: str
 
     def __init__(
         self,
