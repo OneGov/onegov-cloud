@@ -8,10 +8,10 @@
                 <div class="filter-panel" tal:define="hide_cancel True">
                     <div metal:use-macro="layout.macros['form']" />
                 </div>
-                <div class="filter-panel">
-                    <span class="label-text" i18n:translate>By last name</span>
+                <nav class="filter-panel" aria-labelledby="letters-label">
+                    <span id="letters-label" class="label-text" i18n:translate>By last name</span>
                     <div metal:use-macro="layout.macros['tags']" tal:define="tags letters" />
-                </div>
+                </nav>
             </div>
             <div class="col-12 col-md-4 offset-md-1">
                 <div class="sidebar-wrapper">
@@ -23,7 +23,7 @@
         </div>
         <div class="row d-print-none mb-lg">
             <div class="col-12 col-md-8">
-                <a class="btn btn-primary mb-md ${'' if email_recipients else 'disabled'}" tal:attributes="href python: f'mailto:{email_recipients}?subject={subject}' if email_recipients else None; aria-disabled python: None if email_recipients else 'true'"><i data-lucide="mail" class="me-sm" aria-hidden="true"></i><tal:b i18n:translate>Reminder mails</tal:b></a>
+                <a class="btn btn-primary mb-md ${'' if email_recipients else 'disabled'}" tal:attributes="href python: f'mailto:{email_recipients}?subject={subject}' if email_recipients else None; aria-disabled python: None if email_recipients else 'true'; role python: None if email_recipients else 'link'"><i data-lucide="mail" class="me-sm" aria-hidden="true"></i><tal:b i18n:translate>Reminder mails</tal:b></a>
                 <p tal:condition="email_recipients" i18n:translate>Opens an empty message in your mail program with the course participants filtered visibly here, who have neither attended the course due nor are registered (next attendance).</p>
                 <p tal:condition="not email_recipients" i18n:translate>Select one or more organizations. If people in the filtered view have neither attended the due course nor are registered (next attendance), the button can be used to send a reminder email to them.</p>
             </div>
@@ -32,7 +32,7 @@
         <div class="row">
             <div class="col-12">
                 <tal:b condition="results">
-                    <div class="table-responsive">
+                    <div class="table-responsive position-relative">
                         <table class="table table-hover">
                             <thead>
                             <tr>
@@ -51,15 +51,15 @@
                                         <td>${result.source_id}</td>
                                         <td>${layout.format_date(result.start, 'datetime')} <span i18n:translate="" tal:condition="result.start">h</span></td>
                                         <td class="text-center">
-                                            <span tal:condition="result.event_completed" class="check-icon"></span>
-                                            <span tal:condition="not result.event_completed">-</span>
+                                            <span tal:condition="result.event_completed" class="check-icon"><span class="visually-hidden" i18n:translate="">Yes</span></span>
+                                            <span tal:condition="not result.event_completed"><span aria-hidden="true">-</span><span class="visually-hidden" i18n:translate="">No</span></span>
                                         </td>
                                         <td>
                                             <tal:b tal:condition="date">
-                                                <span class="text-red" tal:condition="now > date">${date.year}</span>
-                                                <span class="${'text-orange' if date.year == now.year and result.event_completed else 'text-green'}" tal:condition="now < date">${date.year}</span>
+                                                <span class="text-red" tal:condition="now > date">${date.year} (<tal:b i18n:translate="">overdue</tal:b>)</span>
+                                                <span class="${'text-orange' if date.year == now.year and result.event_completed else 'text-green'}" tal:condition="now < date">${date.year}<tal:b tal:condition="date.year == now.year and result.event_completed"> (<tal:b i18n:translate="">due this year</tal:b>)</tal:b></span>
                                             </tal:b>
-                                            <span class="text-red" tal:condition="not: date">${now.year}</span>
+                                            <span class="text-red" tal:condition="not: date">${now.year} (<tal:b i18n:translate="">overdue</tal:b>)</span>
                                         </td>
                                         <td tal:define="next_subscription next_subscriptions.get(result.id, None)">
                                             <tal:b tal:condition="next_subscription">

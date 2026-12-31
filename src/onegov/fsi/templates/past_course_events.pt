@@ -5,7 +5,7 @@
     <tal:b metal:fill-slot="content">
         <strong tal:condition="not: events" i18n:translate="">No entries found</strong>
         <tal:b tal:condition="events">
-            <h4 tal:condition="layout.course" class="mb-lg">${layout.course.name}</h4>
+            <h2 tal:condition="layout.course" class="h4 mb-lg">${layout.course.name}</h2>
             <div class="alert alert-info" i18n:translate="">
                 Unconfirmed, hidden events or events of hidden courses are not displayed.
             </div>

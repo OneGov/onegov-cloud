@@ -2659,3 +2659,12 @@ msgstr "Weiter"
 
 msgid "Select all"
 msgstr "Alle auswählen"
+
+msgid "Toggle navigation"
+msgstr "Menü umschalten"
+
+msgid "User navigation"
+msgstr "Benutzernavigation"
+
+msgid "Page actions"
+msgstr "Seitenaktionen"

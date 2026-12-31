@@ -79,9 +79,9 @@
     <a class="visually-hidden-focusable" href="#content" i18n:translate>Skip navigation</a>
     <main class="flex-grow-1" tal:define="header_options request.app.org.header_options or {}">
         <header id="header">
-            <nav tal:condition="request.is_logged_in or request.authenticated_email" id="globals" class="globals bg-dark-subtle navbar navbar-expand-lg p-0" tal:define="toolbox global_tools|False; modules modules|False">
+            <nav tal:condition="request.is_logged_in or request.authenticated_email" id="globals" aria-label="User navigation" i18n:attributes="aria-label" class="globals bg-dark-subtle navbar navbar-expand-lg p-0" tal:define="toolbox global_tools|False; modules modules|False">
                 <div class="container">
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarGlobals" aria-controls="navbarGlobals" aria-expanded="false" aria-label="Toggle navigation">
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarGlobals" aria-controls="navbarGlobals" aria-expanded="false" aria-label="Toggle navigation" i18n:attributes="aria-label">
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <div id="navbarGlobals" class="collapse navbar-collapse justify-content-between">
@@ -140,8 +140,8 @@
                             <metal:b tal:condition="request.app.horizontal_navigation" use-macro="layout.macros['horizontal_navigation']"/>
 
                             <div class="d-flex align-items-center gap-md fs-lg">
-                                <a href="#" class="" data-bs-toggle="modal" data-bs-target="#searchModal">
-                                    <i data-lucide="search"></i>
+                                <a href="#" role="button" data-bs-toggle="modal" data-bs-target="#searchModal" aria-label="Search" i18n:attributes="aria-label">
+                                    <i data-lucide="search" aria-hidden="true"></i>
                                 </a>
                                 <metal:b use-macro="layout.macros['header_tools']"/>
                             </div>
@@ -156,7 +156,7 @@
             <div class="container mt-md" id="alert-boxes">
             <div tal:condition="form.errors|nothing" class="alert alert-warning alert-dismissible fade show mt-md" role="alert">
                 <tal:b i18n:translate>The form contains errors. Please check the fields marked in red.</tal:b>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" i18n:attributes="aria-label"></button>
             </div>
 
             <tal:b metal:use-macro="layout.macros['consume_messages']" />
@@ -165,7 +165,7 @@
         <tal:b tal:define="on_homepage layout.on_homepage; sidebar_links layout.sidebar_links">
 
             <div tal:condition="on_homepage" id="homepage" class="content without-sidebar-links">
-                <div role="main" id="content">
+                <div id="content">
                     <div metal:define-slot="content"></div>
                 </div>
             </div>
@@ -205,7 +205,7 @@
                             </div>
                         </div>
 
-                    <div role="main" id="content">
+                    <div id="content">
                         <div metal:define-slot="before-content"></div>
                         <div metal:define-slot="content"></div>
                     </div>
@@ -221,7 +221,7 @@
                                 </h1>
                             </div>
 
-                            <div id="content" role="main">
+                            <div id="content">
                                 <div metal:define-slot="before-content"></div>
                                 <div metal:define-slot="content"></div>
                             </div>

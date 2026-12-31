@@ -98,6 +98,7 @@ var show_confirmation = function(question, yes, no, extra, items, scrollHint,
     var confirm_el = $(ReactDOM.findDOMNode(confirm));
     var modal = new bootstrap.Modal(confirm_el.get(0));
     var stacked = $('.modal.show').length > 0;
+    var opener = document.activeElement;
 
     confirm_el.find('.yes').click(function() {
         handle_yes();
@@ -111,6 +112,7 @@ var show_confirmation = function(question, yes, no, extra, items, scrollHint,
         modal.dispose();
         ReactDOM.unmountComponentAtNode(container.get(0));
         container.remove();
+        opener.focus();
     });
 
     modal.show();
@@ -198,6 +200,17 @@ var handle_confirmation = function(e, on_confirm) {
 jQuery.fn.confirmation = function() {
     return this.each(function() {
         intercept(this, 'click', handle_confirmation);
+
+        // links which send a request have no href, which means that they
+        // can't be reached with the keyboard
+        if (!this.hasAttribute('href') && !this.hasAttribute('tabindex')) {
+            $(this).attr({role: 'button', tabindex: 0}).on('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        }
     });
 };
 

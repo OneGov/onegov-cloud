@@ -126,7 +126,7 @@
     <div tal:condition="links" id="header_links" class="text-center" tal:define="links header_options.get('header_links')">
         <nav class="navbar navbar-expand-lg navbar-light bg-white pb-0">
             <div class="container">
-                <button class="navbar-toggler mx-auto border-0" type="button" data-bs-toggle="collapse" data-bs-target="#topNav" aria-controls="topNav" aria-expanded="false" aria-label="Toggle navigation">
+                <button class="navbar-toggler mx-auto border-0" type="button" data-bs-toggle="collapse" data-bs-target="#topNav" aria-controls="topNav" aria-expanded="false" aria-label="Toggle navigation" i18n:attributes="aria-label">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="topNav">
@@ -164,9 +164,9 @@
 
 <metal:editbar define-macro="editbar">
     <tal:b define="editbar_links layout.editbar_links if not layout.edit_mode else layout.editmode_links|[]">
-        <nav class="bg-dark-subtle navbar navbar-expand-lg p-0" tal:condition="editbar_links">
+        <nav class="bg-dark-subtle navbar navbar-expand-lg p-0" tal:condition="editbar_links" aria-label="Page actions" i18n:attributes="aria-label">
             <div class="container">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarEditbar" aria-controls="navbarEditbar" aria-expanded="false" aria-label="Toggle navigation">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarEditbar" aria-controls="navbarEditbar" aria-expanded="false" aria-label="Toggle navigation" i18n:attributes="aria-label">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarEditbar">
@@ -513,11 +513,13 @@
                 <div tal:attributes="class field.errors and 'error group-label' or 'group-label'" tal:condition="checkbox_fields or radio_field">
                     <metal:b use-macro="layout.macros['field']" />
                 </div>
-                <tal:b tal:repeat="error field.errors">
-                    <small class="error" tal:condition="not field_list and error != ''">
-                        ${error}
-                    </small>
-                </tal:b>
+                <div id="${field.id}-errors" tal:omit-tag="not field.errors or field_list">
+                    <tal:b tal:repeat="error field.errors">
+                        <small class="error" tal:condition="not field_list and error != ''">
+                            ${error}
+                        </small>
+                    </tal:b>
+                </div>
             </div>
         </div>
     </tal:b>
@@ -570,7 +572,7 @@
                     See onegov.core.i18n.get_translation_bound_meta.render_field
                 -->
                 <div class="${'form-floating' if floating_labels else 'label-above'}">
-                    <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or '')); long_description form.additional_field_help(field); content field(placeholder=description if not long_description else '', iconfont='Font Awesome 5 Free')">
+                    <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or '')); long_description form.additional_field_help(field); content field(placeholder=description if not long_description else '', iconfont='Font Awesome 5 Free', **({'aria_invalid': 'true', 'aria_describedby': field.id + '-errors'} if field.errors and field.type != 'UploadMultipleField' else {}))">
                         <div class="mb-sm" tal:condition="not floating_labels">
                             <label for="${field.id}" class="fw-bold">
                                 <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
@@ -582,7 +584,7 @@
                         </div>
                         <!--! The field is placed here -->
                         <tal:b replace="content" />
-                        <label tal:condition="floating_labels">
+                        <label tal:condition="floating_labels" for="${field.id}">
                             <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
                             <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
                         </label>

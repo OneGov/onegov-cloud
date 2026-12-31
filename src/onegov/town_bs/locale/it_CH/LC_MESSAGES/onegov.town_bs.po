@@ -2651,3 +2651,12 @@ msgstr "Continua"
 
 msgid "Select all"
 msgstr "Seleziona tutto"
+
+msgid "Toggle navigation"
+msgstr "Mostra o nascondi il menu"
+
+msgid "User navigation"
+msgstr "Navigazione utente"
+
+msgid "Page actions"
+msgstr "Azioni della pagina"

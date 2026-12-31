@@ -10,7 +10,7 @@
             <p tal:condition="request.is_editor and not layout.for_himself" i18n:translate="">You can only see subscriptions from attendees fitting your permissions.</p>
 
             <tal:b tal:condition="subscriptions|nothing">
-                    <div class="table-responsive">
+                    <div class="table-responsive position-relative">
                     <table class="table table-hover align-middle subscription-table">
                         <thead>
                           <tr>
@@ -46,7 +46,7 @@
                                     <td tal:condition="request.is_admin" class="d-print-none text-nowrap">
                                         <!--?  Delete Button -->
                                         <metal:b tal:condition="request.is_admin" tal:define="item subscription" use-macro="layout.macros['intercooler_btn_for_item']"/>
-                                        <a tal:condition="subscription.is_placeholder" href="${request.link(subscription, name='edit-placeholder')}" class="btn btn-sm btn-outline-secondary" i18n:translate="">Edit</a>
+                                        <a tal:condition="subscription.is_placeholder" href="${request.link(subscription, name='edit-placeholder')}" class="btn btn-sm btn-outline-primary" i18n:translate="">Edit</a>
 
                                 </td>
                             </tr>
@@ -55,7 +55,7 @@
                 </table>
                 </div>
                 <tal:b tal:condition="request.is_admin and layout.show_send_info_mail_button">
-                    <a href="${layout.preview_info_mail_url}" class="btn btn-success d-print-none" i18n:translate="">Send Info Mail</a>
+                    <a href="${layout.preview_info_mail_url}" class="btn btn-primary d-print-none" i18n:translate="">Send Info Mail</a>
                 </tal:b>
                 <div metal:use-macro="layout.macros['pagination']" tal:define="collection layout.model; current_page layout.model; pagination_centered True" />
             </tal:b>

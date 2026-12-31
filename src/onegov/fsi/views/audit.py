@@ -75,6 +75,7 @@ def invite_attendees_for_event(
                 )
             ),
             active=(letter == self.letter),
+            attrs={'aria-current': 'true'} if letter == self.letter else None
         ) for letter in self.used_letters
     )
 

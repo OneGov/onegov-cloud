@@ -837,6 +837,18 @@ msgstr "Anmeldung erfolgreich gelöscht"
 msgid "Placeholder successfully deleted"
 msgstr "Platzhalter erfolgreich gelöscht"
 
+msgid "This course is hidden."
+msgstr "Dieser Kurs ist versteckt."
+
+msgid "There are no templates set for this course event"
+msgstr "Für diese Durchführung sind keine Vorlagen vorhanden"
+
+msgid "overdue"
+msgstr "überfällig"
+
+msgid "due this year"
+msgstr "dieses Jahr fällig"
+
 #~ msgid "The form contains errors. Please check the fields marked in red."
 #~ msgstr ""
 #~ "Das Formular enthält Fehler. Bitte die rot markierten Felder überprüfen."

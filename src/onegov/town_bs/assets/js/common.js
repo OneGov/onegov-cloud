@@ -486,6 +486,15 @@ function setupScrollGradient() {
 
 setupScrollGradient();
 
+// chosen hides the actual select, so its label has to be passed on to the
+// field which is focused instead
+$(document).on('chosen:ready', 'select', function(_e, params) {
+    var label = $(this.labels || []).find('.label-text').first().text().trim();
+    if (label) {
+        params.chosen.search_field.attr('aria-label', label);
+    }
+});
+
 // Add a 'framed' class to the body if a document is shown inside an iframe
 $('body').each(function() {
     var params = new URLSearchParams(window.location.search);

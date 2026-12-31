@@ -1,4 +1,4 @@
-<div metal:use-macro="layout.base" i18n:domain="onegov.feriennet">
+<div metal:use-macro="layout.base" i18n:domain="onegov.fsi">
     <tal:b metal:fill-slot="title">
         ${layout.title}
     </tal:b>

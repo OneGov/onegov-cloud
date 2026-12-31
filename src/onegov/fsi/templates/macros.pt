@@ -39,7 +39,7 @@
                             <tal:b tal:condition="not: lazy_load" metal:use-macro="layout.macros['course_event_listing']" tal:define="events item.get('events')" />
                             <tal:b tal:condition="lazy_load">
                                 <div class="course-list" id="${accordion_id + '-event-listing'}" tal:attributes="ic-get-from item['listing_url']|nothing; ic-target '#'+accordion_id +'-event-listing';" ic-trigger-on="scrolled-into-view">
-                                    <a class="btn btn-primary" tal:attributes="ic-get-from item['listing_url']|nothing; ic-target '#'+accordion_id +'-event-listing';" ic-trigger-on="click once" i18n:translate="">Show events</a>
+                                    <button type="button" class="btn btn-primary" tal:attributes="ic-get-from item['listing_url']|nothing; ic-target '#'+accordion_id +'-event-listing';" ic-trigger-on="click once" i18n:translate="">Show events</button>
                                 </div>
                             </tal:b>
                         </div>
@@ -59,7 +59,7 @@
         <dl class="field-display">
             <dt i18n:translate="">Text: </dt>
             <dd>
-                <iframe class="resizeable w-100 border-0" src="${iframe_link|request.link(mail, name='embed')}" height="600"></iframe>
+                <iframe title="Email Preview" i18n:attributes="title" class="resizeable w-100 border-0" src="${iframe_link|request.link(mail, name='embed')}" height="600"></iframe>
             </dd>
         </dl>
     </tal:b>
@@ -90,12 +90,14 @@
                 tal:attributes="disabled python: not subscription.can_be_confirmed(request); checked completed; hx-post url|nothing"
                 hx-swap="none"
         />
-        <label class="form-check-label" for="${switch_id}"></label>
+        <label class="form-check-label" for="${switch_id}">
+            <span class="visually-hidden"><tal:b i18n:translate="">Course attended</tal:b>: ${str(subscription)}, ${subscription.course_event.name}</span>
+        </label>
     </div>
 </metal:confirmation_slider>
 
 <metal:course_event define-macro="course_event_details">
-    <p tal:condition="request.is_manager and model.hidden_from_public and not for_email|False">This course is hidden.</p>
+    <p tal:condition="request.is_manager and model.hidden_from_public and not for_email|False" i18n:translate="">This course is hidden.</p>
 
     <dl class="field-display">
         <dt i18n:translate="">Location</dt>
@@ -138,7 +140,7 @@
 
 <metal:course define-macro="course_details">
     <a tal:condition="model.evaluation_url|None" class="btn btn-primary" i18n:translate="" href="${model.evaluation_url}">Course Evaluation</a>
-    <h3 i18n:translate="">Description:</h3>
+    <h2 class="h3" i18n:translate="">Description:</h2>
     <div class="page-text course-page-text">
         <p tal:content="model.description_html"></p>
     </div>
@@ -147,7 +149,7 @@
 <metal:course_event_listing define-macro="course_event_listing">
     <tal:b tal:switch="events and True or False" tal:define="for_email for_email|False">
         <tal:b tal:case="True">
-            <div class="table-responsive">
+            <div class="table-responsive position-relative">
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
@@ -168,6 +170,7 @@
                                     <a href="${request.link(event)}" class="${'text-body-secondary' if event.locked else ''}">
                                         <strong>${layout.format_date(event.start, 'date_long')}</strong>
                                     </a>
+                                    <span class="visually-hidden" tal:condition="event.locked" i18n:translate="">This course event can't be booked (anymore).</span>
                                 </td>
 
                                 <td>${layout.format_date(event.start, 'time')}</td>
@@ -177,8 +180,8 @@
                                 <td tal:condition="not for_email">${event.presenter_company}</td>
                                 <td class="text-start">${event.available_seats}</td>
                                 <td tal:condition="request.is_manager and not for_email">
-                                    <span tal:condition="event.hidden_from_public" class="hidden-icon me-sm" i18n:attributes="title" tal:attributes="title 'Hidden'"></span>
-                                    <span tal:condition="event.locked_for_subscriptions" class="locked-icon" i18n:attributes="title" tal:attributes="title 'Locked for Subscriptions'"></span>
+                                    <span tal:condition="event.hidden_from_public" class="hidden-icon me-sm" i18n:attributes="title" tal:attributes="title 'Hidden'"><span class="visually-hidden" i18n:translate="">Hidden</span></span>
+                                    <span tal:condition="event.locked_for_subscriptions" class="locked-icon" i18n:attributes="title" tal:attributes="title 'Locked for Subscriptions'"><span class="visually-hidden" i18n:translate="">Locked for Subscriptions</span></span>
                                 </td>
                             </tr>
                         </tal:b>
@@ -236,7 +239,7 @@
 </metal:events_check_listing>
 
 <metal:role_snippet define-macro="role_snippet">
-    <h4 i18n:translate="">Roles</h4>
+    <h2 class="h4" i18n:translate="">Roles</h2>
     <dl class="field-display">
         <dt>Administrator</dt>
         <dd>Fachstelle Sicherheit / Staatskanzlei / Seantis</dd>
@@ -252,7 +255,7 @@
 </metal:role_snippet>
 
 <metal:color_code_snippet define-macro="color_code_snippet">
-    <h4 i18n:translate="">Colors</h4>
+    <h2 class="h4" i18n:translate="">Colors</h2>
     <dl class="field-display">
         <dt class="text-green" i18n:translate="">Green</dt>
         <dd i18n:translate="">Attendee should visit course next year or even later.</dd>
