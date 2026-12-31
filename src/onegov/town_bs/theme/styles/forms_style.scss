@@ -76,6 +76,7 @@
 
 // These fields bring their own markup, so the label can't float inside of them
 .form-floating:has(> :is(
+    .form-preview-widget,
     .formcode-ace-editor-toolbar,
     .formcode-select,
     .icon-widget,
@@ -112,6 +113,65 @@
             display: none;
         }
     }
+}
+
+// Keyword field, the script builds its own markup around a new input
+.tags-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $s-xs;
+    min-height: $form-floating-height;
+    padding: $s-sm $form-floating-padding-x;
+    background-color: $input-bg;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    transition: $input-transition;
+    cursor: text;
+
+    &:hover {
+        border-color: $input-hover-color;
+    }
+
+    &.focus {
+        background-color: $input-focus-bg;
+        border-color: $input-focus-border-color;
+    }
+
+    > .tag {
+        padding: $s-xs $s-sm;
+        background-color: $light-subtle;
+        border-radius: $border-radius-sm;
+        font-weight: normal;
+        cursor: pointer;
+
+        &.selected,
+        &.dupe {
+            background-color: $light;
+        }
+    }
+
+    // Keep the tags visible on the filled field
+    &.focus > .tag:not(.selected, .dupe) {
+        background-color: $input-bg;
+    }
+
+    > input {
+        flex: 1;
+        min-width: 6rem;
+        padding: 0;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: $input-color;
+    }
+}
+
+// The original input is invisible, but must not cover the field above
+.form-floating > [type="tags"] {
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
 }
 
 // Title and description of radio and checkbox groups

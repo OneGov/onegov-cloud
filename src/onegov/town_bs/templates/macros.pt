@@ -3418,7 +3418,7 @@
 </metal:publication>
 
 <metal:holidays define-macro="holidays" i18n:domain="onegov.town_bs">
-    <ul class="holidays">
+    <ul class="holidays bulleted">
         <li tal:repeat="(holiday, descriptions) holidays.all(year)">
             ${layout.format_date(holiday, 'date')} - ${', '.join(descriptions)}
         </li>

@@ -768,7 +768,7 @@ def preview_link_settings(
         msg = request.translate(_('No short links defined'))
         return f'<i class="short-links">{msg}</i>'
 
-    return Markup('<ul class="short-links">{}</ul>').format(
+    return Markup('<ul class="short-links bulleted">{}</ul>').format(
         Markup('').join(
             Markup(
                 '<li><a href="{0}" target="_blank">{0}</a></li>'

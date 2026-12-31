@@ -355,7 +355,8 @@
 			'#header .nav-bar-sticky, .sticky-wrapper > .sticky-top'
 		);
 		if (header) {
-			$.Redactor.opts.toolbarFixedTopOffset = header.offsetHeight - 20;
+			var overlap = header.classList.contains('sticky-top') ? 0 : 20;
+			$.Redactor.opts.toolbarFixedTopOffset = header.offsetHeight - overlap;
 		}
 	}
 
