@@ -103,6 +103,7 @@ $modal-dialog-margin-y-sm-up: 200px;
 
 // Form inputs
 $form-check-input-border: 1px solid $light;
+$form-check-input-border-radius: $border-radius-sm;
 $form-check-radio-checked-bg-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><circle r='2.7' fill='#{$body-color}'/></svg>");
 
 $input-border-radius:            $border-radius-sm;

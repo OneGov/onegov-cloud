@@ -455,7 +455,7 @@
 <metal:form define-macro="form">
     <form tal:attributes="action form.action|'.';data-image-upload-url layout.image_upload_json_url; data-image-list-url layout.image_list_url;data-file-upload-url layout.file_upload_json_url; data-file-list-url layout.file_list_url; data-sitecollection-url layout.sitecollection_url; id form_id|''" class="${form.css_class|''}" method="${form.method|'POST'}" enctype="multipart/form-data" tal:define="form_two_columns form_two_columns|False">
         <tal:b repeat="fieldset form.fieldsets">
-            <fieldset tal:condition="fieldset.is_visible" id="${fieldset.id}">
+            <fieldset tal:condition="fieldset.is_visible" id="${fieldset.id}" class="mb-xl">
                 <legend>${fieldset.label}</legend>
                 <div class="formfields ${'row' if form_two_columns else ''}">
                     <metal:fields use-macro="layout.macros['fields']" tal:define="fields fieldset.fields.values()" />
@@ -499,7 +499,7 @@
             field_list field.type == 'UploadMultipleField'"
             class="${'col-12 col-md-6' if form_two_columns else ''} field-${field.id} field-type-${field.type.lower()} ${'field-hidden' if hidden else ''}"
         >
-            <div class="mb-md">
+            <div class="mb-lg">
                 <tal:b define="input_type field.widget.input_type|None">
                     <tal:b condition="input_type == 'hidden'">
                         ${field()}
@@ -542,7 +542,7 @@
             </tal:b>
             <tal:b case="'BooleanField'">
                 ${field()}
-                <label class="form-check-label" for="${field.label.text}">
+                <label class="form-check-label" for="${field.id}">
                     <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
                     <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
                 </label>
