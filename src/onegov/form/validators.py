@@ -181,6 +181,11 @@ MIME_TYPES_JSON = {
     'application/json',
 }
 
+MIME_TYPES_EMAIL = {
+    'message/rfc822',  # eml, emlx (linux/mac)
+    'application/vnd.ms-outlook',  # msg
+}
+
 MIME_TYPES_DOCUMENT = {
     'application/msword',  # doc
     'application/rtf',

@@ -615,3 +615,26 @@ def test_ticket_note_attachments(client: Client) -> None:
     bodies = {client.get(url).body for url in file_urls}
     assert b"Scan content" in bodies
     assert b"Form content" in bodies
+
+    # e-mail files (.eml / .msg) are accepted, though not in the default
+    # whitelist
+    eml = (
+        b'From: a@b.com\r\n'
+        b'To: c@d.com\r\n'
+        b'Subject: Forwarded\r\n'
+        b'\r\n'
+        b'Please see the attached request.\r\n'
+    )
+    # a .msg is an OLE2 compound file
+    msg = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' + b'\x00' * 512
+    page = client.get(ticket_url).click('Neue Notiz')
+    page.form['text'] = 'Forwarding the original e-mails'
+    page.form.set('files', [
+        Upload('Mail.eml', eml),
+        Upload('Mail.msg', msg),
+    ], -1)
+    page = page.form.submit().follow()
+
+    assert 'Forwarding the original e-mails' in page
+    assert 'Mail.eml' in page
+    assert 'Mail.msg' in page
