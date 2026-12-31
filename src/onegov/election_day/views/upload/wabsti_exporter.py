@@ -19,6 +19,7 @@ from onegov.election_day.models import Vote
 from onegov.election_day.views.upload import set_locale
 from onegov.election_day.views.upload import translate_errors
 from onegov.election_day.views.upload import unsupported_year_error
+from uuid import UUID
 from webob.exc import HTTPForbidden
 
 
@@ -37,8 +38,10 @@ def authenticated_source(request: ElectionDayRequest) -> DataSource:
             request.authorization[1]  # type:ignore
         ).decode('utf-8').split(':')[1]
 
+        # NOTE: An invalid UUID has to fail here and not in the database,
+        #       since that would abort the current transaction.
         query = request.session.query(DataSource)
-        query = query.filter(DataSource.token == token)
+        query = query.filter(DataSource.token == UUID(token))
         return query.one()
     except Exception as exception:
         raise HTTPForbidden() from exception
