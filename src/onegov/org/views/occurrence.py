@@ -221,9 +221,8 @@ def xml_export_all_occurrences(
     Url for xml view: ../events/xml
 
     """
-    collection = OccurrenceCollection(request.session)
     return Response(
-        collection.as_xml(),
+        self.as_xml(),
         content_type='text/xml',
         content_disposition='inline; filename=events.xml'
     )
