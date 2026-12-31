@@ -739,17 +739,17 @@ def test_ticket_notes(client: Client) -> None:
     assert 'ticket-state-open' in page
 
     # add a note
-    page = client.get('/tickets/ALL/open').click("Annehmen").follow()
-    page = page.click("Neue Notiz")
+    page = client.get('/tickets/ALL/open').click('Annehmen').follow()
+    page = page.click('Neue Notiz')
     # creating a note that contains just whitespace is the same as
     # leaving it empty and will be rejected
-    page.form['text'] = " \r\n\r\n  "
+    page.form['text'] = ' \r\n\r\n  '
     page = page.form.submit()
-    assert "Dieses Feld wird benötigt" in page
-    page.form['text'] = "Looks like example input to me"
+    assert 'Dieses Feld wird benötigt' in page
+    page.form['text'] = 'Looks like example input to me'
     page = page.form.submit().follow()
 
-    assert "Looks like example input to me" in page
+    assert 'Looks like example input to me' in page
 
     # make sure we have a badge with the number of notes
     assert page.pyquery('.counts-note .counts-value').text() == '1'
@@ -760,13 +760,13 @@ def test_ticket_notes(client: Client) -> None:
 
     page = client.get(note_url + '/edit')
     # editing to just whitespace is also disallowed
-    page.form['text'] = " \r\n\r\n  "
+    page.form['text'] = ' \r\n\r\n  '
     page = page.form.submit()
-    assert "Dieses Feld wird benötigt" in page
-    page.form['text'] = "I will investigate"
+    assert 'Dieses Feld wird benötigt' in page
+    page.form['text'] = 'I will investigate'
     page = page.form.submit().follow()
 
-    assert "I will investigate" in page
+    assert 'I will investigate' in page
 
     # delete the note
     csrf_token_ex = re.compile(r'\?csrf-token=[a-zA-Z0-9\._\-]+')
@@ -775,17 +775,17 @@ def test_ticket_notes(client: Client) -> None:
     client.delete(note_url + csrf_token)
     page = client.get(page.request.url)
 
-    assert "I will investigate" not in page
+    assert 'I will investigate' not in page
 
     # upload a single file
-    page = page.click("Neue Notiz")
-    assert "Anhänge" in page
-    page.form['text'] = "The profile is actually okay, I got an ID scan"
+    page = page.click('Neue Notiz')
+    assert 'Anhänge' in page
+    page.form['text'] = 'The profile is actually okay, I got an ID scan'
     page.form.set('files', [Upload('Test.txt', b'Proof')], -1)
     page = page.form.submit().follow()
 
-    assert "The profile is actually okay" in page
-    assert "Test.txt" in page
+    assert 'The profile is actually okay' in page
+    assert 'Test.txt' in page
 
     ticket_url = page.request.url
 
@@ -794,7 +794,7 @@ def test_ticket_notes(client: Client) -> None:
     file_url = file_url_ex.search(str(page)).group()  # type: ignore[union-attr]
 
     page = client.get(file_url)
-    assert page.body == b"Proof"
+    assert page.body == b'Proof'
 
     # anonymous users do not have access to these files
     assert page.cache_control.private
@@ -803,37 +803,37 @@ def test_ticket_notes(client: Client) -> None:
     # supporters do
     supporter = client.spawn()
     supporter.login_supporter()
-    assert supporter.get(file_url).body == b"Proof"
+    assert supporter.get(file_url).body == b'Proof'
 
     # make sure we see it in the timeline as well
     page = client.get('/timeline')
-    assert "The profile is actually okay" in page
-    assert "Test.txt" in page
+    assert 'The profile is actually okay' in page
+    assert 'Test.txt' in page
 
     # upload multiple files to a single note
-    page = client.get(ticket_url).click("Neue Notiz")
-    page.form['text'] = "Attaching the scan and the signed form"
+    page = client.get(ticket_url).click('Neue Notiz')
+    page.form['text'] = 'Attaching the scan and the signed form'
     page.form.set('files', [
         Upload('Scan.txt', b'Scan content'),
         Upload('Form.txt', b'Form content'),
     ], -1)
     page = page.form.submit().follow()
 
-    assert "Attaching the scan and the signed form" in page
-    assert "Scan.txt" in page
-    assert "Form.txt" in page
+    assert 'Attaching the scan and the signed form' in page
+    assert 'Scan.txt' in page
+    assert 'Form.txt' in page
 
     # both files are accessible with their respective content
     file_urls = file_url_ex.findall(str(page))
     bodies = {client.get(url).body for url in file_urls}
-    assert b"Scan content" in bodies
-    assert b"Form content" in bodies
+    assert b'Scan content' in bodies
+    assert b'Form content' in bodies
 
     # and both show up in the timeline
     page = client.get('/timeline')
-    assert "Attaching the scan and the signed form" in page
-    assert "Scan.txt" in page
-    assert "Form.txt" in page
+    assert 'Attaching the scan and the signed form' in page
+    assert 'Scan.txt' in page
+    assert 'Form.txt' in page
 
     # e-mail files (.eml / .msg) are accepted, though not in the default
     # whitelist
