@@ -22,6 +22,15 @@ class DetailLayout(DefaultLayout):
 
     model: Election | ElectionCompound | ElectionCompoundPart | Vote
     request: ElectionDayRequest
+    tab: str | None
+
+    def compound_link(self, compound: ElectionCompound) -> str:
+        from onegov.election_day.layouts import ElectionCompoundLayout
+
+        parent = ElectionCompoundLayout(compound, self.request)
+        if self.tab == 'lists' and parent.tab_visible('list-groups'):
+            return self.request.link(compound, 'list-groups')
+        return parent.main_view
 
     @cached_property
     def has_results(self) -> bool:

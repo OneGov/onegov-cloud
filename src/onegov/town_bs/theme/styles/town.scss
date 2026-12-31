@@ -1,0 +1,141 @@
+input::placeholder {
+  color: $light !important;
+}
+
+#content {
+
+    .page-image {
+        margin-bottom: $s-3xl;
+    }
+
+    img {
+        border-radius: $border-radius-lg;
+        max-width: 100%;
+    }
+
+    dd {
+        margin-bottom: $s-md;
+    }
+
+    .page-main-content{
+        h2, h3, h4, h5, h6 {
+            margin-top: $s-xl;
+            margin-bottom: $s-md;
+
+            &:first-child {
+                margin-top: 0;
+            }
+        }
+
+        .has-img {
+            margin: $s-xl 0;
+
+            img {
+                height: auto;
+            }
+
+            .alt-text {
+                @include font-size($fs-xs);
+                display: block;
+                margin-top: $s-md;
+                color: $body-secondary-color;
+            }
+        }
+    }
+
+    .anchor-link {
+        color: $light-subtle;
+        display: inline !important;
+        font-size: 80%;
+        opacity: 0;
+        margin-left: .5rem;
+        position: absolute !important;
+        transition: opacity $standard-transition;
+    }
+
+    .anchor-link-heading {
+        position: relative;
+
+        // &:hover .anchor-link {
+        //     opacity: 1;
+        // }
+    }
+}
+
+.anchor-link {
+    display: none !important;
+}
+
+.form-control:not(:focus) + button + .typeahead:not(:hover) {
+    display: none;
+}
+
+.typeahead {
+    width: 100%;
+}
+
+.alert p:last-child {
+    margin-bottom: 0;
+}
+
+.user-initials-small {
+    @include font-size($fs-2xs);
+    color: white;
+    font-weight: bold;
+    display:flex;
+    width: $s-xl;
+    height: $s-xl;
+    align-items: center;
+    justify-content: center;
+    border-radius: $border-radius-pill;
+}
+
+.news-item, .focus-item, .directory-item{
+    text-decoration: none !important;
+    height: 100%;
+
+    .card {
+        height: 100%;
+        background: $light-subtle;
+        border: 0;
+        color: $primary;
+        // Only the card animates, children inherit the animated color
+        transition: background-color $standard-transition, color $standard-transition;
+
+        .read-more-link .lucide-arrow-right {
+            transition: transform $standard-transition;
+        }
+
+        h3, p, a, .homepage-text {
+            color: inherit;
+            text-decoration: none !important;
+            margin-left: $s-2xl;
+            margin-right: $s-2xl;
+        }
+
+        h3 {
+            font-size: map-get($font-sizes, "lg");
+            font-weight: bold;
+        }
+
+        &:hover {
+            background: $primary;
+            color: $white;
+
+            .read-more-link .lucide-arrow-right {
+                transform: translateX($s-xs);
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .card, .card .read-more-link .lucide-arrow-right {
+            transition: none;
+        }
+    }
+}
+
+.diff pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

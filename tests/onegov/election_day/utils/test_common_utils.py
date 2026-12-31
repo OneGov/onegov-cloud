@@ -1,6 +1,10 @@
+from onegov.election_day.models import Election
+from onegov.election_day.models import ElectionResult
+from onegov.election_day.utils import get_entity_filter
 from onegov.election_day.utils import get_parameter
 from onegov.election_day.utils import replace_url
 from pytest import raises
+from tests.onegov.election_day.common import DummyRequest
 
 
 from typing import Any, TYPE_CHECKING
@@ -8,6 +12,21 @@ if TYPE_CHECKING:
     Bunch: type[Any]
 else:
     from onegov.core.utils import Bunch
+
+
+def test_get_entity_filter() -> None:
+    request: Any = DummyRequest()
+    election = Election()
+    assert not get_entity_filter(request, election, 'lists', '')
+    election.results.append(ElectionResult(name='Cham'))
+    assert not get_entity_filter(request, election, 'lists', 'Cham')
+    election.results.append(ElectionResult(name='Baar'))
+    options = get_entity_filter(request, election, 'candidates', 'Cham')
+    assert options['__entity'] == [
+        ('All', False, 'Election/candidates'),
+        ('Baar', False, 'Election/candidates?entity=Baar'),
+        ('Cham', True, 'Election/candidates?entity=Cham'),
+    ]
 
 
 def test_get_param() -> None:

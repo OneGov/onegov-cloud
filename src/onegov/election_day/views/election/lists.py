@@ -115,7 +115,6 @@ def view_election_lists(
     layout = ElectionLayout(self, request, 'lists')
     entity = request.params.get('entity', '')
     assert isinstance(entity, str)
-    entities = get_entity_filter(request, self, 'lists', entity)
     lists = get_list_results(self, entities=[entity] if entity else None)
 
     return {
@@ -123,7 +122,7 @@ def view_election_lists(
         'layout': layout,
         'lists': lists,
         'entity': entity,
-        'redirect_filters': {request.app.principal.label('entity'): entities}
+        'redirect_filters': get_entity_filter(request, self, 'lists', entity)
     }
 
 

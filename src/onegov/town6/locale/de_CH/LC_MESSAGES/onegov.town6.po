@@ -2990,6 +2990,12 @@ msgstr "Übersicht Push-Benachrichtigungen"
 msgid "New Note"
 msgstr "Neue Notiz"
 
+msgid "Show ${count} result"
+msgstr "${count} Ergebnis anzeigen"
+
+msgid "Show ${count} results"
+msgstr "${count} Ergebnisse anzeigen"
+
 #~ msgid "Chats"
 #~ msgstr "Chats"
 

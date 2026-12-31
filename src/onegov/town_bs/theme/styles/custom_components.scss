@@ -1,0 +1,392 @@
+.styled-list {
+    --styled-list-color: #{$body-color};
+    --styled-list-border-color: #{$light-subtle};
+    --styled-list-accent-color: #{$primary};
+    --styled-list-icon-opacity: 1;
+
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: $s-md;
+        border-bottom: 2px solid var(--styled-list-border-color);
+        transition: border $standard-transition;
+        @include font-size($fs-md);
+
+        * {
+            transition: all $standard-transition;
+        }
+
+        &::after {
+            @include lucide-icon($lucide-arrow-right, var(--styled-list-accent-color));
+            flex-shrink: 0;
+            margin-right: $s-sm;
+            opacity: var(--styled-list-icon-opacity);
+            transition: transform $standard-transition, opacity $standard-transition;
+        }
+
+        .styled-list-link {
+            display: grid;
+            // [icon]    leading icon, collapses to 0 when there is none
+            // [content] the title, sized to its content
+            // [trail]   trailing icon right after the title, takes up the rest
+            // Lead and hint span content + trail, so together they form
+            // a single content column.
+            grid-template-columns: [icon] auto [content] auto [trail] 1fr [end] auto;
+            grid-template-rows: repeat(3, auto);
+            align-items: center;
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: $s-md 0;
+            text-decoration: none;
+            color: var(--styled-list-color);
+
+            // Icons have the same size as the title
+            > .lucide,
+            > i {
+                grid-row: 1;
+                align-self: center;
+                width: 1em;
+                height: 1em;
+                flex-shrink: 0;
+            }
+
+            // Leading icon: own column before the title
+            > .lucide:first-child,
+            > i:first-child,
+            > .access-hint:first-child {
+                grid-column: icon;
+                margin-right: $s-sm;
+                > * {
+                    font-size: inherit;
+                }
+            }
+
+            // Trailing icon: right after the title, on the same row
+            > .styled-list-title ~ .lucide,
+            > .styled-list-title ~ i,
+            > .styled-list-title ~ .access-hint {
+                font-size: inherit;
+                grid-column: trail;
+                justify-self: start;
+                margin-left: $s-sm;
+                > * {
+                    font-size: inherit;
+                }
+            }
+
+            .styled-list-title {
+                grid-column: content;
+                grid-row: 1;
+                display: block;
+                margin-bottom: 0;
+            }
+
+            .styled-list-lead {
+                grid-column: content / end;
+                grid-row: 2;
+                margin-bottom: 0;
+                padding-top: $s-sm;
+                @include font-size($fs-xs);
+            }
+
+            .list-hint {
+                grid-column: content / end;
+                grid-row: 3;
+                margin-top: $s-sm;
+                width: fit-content;
+                @include font-size($fs-xs);
+            }
+        }
+
+        .edit-link {
+            flex-shrink: 0;
+        }
+
+        &:hover {
+            border-bottom-color: var(--styled-list-accent-color);
+
+            .styled-list-link {
+                color: var(--styled-list-accent-color);
+            }
+
+            &::after {
+                transform: translateX($s-sm);
+                opacity: 1;
+            }
+        }
+    }
+
+    // Small variant
+    &.styled-list-sm {
+        .styled-list-link {
+            padding: $s-sm 0;
+
+            .styled-list-title,
+            > .lucide,
+            > i {
+                @include font-size($fs-sm);
+            }
+        }
+    }
+
+    // Extra small variant
+    &.styled-list-xs {
+        .styled-list-link {
+            padding: $s-xs 0;
+
+            .styled-list-title,
+            > .lucide,
+            > i {
+                @include font-size($fs-xs);
+            }
+        }
+    }
+
+    // Variant for a primary colored background
+    &.styled-list-primary {
+        --styled-list-color: #{$white};
+        --styled-list-border-color: #{rgba($white, .5)};
+        --styled-list-accent-color: #{$white};
+        --styled-list-icon-opacity: .7;
+    }
+}
+
+.styled-dl {
+    .styled-dl-entry {
+        border-left: 2px solid $primary;
+        padding: 0 $s-lg;
+        height: calc(5 * $s-lg);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+
+        dt {
+            @include font-size($fs-xs);
+            font-weight: normal;
+        }
+
+        dd {
+            @include font-size($fs-lg);
+            font-weight: bold;
+        }
+    }
+}
+
+// Step sequence
+$step-indicator-size: $s-2xl;
+$step-border-width: 2px;
+
+.steps {
+    .steps-list {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0;
+        padding-left: 0;
+        list-style: none;
+    }
+
+    .step {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: $s-md;
+        padding-bottom: $s-xl;
+
+        // Connector line between two indicators
+        &:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: $step-indicator-size + $s-sm;
+            bottom: $s-sm;
+            left: calc(#{$step-indicator-size} / 2 - #{$step-border-width} / 2);
+            border-left: $step-border-width solid var(--step-line-color);
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    .step-indicator {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: $step-indicator-size;
+        height: $step-indicator-size;
+        border: $step-border-width solid var(--step-border-color);
+        border-radius: 50%;
+        color: var(--step-color);
+        background-color: var(--step-bg);
+        font-weight: bold;
+
+        .lucide {
+                stroke-width: $bold-stroke;
+        }
+    }
+
+    .step-label {
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        min-height: $step-indicator-size;
+        color: var(--step-label-color);
+    }
+
+    .step {
+        --step-line-color: #{$light};
+        --step-label-color: #{$light};
+    }
+
+    .step-current {
+        --step-label-color: #{$body-color};
+    }
+
+    .step-complete {
+        --step-color: #{$white};
+        --step-bg: #{$primary};
+        --step-border-color: #{$primary};
+    }
+
+    .step-current {
+        --step-color: #{$white};
+        --step-bg: #{$primary};
+        --step-border-color: #{$primary};
+    }
+
+    .step-upcoming {
+        --step-color: #{$light};
+        --step-bg: #{$white};
+        --step-border-color: #{$light};
+    }
+}
+
+// Variant for a primary colored background
+.steps-primary-bg {
+    color: $white;
+
+    .step {
+        --step-line-color: #{rgba($white, .5)};
+        --step-label-color: #{$white};
+    }
+
+    .step-complete,
+    .step-current {
+        --step-color: #{$primary};
+        --step-bg: #{$white};
+        --step-border-color: #{$white};
+    }
+
+    .step-upcoming {
+        --step-color: #{$white};
+        --step-bg: #{$primary};
+        --step-border-color: #{$white};
+
+        .step-indicator {
+            opacity: .75;
+        }
+    }
+}
+
+.btn-arrow {
+    // TODO: Replace with the real icon as soon as the icon library is known
+    &::after {
+        content: '\f061';
+        font-weight: bold;
+        font-family: 'Font Awesome 5 Free';
+        margin-left: $s-md;
+        display: inline-block;
+        transition: transform $standard-transition;
+    }
+
+    &:hover::after {
+        transform: translateX($s-xs);
+    }
+}
+
+.btn-ghost {
+    font-weight: bold;
+    color: $primary;
+    padding-left: 0;
+}
+
+// Search field with the submit icon inside the input
+.search-field {
+    position: relative;
+
+    .search-field-btn {
+        position: absolute;
+        top: 50%;
+        left: $s-lg;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $light;
+        @include font-size($fs-md);
+        transition: color $standard-transition;
+
+        &:hover,
+        &:focus-visible {
+            color: $primary;
+        }
+    }
+
+    .form-control {
+        padding: $s-md $s-md $s-md calc(3 * $s-lg);
+        border: 2px solid $light;
+        border-radius: $border-radius-sm;
+        @include font-size($fs-md);
+    }
+}
+
+// Dropzones
+.upload-dropzone {
+    border: 2px dashed $light;
+    border-radius: $border-radius-lg;
+    padding: $s-lg;
+    display: flex;
+    align-items: center;
+
+    p {
+        margin-left: $s-lg;
+        color: $light;
+        margin-bottom: 0;
+    }
+}
+
+// Badge
+@each $name, $value in $theme-colors {
+    .badge-#{$name} {
+        color: map-get($theme-colors, $name);
+        background-color: map-get($theme-colors-bg-subtle, $name);
+    }
+}
+
+.badge-light {
+  color: $light-text-emphasis
+}
+
+// Clickable Tag
+.tag {
+    border-radius: $border-radius-pill;
+    font-weight: bold;
+    padding: $btn-padding-y-sm $btn-padding-x-sm;
+    text-decoration: none;
+
+    &.tag-light {
+        background-color: $light-subtle;
+        color: $light;
+
+        &:hover, &:focus, &.active {
+            background-color: $light-subtle;
+            color: $light-text-emphasis;
+        }
+    }
+}

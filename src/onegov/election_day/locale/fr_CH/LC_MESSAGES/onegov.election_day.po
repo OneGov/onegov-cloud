@@ -268,11 +268,12 @@ msgid "Term"
 msgstr "Terme de recherche"
 
 msgid ""
-"Searches the title of the election/vote. Use Wildcards (`*`) to find more "
-"results, e.g `Nationalrat*`."
+"Searches short and full titles. Add an asterisk at the end of a word to "
+"find more results, e.g. Nationalrat*."
 msgstr ""
-"Recherche le titre de l'élection ou de la votation. Utilisez des caractères "
-"génériques (*) pour trouver plus de résultats, par example conseil*."
+"La recherche porte sur les titres courts et complets. Ajoutez un "
+"astérisque à la fin du mot pour élargir la recherche, par exemple "
+"conseil*."
 
 msgid "From date"
 msgstr "De"
@@ -818,6 +819,12 @@ msgstr "Statistiques"
 msgid "Proposal"
 msgstr "Objet de la votation"
 
+msgid "Switch municipality"
+msgstr "Changer de commune"
+
+msgid "Switch proposal"
+msgstr "Changer d’objet"
+
 #. type:ignore
 #. type:ignore
 #.
@@ -844,6 +851,9 @@ msgstr "Non"
 
 msgid "Proposal %"
 msgstr "Objet de la votation %"
+
+msgid "Vote shares"
+msgstr "Parts des voix"
 
 msgid "Yes %"
 msgstr "Oui %"
@@ -909,6 +919,9 @@ msgstr "Quartiers"
 msgid "Last change"
 msgstr "Actualisé"
 
+msgid "As of"
+msgstr "État au"
+
 msgid "Archive"
 msgstr "Archive"
 
@@ -924,6 +937,12 @@ msgstr "Elections et votes sur ${date}"
 
 msgid "Municipal Elections and Votes"
 msgstr "Élections et votations communales"
+
+msgid "Municipal results"
+msgstr "Résultats communaux"
+
+msgid "Results by municipality"
+msgstr "Résultats par commune"
 
 msgid "Federal Elections"
 msgstr "Elections fédéraux"
@@ -973,14 +992,45 @@ msgstr "Tout"
 msgid "All municipal elections and votes"
 msgstr "Toutes les élections et votations communales"
 
-msgid "Archive Search"
-msgstr "Recherche dans les archives"
+msgid "More about elections and votes"
+msgstr "En savoir plus sur les élections et les votations"
+
+msgid "Visit the cantonal website"
+msgstr "Consulter le site du canton"
+
+msgid "Switch year"
+msgstr "Changer d’année"
+
+msgid "Earlier voting days"
+msgstr "Scrutins précédents"
+
+msgid "Search the archive"
+msgstr "Rechercher dans les archives"
+
+#.
+#. Default: Search
+msgid "search_label"
+msgstr "Recherche"
 
 msgid "Download the entire archive (Status: ${date})"
 msgstr "Télécharger l'archive complète (Version: ${date})"
 
 msgid "Search in ${title}"
 msgstr "Recherche dans ${title}"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "No matching entries found. Try a different term or reset the filters."
+msgstr ""
+"Aucune entrée trouvée. Essayez un autre terme ou réinitialisez les "
+"filtres."
 
 msgid "Search results"
 msgstr "Résultats de la recherche"
@@ -1013,6 +1063,12 @@ msgstr ""
 
 msgid "Embed map"
 msgstr "Intégrer la carte"
+
+msgid "Loading map…"
+msgstr "Chargement de la carte…"
+
+msgid "The map could not be loaded."
+msgstr "Impossible de charger la carte."
 
 msgid "Download map"
 msgstr "Télécharger la carte"
@@ -1069,6 +1125,9 @@ msgstr "Pied de page"
 
 msgid "Language"
 msgstr "Langue"
+
+msgid "Version ${number}"
+msgstr "Version ${number}"
 
 msgid "Open Data"
 msgstr "Ouvrir les données"
@@ -1221,8 +1280,20 @@ msgstr "Intégrer un diagramme"
 msgid "Embed table"
 msgstr "Intégrer le tableau"
 
+msgid "Copy code"
+msgstr "Copier le code"
+
+msgid "Code copied."
+msgstr "Code copié."
+
+msgid "Code selected. Copy it manually."
+msgstr "Code sélectionné. Copiez-le manuellement."
+
 msgid "${counted} of ${total}"
 msgstr "${counted} de ${total}"
+
+msgid "${counted} of ${total} counted"
+msgstr "${counted} sur ${total} dépouillés"
 
 msgid "Cancel"
 msgstr "Annuler"
@@ -1234,6 +1305,12 @@ msgid "The next field is a spam protection, please do not fill it out."
 msgstr ""
 "Le champ suivant est une protection contre le spam, veuillez ne pas le "
 "remplir."
+
+msgid "Scroll left"
+msgstr "Faire défiler vers la gauche"
+
+msgid "Scroll right"
+msgstr "Faire défiler vers la droite"
 
 msgid "Previous Page"
 msgstr "Page précédente"
@@ -1310,6 +1387,49 @@ msgstr "Jeu décisif en faveur de le contre-projet"
 msgid "Tie breaker in favor of the indirect counter proposal"
 msgstr "Jeu décisif en faveur de le contre-projet"
 
+msgid "Download CSV"
+msgstr "Télécharger le CSV"
+
+msgid "Download JSON"
+msgstr "Télécharger le JSON"
+
+msgid "Download PDF"
+msgstr "Télécharger le PDF"
+
+msgid "For Excel and other spreadsheet applications"
+msgstr "Pour Excel et les autres tableurs"
+
+msgid "For automated processing"
+msgstr "Pour le traitement automatisé"
+
+msgid "All results in one document"
+msgstr "Tous les résultats dans un seul document"
+
+msgid "Open use with attribution"
+msgstr "Utilisation libre avec mention de la source"
+
+msgid ""
+"You may also use the data commercially. "
+"Please provide the publisher, title and link to the dataset."
+msgstr ""
+"Vous pouvez aussi utiliser ces données à des fins commerciales. "
+"Indiquez l’éditeur, le titre et le lien vers le jeu de données."
+
+msgid "Show and copy citations"
+msgstr "Afficher et copier les références"
+
+msgid "Copy CSV citation"
+msgstr "Copier la référence du fichier CSV"
+
+msgid "Copy JSON citation"
+msgstr "Copier la référence du fichier JSON"
+
+msgid "Citation copied."
+msgstr "Référence copiée."
+
+msgid "The citation is selected. You can copy it now."
+msgstr "La référence est sélectionnée. Vous pouvez maintenant la copier."
+
 msgid "Download a PDF with all the results:"
 msgstr "Télécharger tous les résultats dans un PDF :"
 
@@ -1322,6 +1442,9 @@ msgstr "Résultats des candidats"
 msgid "The raw data of the candidates are available in the following formats:"
 msgstr ""
 "Les données brutes des candidats sont disponibles dans les formats suivants :"
+
+msgid "These files are currently empty."
+msgstr "Ces fichiers sont actuellement vides."
 
 msgid "The raw data are available in the following formats:"
 msgstr "Les données brutes sont disponibles dans les formats suivants :"
@@ -1996,6 +2119,12 @@ msgstr "Les résultats ont été téléchargés, mais certaines entrées nécess
 
 msgid "Entity id ${id} looks like an expats counting circle but is unknown - please report it to us so we can add it"
 msgstr "L'ID d'entité ${id} ressemble à un cercle de dépouillement des Suisses de l'étranger mais est inconnu - veuillez nous le signaler afin que nous puissions l'ajouter"
+
+msgid "Toggle navigation"
+msgstr "Afficher/masquer la navigation"
+
+msgid "Close"
+msgstr "Fermer"
 
 #~ msgid "ech0252 upload"
 #~ msgstr "eCH-0252 Upload"

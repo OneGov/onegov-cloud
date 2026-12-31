@@ -103,7 +103,7 @@ def test_view_election_compound_part_party_strengths(
     main = client.get(
         '/elections-part/elections/superregion/region-1/party-strengths'
     )
-    assert '<h3>Parteistärken</h3>' in main
+    assert '<h3 class="visually-hidden">Parteistärken</h3>' in main
 
     # chart data
     parties = client.get(

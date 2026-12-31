@@ -52,6 +52,9 @@ def test_view_election_candidates(election_day_app_gr: TestApp) -> None:
     assert all((expected in candidates for expected in (
         "Engler Stefan", "20", "Pendent", "Schmid Martin", "18", "Pendent"
     )))
+    assert candidates.pyquery('.before-content .intermediate-results-badge')
+    assert len(candidates.pyquery('.result-status time')) == 1
+    assert candidates.pyquery('.result-status + .factoids .percentage-ring')
 
     # Majorz election final results
     upload_majorz_election(client, status='final')
@@ -61,6 +64,8 @@ def test_view_election_candidates(election_day_app_gr: TestApp) -> None:
     assert all((expected in candidates for expected in (
         "Engler Stefan", "20", "Ja", "Schmid Martin", "18", "Ja"
     )))
+    assert not candidates.pyquery('.intermediate-results-badge')
+    assert len(candidates.pyquery('.result-status time')) == 1
 
     # ... bar chart data (with filters)
     for suffix in ('', '?limit=', '?limit=a', '?limit=0'):
@@ -311,7 +316,7 @@ def test_view_election_lists(election_day_app_gr: TestApp) -> None:
 
     # ... main
     main = client.get('/election/majorz-election/lists')
-    assert '<h3>Listen</h3>' not in main
+    assert '<h3 class="visually-hidden">Listen</h3>' not in main
 
     # ... bar chart data
     data = client.get('/election/majorz-election/lists-data')
@@ -331,7 +336,7 @@ def test_view_election_lists(election_day_app_gr: TestApp) -> None:
 
     # ... main
     main = client.get('/election/proporz-election/lists')
-    assert '<h3>Listen</h3>' in main
+    assert '<h3 class="visually-hidden">Listen</h3>' in main
 
     # ... bar chart data (with filters)
     for suffix in ('', '?limit=', '?limit=a', '?limit=0'):
@@ -1040,13 +1045,12 @@ def test_views_election_municipal_and_municipality(
 
     page = client.get('/')
     assert 'Urnengang vom 18. Mai 2025' in page
-    assert 'Kommunale Wahlen und Abstimmungen' in page
-    assert 'Zu den kommunalen Wahl- und Abstimmungsergebnissen' in page
+    assert 'Kommunale Ergebnisse' in page
+    assert 'Ergebnisse nach Gemeinde' in page
     assert '/archive/2025-05-18/municipal' in page
 
     # verify municipal archive lists municipalities
-    municipal_page = page.click(
-        'Zu den kommunalen Wahl- und Abstimmungsergebnissen')
+    municipal_page = page.click('Ergebnisse nach Gemeinde')
     assert 'Urnengang vom 18. Mai 2025' in page
     assert 'Kommunale Wahlen und Abstimmungen' in municipal_page
     for municipality in ('Gaiserwald', 'Goldach', 'St. Margrethen'):

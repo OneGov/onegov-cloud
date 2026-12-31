@@ -65,9 +65,11 @@ def test_view_private(election_day_app_zg: TestApp) -> None:
     principal.reply_to = 'reply-to@example.org'
     election_day_app_zg.cache.set('principal', principal)
 
-    client.get('/', status=403)
+    forbidden = client.get('/', status=403)
+    assert not forbidden.pyquery('.archive-navigation')
     client.get('/locale/de_CH').follow()
     login(client)
+    assert client.get('/').pyquery('.archive-navigation')
 
 
 def test_login_totp(election_day_app_zg: TestApp) -> None:
@@ -370,8 +372,12 @@ def test_view_headerless(election_day_app_zg: TestApp) -> None:
         '/election/majorz-election/data',
         '/vote/vote/entities',
     ):
-        assert 'manage-links' in client.get(path)
-        assert 'manage-links' not in client.get(path + '?headerless')
+        page = client.get(path)
+        assert 'manage-links' in page
+        assert page.pyquery('header .archive-navigation')
+        embedded = client.get(path + '?headerless')
+        assert 'manage-links' not in embedded
+        assert not embedded.pyquery('.archive-navigation')
         assert 'manage-links' not in client.get(path)
         assert 'manage-links' in client.get(path + '?headerful')
         assert 'manage-links' in client.get(path)

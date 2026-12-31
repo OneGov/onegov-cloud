@@ -21,7 +21,7 @@ class MailLayout(DefaultLayout):
 
     @cached_property
     def primary_color(self) -> str:
-        return self.app.theme_options.get('primary-color', '#fff')
+        return self.app.theme_options.get('primary-color-ui', '#fff')
 
     def model_title(
         self,

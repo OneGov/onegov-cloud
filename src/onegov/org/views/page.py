@@ -5,6 +5,7 @@ from markupsafe import Markup
 from feedgen.ext.base import BaseExtension  # type:ignore[import-untyped]
 from feedgen.feed import FeedGenerator  # type:ignore[import-untyped]
 from feedgen.util import xml_elem  # type:ignore[import-untyped]
+from onegov.core.elements import Link as CoreLink
 from onegov.core.security import Public, Private
 from onegov.core.utils import append_query_param
 from onegov.org import _, OrgApp
@@ -71,18 +72,20 @@ def view_topic(
 
         layout.editbar_links.insert(
             len(layout.editbar_links) - 1,
-            Link(
+            CoreLink(
                 _('Sort'),
                 request.link(Editor('sort', self)),
-                classes=('sort-link', )
+                attrs={'class': 'sort-link'},
+                icon='arrow-up-down'
             )
         )
         layout.editbar_links.insert(
             len(layout.editbar_links) - 1,
-            Link(
+            CoreLink(
                 _('Move'),
                 request.link(Editor('move', self)),
-                classes=('move-link', )
+                attrs={'class': 'move-link'},
+                icon='move'
             )
         )
         children = self.children

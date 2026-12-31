@@ -1,0 +1,51 @@
+$normal-stroke: 2;
+$light-stroke: 1.5;
+$bold-stroke: 3;
+
+:root {
+    --icon-stroke: #{$normal-stroke};
+}
+
+b, strong, th,
+h1, h2, h3, h4, h5, h6,
+.fw-bold, .fw-semibold {
+    --icon-stroke: #{$bold-stroke};
+}
+
+.fw-light {
+    --icon-stroke: #{$light-stroke};
+}
+
+.fw-normal {
+    --icon-stroke: #{$normal-stroke};
+}
+
+.lucide {
+    width: 1em;
+    height: 1em;
+    stroke-width: var(--icon-stroke);
+    flex-shrink: 0;
+    // Bootstrap's reboot sets `vertical-align: middle` on svgs, which centres
+    // them on the x-height and makes icons look too low next to text.
+    // This centres them on the cap height instead (same as Font Awesome).
+    vertical-align: -0.125em;
+
+    // Vertically centres the icon on the first line of adjacent
+    // (possibly wrapping) text, e.g. in a d-flex container
+    &.icon-first-line {
+        height: 1lh;
+    }
+}
+
+@mixin lucide-icon($paths, $color: currentColor, $stroke: $normal-stroke) {
+    content: '';
+    width: 1em;
+    height: 1em;
+    background-color: $color;
+    mask: #{escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='#{$stroke}' stroke-linecap='round' stroke-linejoin='round'>#{$paths}</svg>"))} center / contain no-repeat;
+}
+
+
+// Only define icons here if you cannot use the lucide library.
+// Otherwise, define icons in the template with <i data-lucide="icon-name"></i>
+$lucide-arrow-right: "<path d='M5 12h14'/><path d='m12 5 7 7-7 7'/>";

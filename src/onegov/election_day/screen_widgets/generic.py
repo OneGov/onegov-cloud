@@ -95,7 +95,7 @@ class GridColumnWidget:
     tag = 'grid-column'
     template = """
         <xsl:template match="grid-column">
-            <div class="small-12 medium-{@span} columns {@class}">
+            <div class="col-12 col-md-{@span} {@class}">
                 <xsl:apply-templates select="node()"/>
                 &#160;
             </div>

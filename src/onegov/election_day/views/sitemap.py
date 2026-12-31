@@ -89,10 +89,20 @@ def view_sitemap(
     self: Principal,
     request: ElectionDayRequest
 ) -> RenderData:
-    """ Returns a site map (with hiearchy). """
+    """ Returns a site map grouped by year and voting day. """
 
     layout = DefaultLayout(self, request)
+    years = {
+        year: layout.archive.get_voting_days(year, request)
+        for year in layout.archive_years
+    }
+    items = (
+        item for days in years.values()
+        for results in days.values() for item in results
+    )
 
     return {
-        'layout': layout
+        'layout': layout,
+        'years': years,
+        'source_titles': layout.archive.missing_titles(items, request)
     }

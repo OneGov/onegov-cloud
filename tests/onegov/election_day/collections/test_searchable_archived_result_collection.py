@@ -203,6 +203,49 @@ def test_searchable_archive(
     ]
 
 
+def test_searchable_archive_source_titles(session: Session) -> None:
+    app: Any = DummyApp(session)
+    app.schema = session.info['schema']
+    request: Any = DummyRequest(app=app, locale='de_CH')
+    archive = SearchableArchivedResultCollection(app)
+    day = date(2022, 10, 2)
+    election = Election(
+        date=day, domain='canton',
+        title_translations={'de_CH': 'Erneuerungswahl Gemeinderat'},
+        short_title_translations={'de_CH': 'Stadtrat'}
+    )
+    compound = ElectionCompound(
+        date=day, domain='canton',
+        title_translations={'de_CH': 'Gesamterneuerung Kantonsrat'},
+        short_title_translations={'de_CH': 'Parlamentswahl'}
+    )
+    session.add_all([election, compound])
+    session.flush()
+
+    # Older election entries contain only one title.
+    single = archive.update(election, request)
+    group = archive.update(compound, request)
+    single.title_translations = {'de_CH': 'Stadtrat'}
+    group.title_translations = {'de_CH': 'Gesamterneuerung Kantonsrat'}
+    single.short_title_translations = group.short_title_translations = None
+    session.flush()
+
+    archive.item_type = 'election'
+    for term, result in (
+        ('Stadtrat', single), ('Gemeinderat', single),
+        ('Parlament*', group), ('Kantonsrat', group)
+    ):
+        archive.term = term
+        assert archive.query().one() == result
+
+    archive.term = 'Gemeinderat'
+    single.schema = 'other-instance'
+    assert archive.query().count() == 0
+    single.schema = app.schema
+    single.date = date(2020, 10, 2)
+    assert archive.query().count() == 0
+
+
 def test_searchable_archive_exclude_elections(
     searchable_archive: SearchableArchivedResultCollection
 ) -> None:

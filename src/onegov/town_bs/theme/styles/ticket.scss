@@ -1,0 +1,60 @@
+
+a.mute {
+    display: inline-block;
+
+    .lucide-mic-off {
+        display: none;
+    }
+    .lucide-mic {
+        display: inline;
+    }
+
+    &:hover {
+        color: $red;
+
+        .lucide-mic-off {
+            display: inline;
+        }
+        .lucide-mic {
+            display: none;
+        }
+    }
+}
+
+a.unmute {
+    display: inline-block;
+
+    .lucide-mic-off {
+        display: inline;
+    }
+    .lucide-mic {
+        display: none;
+    }
+
+    &:hover {
+        color: #333;
+
+        .lucide-mic-off {
+            display: none;
+        }
+        .lucide-mic {
+            display: inline;
+        }
+
+        &.disabled {
+            color: $red;
+            cursor: disabled;
+
+            .lucide-mic-off {
+                display: inline;
+            }
+            .lucide-mic {
+                display: none;
+            }
+        }
+    }
+}
+
+#edit-ticket-email {
+    cursor: pointer;
+}

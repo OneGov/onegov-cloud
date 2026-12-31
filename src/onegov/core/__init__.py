@@ -24,6 +24,7 @@ LEVELS = (
     (
         'onegov.activity',
         'onegov.api',
+        'onegov.bootstrap',
         'onegov.async_http',
         'onegov.chat',
         'onegov.directory',
@@ -66,6 +67,7 @@ LEVELS = (
         'onegov.pas',
         'onegov.swissvotes',
         'onegov.town6',
+        'onegov.town_bs',
         'onegov.translator_directory',
         'onegov.winterthur',
     ),

@@ -71,7 +71,8 @@ def test_view_sitemap(election_day_app_zg: TestApp) -> None:
 
     # HTML
     sitemap = client.get('/sitemap')
-    assert 'Archivsuche' in sitemap
+    search = sitemap.pyquery('.sitemap a[href$="/archive-search/vote"]')
+    assert search.text() == 'Suche'
     assert '>2013<' in sitemap
     assert 'Urnengang vom 1. Januar 2013' in sitemap
     assert 'Abstimmung 1. Januar 2013' in sitemap

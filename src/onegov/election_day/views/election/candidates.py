@@ -100,7 +100,6 @@ def view_election_candidates(
 
     entity = request.params.get('entity', '')
     assert isinstance(entity, str)
-    entities = get_entity_filter(request, self, 'candidates', entity)
     candidates = get_candidates_results(
         self,
         request.session,
@@ -116,7 +115,9 @@ def view_election_candidates(
         'candidates': candidates,
         'any_elected': any_elected,
         'entity': entity,
-        'redirect_filters': {request.app.principal.label('entity'): entities}
+        'redirect_filters': get_entity_filter(
+            request, self, 'candidates', entity
+        )
     }
 
 

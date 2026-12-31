@@ -8,7 +8,7 @@ var createEmbedLink = function(el) {
 
 (function($) {
     $(document).ready(function() {
-        $('.embedded-widget').each(function(ix, el) {
+        $('.embedded-widget').each(function(_ix, el) {
             createEmbedLink(el);
         });
     });

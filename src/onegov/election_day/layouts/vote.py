@@ -1,6 +1,7 @@
 from functools import cached_property
 from onegov.core.utils import normalize_for_url
 from onegov.election_day import _
+from onegov.election_day.collections.votes import VoteCollection
 from onegov.election_day.layouts.detail import DetailLayout
 from onegov.election_day.utils import pdf_filename
 from onegov.election_day.utils import svg_filename
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 class VoteLayout(DetailLayout):
 
     model: Vote
+    tab: str
 
     def __init__(
         self,
@@ -96,7 +98,7 @@ class VoteLayout(DetailLayout):
 
     def tab_visible(self, tab: str | None) -> bool:
         if not self.has_results:
-            return False
+            return tab == 'data'
 
         if tab == 'entities':
             return self.type == 'simple'
@@ -174,6 +176,30 @@ class VoteLayout(DetailLayout):
     @cached_property
     def visible(self) -> bool:
         return self.tab_visible(self.tab)
+
+    @cached_property
+    def has_raw_data(self) -> bool:
+        """The exports also include entities that have not been counted."""
+        return any(ballot.results for ballot in self.model.ballots)
+
+    @cached_property
+    def vote_switcher(self) -> list[tuple[Vote, str]]:
+        collection = VoteCollection(self.request.session)
+        municipal = self.model.domain == 'municipality'
+        votes = [
+            vote for vote in collection.by_date(self.model.date)
+            if (vote.domain == 'municipality') == municipal
+        ]
+        if municipal and self.principal.domain != 'municipality':
+            normalize = self.municipality_archive.sanitize_municipality
+            municipality = normalize(self.model.domain_segment or '')
+            votes = [
+                vote for vote in votes
+                if normalize(vote.domain_segment or '') == municipality
+            ]
+        if len(votes) < 2:
+            return []
+        return [(vote, self.request.link(vote)) for vote in votes]
 
     @cached_property
     def type(self) -> str:
@@ -276,6 +302,13 @@ class VoteLayout(DetailLayout):
 
     @cached_property
     def menu(self) -> NestedMenu:
+        # Municipal overviews show downloads below the figures instead of
+        # a breakdown by municipality, even once counting has started.
+        municipal = self.model.domain == 'municipality'
+        active_tab = self.tab
+        if not self.has_results or (municipal and self.scope == 'entities'):
+            active_tab = 'data'
+
         if self.type == 'complex':
             result: NestedMenu = []
 
@@ -288,7 +321,7 @@ class VoteLayout(DetailLayout):
                     (
                         self.subtitle(tab),
                         self.request.link(self.model, tab),
-                        self.tab == tab,
+                        active_tab == tab,
                         []
                     ) for tab in (
                         f'{prefix}-entities',
@@ -300,25 +333,34 @@ class VoteLayout(DetailLayout):
                     result.append((
                         title,
                         '',
-                        self.tab.startswith(prefix),
+                        active_tab.startswith(prefix),
                         submenu
                     ))
-            if self.tab_visible('data'):
-                result.append((
-                    self.title('data'),
-                    self.request.link(self.model, 'data'),
-                    self.tab == 'data',
-                    []
-                ))
+            result.append((
+                self.title('data'),
+                self.request.link(self.model, 'data'),
+                active_tab == 'data',
+                []
+            ))
             return result
+
+        tabs = self.all_tabs
+        if municipal:
+            tabs = ('districts', 'statistics', 'data')
+            # A single row without expats repeats the figures above the tabs.
+            if (
+                active_tab == 'data' and not self.has_districts
+                and not self.summarize and not self.ballot.expats
+            ):
+                tabs = ('data',)
 
         return [
             (
                 self.title(tab),
                 self.request.link(self.model, tab),
-                self.tab == tab,
+                active_tab == tab,
                 []
-            ) for tab in self.all_tabs if self.tab_visible(tab)
+            ) for tab in tabs if self.tab_visible(tab)
         ]
 
     @cached_property
