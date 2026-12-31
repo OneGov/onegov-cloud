@@ -276,37 +276,43 @@ def handle_update_publish_date(
     handle_update_end_date(layout, request, self)
 
 
+def parse_publish_date(value: Any) -> datetime.date | None:
+    try:
+        # dates are returned as 2019-01-31
+        return parse(value, dayfirst=False).date()
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return None
+
+
+def parse_publish_hour(value: Any) -> int | None:
+    try:
+        return int(value.split(':')[0])
+    except (ValueError, AttributeError):
+        return None
+
+
 def handle_update_start_date(
     layout: DefaultLayout,
     request: OrgRequest,
     self: GeneralFile
 ) -> None:
 
-    # FIXME: Validating the contents of request.params using try/except is
-    #        rather inelegant and slow, we should write robust parsing logic
-    #        that can deal with malformed data gracefully and then reuse it
-    #        for end_date
-    params: Any = request.params
-    date: datetime.date | None
-    hour: int | None
-    try:
-        # dates are returned as 2019-01-31
-        date = parse(params['date'], dayfirst=False)
-        hour = next(map(int, params['hour'].split(':')))
-        if not date and not hour:
-            return
-    except (ValueError, KeyError, AttributeError):
-        date = self.publish_date.date() if self.publish_date else None
-        date = date or layout.today()
+    date = parse_publish_date(request.params.get('date'))
+    hour = parse_publish_hour(request.params.get('hour'))
+    if date is None and hour is None:
+        return
 
-    try:
-        hour = next(map(int, params['hour'].split(':')))
-    except (ValueError, KeyError, AttributeError):
-        hour = self.publish_date.hour if self.publish_date else 0
+    if self.publish_date:
+        current = to_timezone(self.publish_date, layout.timezone)
+        date = date or current.date()
+        hour = current.hour if hour is None else hour
 
-    publish_date = datetime.datetime.combine(date, datetime.time(hour, 0))
-    publish_date = standardize_date(publish_date, layout.timezone)
-    self.publish_date = publish_date
+    self.publish_date = standardize_date(
+        datetime.datetime.combine(
+            date or layout.today(), datetime.time(hour or 0, 0)
+        ),
+        layout.timezone
+    )
 
 
 def handle_update_end_date(
@@ -315,34 +321,36 @@ def handle_update_end_date(
     self: GeneralFile
 ) -> None:
 
-    # FIXME: same issue as with start_date
-    params: Any = request.params
-    end_date: datetime.date | None
-    end_hour: int | None
-    try:
-        end_date = parse(params['end-date'], dayfirst=False)
-    except (ValueError, KeyError, AttributeError):
+    date = parse_publish_date(request.params.get('end-date'))
+    hour = parse_publish_hour(request.params.get('end-hour'))
+    if date is None:
         self.publish_end_date = None
         return
-    try:
-        end_hour = next(
-            map(int, params['end-hour'].split(':'))
-        )
-    except (ValueError, KeyError, AttributeError):
-        end_hour = self.publish_end_date.hour if self.publish_end_date else 0
 
-    publish_end_date = datetime.datetime.combine(
-        end_date, datetime.time(end_hour, 0)
-    )
+    if hour is None:
+        if self.publish_end_date:
+            hour = to_timezone(self.publish_end_date, layout.timezone).hour
+        else:
+            # midnight would already be over if the date is today
+            hour = 23 if date == layout.today() else 0
+
     try:
         publish_end_date = standardize_date(
-            publish_end_date, layout.timezone
+            datetime.datetime.combine(date, datetime.time(hour, 0)),
+            layout.timezone
         )
-        # Prevent adding invalid date range:
-        if not self.publish_date or self.publish_date < publish_end_date:
-            self.publish_end_date = publish_end_date
     except OverflowError:
         self.publish_end_date = None
+        return
+
+    # Prevent adding invalid date range (the start date only matters as
+    # long as the file isn't published yet)
+    if (
+        self.published
+        or not self.publish_date
+        or self.publish_date < publish_end_date
+    ):
+        self.publish_end_date = publish_end_date
 
 
 @OrgApp.html(model=ImageFileCollection, template='images.pt',

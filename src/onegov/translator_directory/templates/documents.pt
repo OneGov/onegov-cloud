@@ -89,7 +89,7 @@
                                             <tr>
                                                 <td colspan="5" class="p-0 border-0">
                                                     <div id="details-${file.id}" class="collapse">
-                                                        <div ic-trigger-from="#button-${file.id}"
+                                                        <div ic-trigger-from="[id='button-${file.id}']"
                                                              ic-trigger-on="click once, change"
                                                              ic-get-from="${actions_url(file.id)}"
                                                              class="file-preview-wrapper px-sm py-md border-bottom">

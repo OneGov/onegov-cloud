@@ -14,6 +14,36 @@ document.addEventListener('htmx:afterRequest', function(event) {
     }
 });
 
+// Uploading an existing file lists it again, only keep the newest entry.
+// Otherwise the buttons in the details would update the wrong one.
+$(document).on('process-common-nodes', function() {
+    var newest = $('.upload-filelist .file-info').last().find('.collapse-toggle');
+    if (newest.length) {
+        $('[id="' + newest.attr('id') + '"]').not(newest).closest('tr').each(function() {
+            $(this).next('tr').addBack().remove();
+        });
+    }
+});
+
+// The publication dates are saved on change, which reloads the details. Wait
+// until the date is complete, otherwise the entered values would be lost:
+// - while typing a year, the browser reports dates like 0002-12-31
+// - an end time can't be saved without an end date
+document.addEventListener('change', function(event) {
+    var field = event.target;
+    if (!field.closest('.publication-settings')) {
+        return;
+    }
+
+    var incomplete = field.type === 'date' && field.value.charAt(0) === '0';
+    if (field.name === 'end-hour') {
+        incomplete = !field.form.elements['end-date'].value;
+    }
+    if (incomplete) {
+        event.stopPropagation();
+    }
+}, true);
+
 // The details are reloaded after renaming, show the new name in the row too
 $(document).on('process-common-nodes', function(_e, elements) {
     $(elements).find('[data-file-name]').addBack('[data-file-name]').each(function() {

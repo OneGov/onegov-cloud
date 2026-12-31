@@ -8,7 +8,7 @@
                 <h2 i18n:translate="">Upload</h2>
                 <tal:b metal:use-macro="layout.macros.upload">
                     <tal:b metal:fill-slot="upload-filelist">
-                        <div class="upload-filelist-header" style="display: none;">
+                        <div class="upload-filelist-header mt-2xl" style="display: none;">
                             <h2 i18n:translate>Just Uploaded</h2>
 
                             <table class="table table-hover align-middle files">
