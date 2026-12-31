@@ -1155,6 +1155,59 @@ def test_export_events_json_xml_csv(client: Client) -> None:
         verify_event_fields(rows[0])
 
 
+def events_export_count(client: Client, file_format: str) -> int:
+    from io import BytesIO, StringIO
+    page = client.get('/events/export')
+    page.form['file_format'] = file_format
+    page = page.form.submit()
+    assert page.status_code == 200
+
+    if file_format == 'json':
+        return len(json.loads(page.body))
+    if file_format == 'xml':
+        return len(ET.fromstring(page.body).findall('item'))
+    if file_format == 'csv':
+        import csv
+        return len(list(csv.DictReader(StringIO(page.text))))
+    if file_format == 'xlsx':
+        from openpyxl import load_workbook
+        sheet = load_workbook(BytesIO(page.body)).active
+        assert sheet is not None
+        return max(sheet.max_row - 1, 0)  # minus the header row
+    raise AssertionError(file_format)
+
+
+# permission tiers: public (anonymous), personal (member), private (admin)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 12),
+    ('public', 'personal', 12),
+    ('public', 'private', 12),
+    ('member', 'public', 0),
+    ('member', 'personal', 12),
+    ('member', 'private', 12),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 12),
+])
+def test_export_events_access_levels(
+    client: Client, access: str, permission: str, expected: int
+) -> None:
+    session = client.app.session()
+
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    for file_format in ('json', 'xml', 'xlsx', 'csv'):
+        count = events_export_count(client, file_format)
+        assert count == expected, file_format
+
+
 def get_event_filter_definition(client: Client) -> str:
     if parsed := client.app.org.event_filter_parsed_definition:
         return parsed.formcode
