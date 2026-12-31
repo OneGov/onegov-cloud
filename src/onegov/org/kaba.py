@@ -2,8 +2,8 @@ import niquests
 import secrets
 import string
 from datetime import datetime, timedelta, UTC
+from niquests.adapters import Retry
 from sedate import to_timezone
-from urllib3.util import Retry
 from wtforms.fields.choices import SelectChoice
 
 

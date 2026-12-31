@@ -1,4 +1,5 @@
 import logging
+import niquests
 import os
 import platform
 import port_for
@@ -6,7 +7,6 @@ import pytest
 import shutil
 import tempfile
 import transaction
-import urllib3
 
 from _pytest.monkeypatch import MonkeyPatch
 from asyncio import run
@@ -427,12 +427,11 @@ def glauth_binary() -> str:
     path = '/tmp/glauth'
 
     if not os.path.exists(path):
-        http = urllib3.PoolManager()
-
-        with http.request('GET', url, preload_content=False) as r:
-            assert r.status == 200, "Can't get glauth binary"
+        with niquests.get(url, stream=True) as r:
+            assert r.status_code == 200, "Can't get glauth binary"
             with open(path, 'wb') as f:
-                shutil.copyfileobj(r, f)
+                for chunk in r.iter_content(chunk_size=65536):
+                    f.write(chunk)
 
         os.chmod('/tmp/glauth', 0o755)
 

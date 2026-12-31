@@ -115,7 +115,6 @@ dependencies = [
     "turbohtml >= 1.11.0, < 1.19",
     "ua-parser[regex]",
     "unidecode",
-    "urllib3.future >= 2.20.906",
     "vobject",
     "watchdog",
     "weasyprint",
