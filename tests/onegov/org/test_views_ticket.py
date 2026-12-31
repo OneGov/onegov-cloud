@@ -290,6 +290,46 @@ def test_tickets_search(client_with_fts: Client) -> None:
     assert len(tickets_page.pyquery('tr.ticket')) == 1
 
 
+def test_member_cannot_find_tickets_via_search(
+    client_with_fts: Client
+) -> None:
+    # OGC-3775: tickets are indexed with private access, so a member must not
+    # surface another person's submission data through the global search
+    client = client_with_fts
+    client.login_editor()
+
+    form_page = client.get('/forms/new')
+    form_page.form['title'] = "Wohnsitzbestaetigung"
+    form_page.form['definition'] = """
+        E-Mail *= @@@
+        Name *= ___
+    """
+    form_page.form.submit()
+    client.logout()
+
+    form_page = client.get('/form/wohnsitzbestaetigung')
+    form_page.form['e_mail'] = 'citizen@example.org'
+    form_page.form['name'] = 'Hans Geheim'
+    form_page.form.submit().follow().form.submit().follow()
+
+    # ticket url as the editor sees it
+    client.login_editor()
+    tickets_page = client.get('/tickets/ALL/open')
+    ticket_url = tickets_page.pyquery('tr.ticket a').attr('href')
+    assert ticket_url
+
+    # a manager (editor in this case) still finds the ticket through the search
+    search_page = client.get('/search?q=Wohnsitzbestaetigung')
+    assert ticket_url in search_page
+    client.logout()
+
+    # the member does not
+    client.login_member()
+    search_page = client.get('/search?q=Wohnsitzbestaetigung')
+    assert 'Hans Geheim' not in search_page
+    assert ticket_url not in search_page
+
+
 def test_tickets_search_partial_number(client_with_fts: Client) -> None:
     client = client_with_fts
     client.login_editor()

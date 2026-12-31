@@ -11,6 +11,7 @@ from datetime import datetime, date, timedelta
 from freezegun import freeze_time
 
 from onegov.core.orm.audit import AuditEntry
+from onegov.event import EventCollection
 from onegov.event.models import Event
 from onegov.event.restore import EventRestore
 from tempfile import TemporaryDirectory
@@ -40,6 +41,16 @@ def etree_to_dict(
     ]
 
 
+def events_as_json(client: Client, query: str = '') -> Any:
+    return client.get(f'/events/json?{query}').json
+
+def events_as_xml(client: Client) -> list[dict[str, str | None]]:
+    response = client.get('/events/xml')
+    xml_string = response.body.decode('utf-8')
+    root = ET.fromstring(xml_string)
+    return etree_to_dict(root, 'event')
+
+
 def test_view_occurrences(client: Client) -> None:
     client.login_admin()
     settings = client.get('/event-settings')
@@ -63,15 +74,6 @@ def test_view_occurrences(client: Client) -> None:
     def tags(query: str = '') -> set[str]:
         page = client.get(f'/events/?{query}')
         return {s.text.strip() for s in page.pyquery('.occurrence-tags span')}
-
-    def as_json(query: str = '') -> Any:
-        return client.get(f'/events/json?{query}').json
-
-    def as_xml() -> list[dict[str, str | None]]:
-        response = client.get('/events/xml')
-        xml_string = response.body.decode('utf-8')
-        root = ET.fromstring(xml_string)
-        return etree_to_dict(root, 'event')
 
     assert len(events()) == 10
     assert len(events('page=1')) == 2
@@ -146,29 +148,62 @@ def test_view_occurrences(client: Client) -> None:
     assert len(events(query)) == 1
 
     # Test JSON
-    assert len(as_json()) == 12
-    assert len(as_json('max=3')) == 3
-    assert len(as_json('cat1=Party')) == 1
-    assert len(as_json('cat1=Party&cat2=Sportanlage')) == 1
-    assert len(as_json('cat1=Politics')) == 1
-    assert len(as_json('cat2=Gemeindesaal')) == 1
-    assert len(as_json('cat2=saal')) == 0
-    assert len(as_json('cat1=Sports')) == 10
-    assert len(as_json('cat2=Turnhalle&cat2=Sportanlage')) == 11
-    assert len(as_json('cat1=Politics&cat1=Party')) == 2
-    assert len(as_json('max=1&cat1=Politics&cat1=Party')) == 1
+    assert len(events_as_json(client)) == 12
+    assert len(events_as_json(client, 'max=3')) == 3
+    assert len(events_as_json(client, 'cat1=Party')) == 1
+    assert len(events_as_json(client, 'cat1=Party&cat2=Sportanlage')) == 1
+    assert len(events_as_json(client, 'cat1=Politics')) == 1
+    assert len(events_as_json(client, 'cat2=Gemeindesaal')) == 1
+    assert len(events_as_json(client, 'cat2=saal')) == 0
+    assert len(events_as_json(client, 'cat1=Sports')) == 10
+    assert len(events_as_json(client, 'cat2=Turnhalle&cat2=Sportanlage')) == 11
+    assert len(events_as_json(client, 'cat1=Politics&cat1=Party')) == 2
+    assert len(events_as_json(client, 'max=1&cat1=Politics&cat1=Party')) == 1
 
     # Test xml
-    assert len(as_xml()) == 12
-    assert list(as_xml()[0].keys()) == ['id', 'title', 'tags', 'description',
-                                        'start', 'end', 'location', 'price',
-                                        'organizer', 'event_url',
-                                        'organizer_email', 'organizer_phone',
-                                        'modified']
+    assert len(events_as_xml(client)) == 12
+    assert list(events_as_xml(client)[0].keys()) == [
+        'id', 'title', 'tags', 'description', 'start', 'end', 'location',
+        'price', 'organizer', 'event_url', 'organizer_email',
+        'organizer_phone', 'modified'
+    ]
 
     # Test iCal
     assert client.get('/events/').click(
         'Diese Termine exportieren').text.startswith('BEGIN:VCALENDAR')
+
+
+# permission tiers: public (anonymous), personal (member), private (admin)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 12),
+    ('public', 'personal', 12),
+    ('public', 'private', 12),
+    ('member', 'public', 0),
+    ('member', 'personal', 12),
+    ('member', 'private', 12),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 12),
+    ('mtan', 'public', 12),
+    ('mtan', 'personal', 12),
+    ('mtan', 'private', 12),
+])
+def test_view_occurrences_access_levels(
+    client: Client, access: str, permission: str, expected: int
+) -> None:
+    session = client.app.session()
+
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    assert len(events_as_json(client)) == expected
+    assert len(events_as_xml(client)) == expected
 
 
 def test_view_occurrences_filters_not_crawlable(client: Client) -> None:
@@ -1082,12 +1117,8 @@ def test_export_events_json_xml_csv(client: Client) -> None:
         assert event_fields['Von'] == '24.03.2026 18:00'
         assert event_fields['Bis'] == '24.03.2026 22:00'
 
-    with freeze_time('2026-03-23T08:00:00'):
-        # patch send_email to overcome 'file already exists' for
-        # the steps of submitting and accepting an event which
-        # cause emails to be sent.
-        with patch.object(client.app, 'send_email'):
-            clear_submit_accept_single_event(client)
+    with freeze_time('2026-03-23T08:00:00', tick=True):
+        clear_submit_accept_single_event(client)
 
         client.login_editor()
         page = client.get('/events/export')
@@ -1122,6 +1153,90 @@ def test_export_events_json_xml_csv(client: Client) -> None:
         rows = list(csv.DictReader(StringIO(page.text)))
         assert len(rows) == 1
         verify_event_fields(rows[0])
+
+
+def events_export_count(client: Client, file_format: str) -> int:
+    from io import BytesIO, StringIO
+    page = client.get('/events/export')
+    page.form['file_format'] = file_format
+    page = page.form.submit()
+    assert page.status_code == 200
+
+    if file_format == 'json':
+        return len(json.loads(page.body))
+    if file_format == 'xml':
+        return len(ET.fromstring(page.body).findall('item'))
+    if file_format == 'csv':
+        import csv
+        return len(list(csv.DictReader(StringIO(page.text))))
+    if file_format == 'xlsx':
+        from openpyxl import load_workbook
+        sheet = load_workbook(BytesIO(page.body)).active
+        assert sheet is not None
+        return max(sheet.max_row - 1, 0)  # minus the header row
+    raise AssertionError(file_format)
+
+
+# permission tiers: public (anonymous), personal (member), private (admin)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 12),
+    ('public', 'personal', 12),
+    ('public', 'private', 12),
+    ('member', 'public', 0),
+    ('member', 'personal', 12),
+    ('member', 'private', 12),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 12),
+])
+def test_export_events_access_levels(
+    client: Client, access: str, permission: str, expected: int
+) -> None:
+    session = client.app.session()
+
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    for file_format in ('json', 'xml', 'xlsx', 'csv'):
+        count = events_export_count(client, file_format)
+        assert count == expected, file_format
+
+
+# permission tiers: public (anonymous), personal (member), private (admin)
+# ical emits only future occurrences, so the baseline is 4 (not 12)
+@pytest.mark.parametrize('access,permission,expected', [
+    ('public', 'public', 4),
+    ('public', 'personal', 4),
+    ('public', 'private', 4),
+    ('member', 'public', 0),
+    ('member', 'personal', 4),
+    ('member', 'private', 4),
+    ('private', 'public', 0),
+    ('private', 'personal', 0),
+    ('private', 'private', 4),
+])
+def test_view_occurrences_ical_access_levels(
+    client: Client, access: str, permission: str, expected: int
+) -> None:
+    session = client.app.session()
+
+    for event in EventCollection(session).query():
+        event.access = access
+    transaction.commit()
+
+    if permission == 'personal':
+        client.login_member()
+    elif permission == 'private':
+        client.login_admin()
+
+    body = client.get('/events/ical').body.decode()
+    assert body.count('BEGIN:VEVENT') == expected
 
 
 def get_event_filter_definition(client: Client) -> str:
@@ -1353,7 +1468,7 @@ def test_event_edit_cancel_returns_to_origin(client: Client) -> None:
     origin = occurrence.request.url
 
     edit = occurrence.click('Bearbeiten')
-    cancel_href = edit.pyquery('a.cancel-button').attr('href')
+    cancel_href = edit.pyquery('a.cancel-link').attr('href')
     assert cancel_href == origin
 
 

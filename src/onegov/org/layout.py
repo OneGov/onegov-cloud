@@ -17,7 +17,7 @@ from onegov.chat import TextModuleCollection
 from onegov.core import Framework
 from onegov.core.crypto import RANDOM_TOKEN_LENGTH
 from onegov.core.custom import json
-from onegov.core.elements import Block, Button, Confirm, Intercooler
+from onegov.core.elements import BackLink, Block, Button, Confirm, Intercooler
 from onegov.core.elements import Link, LinkGroup
 from onegov.core.framework import layout_predicate
 from onegov.core.orm.audit import AuditEntryCollection
@@ -919,6 +919,7 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
         super().__init__(model, request)
 
         self.edit_mode = edit_mode
+        self.cancel_url: str | None = None
 
         # always include the common js files
         self.request.include('common')
@@ -972,6 +973,22 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
 
     @cached_property
     def editmode_links(self) -> list[Link | LinkGroup | Button]:
+        # cached: set cancel_url before first access. Without one the cancel
+        # control falls back to a BackLink (browser history back). A set
+        # cancel_url is wrapped in return_to_url so a return-to param wins.
+        cancel_link: Link
+        if self.cancel_url:
+            cancel_link = Link(
+                text=_('Cancel'),
+                url=self.request.return_to_url(self.cancel_url),
+                attrs={'class': 'cancel-link'},
+                icon='x'
+            )
+        else:
+            cancel_link = BackLink(
+                attrs={'class': 'cancel-link'},
+                icon='x'
+            )
         return [
             Button(
                 text=_('Save'),
@@ -979,12 +996,8 @@ class DefaultLayout(Layout, DefaultLayoutMixin):
                        'type': 'submit'},
                 icon='save',
             ),
-            Link(
-                text=_('Cancel'),
-                url=self.request.link(self.model),
-                attrs={'class': 'cancel-link'},
-                icon='x'
-            ),]
+            cancel_link,
+        ]
 
 
 # registers the `DefaultLayout` as the default layout for all models in

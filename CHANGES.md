@@ -1,8 +1,80 @@
 # Changes
 
+## 2026.73
+
+`2026-12-31` | [f6c3614713...d0c8cd3f31](https://github.com/OneGov/onegov-cloud/compare/f6c3614713^...d0c8cd3f31)
+
+### Activity
+
+##### Remove unused type-ignore in matching utils
+
+The [misc] ignore on the unblockable type-param list is no longer needed
+by the current mypy and was reported as unused-ignore, breaking the build.
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+`Other` | [7f5114e7f5](https://github.com/onegov/onegov-cloud/commit/7f5114e7f503b1cc801f3597ea3c8a4fc5c4af62)
+
+### Core
+
+##### Update ruff rule selectors to their new names (ruff 0.17.8)
+
+`Feature` | [NONE](#NONE) | [3aa5a84a93](https://github.com/onegov/onegov-cloud/commit/3aa5a84a9320429734535ac138d28607c593e940)
+
+##### Pin turbohtml as it breaks pdf generation [skip-ci]
+
+`Feature` | [NONE](#NONE) | [644dd5d85c](https://github.com/onegov/onegov-cloud/commit/644dd5d85c04d8251ccd04b0602b9f391a8ad8ab)
+
+##### Use niquests instead of urllib3 directly [skip-ci]
+
+No code imports urllib3 directly anymore, so the deptry error disappears on its own — no mapping workaround needed.
+
+`Feature` | [NONE](#NONE) | [d86331647c](https://github.com/onegov/onegov-cloud/commit/d86331647c7b35b94e38032edf99bb788b372b46)
+
+##### Re-encode generic redirect Location to avoid 500 on non-latin1 paths
+
+`Bugfix` | [ONEGOV-CLOUD-62D](https://seantis-gmbh.sentry.io/issues/?query=ONEGOV-CLOUD-62D) | [f6c3614713](https://github.com/onegov/onegov-cloud/commit/f6c36147132b35ff329b714ec20852120980135e)
+
+### Event
+
+##### Fix missing controls when editing event in headless mode (form approach) and centralize cancel_url in layout
+
+Cleanup of custom edit_mode cancel link assignment by index `layout.editmode_links[1] = ..`
+
+`Bugfix` | [OGC-3735](https://linear.app/onegovcloud/issue/OGC-3735) | [f225d7e77b](https://github.com/onegov/onegov-cloud/commit/f225d7e77bf90f26150b1b551821edcc4dc037a9)
+
+##### Respect access level for event export views and event homepage widget
+
+`Bugfix` | [OGC-3776](https://linear.app/onegovcloud/issue/OGC-3776) | [d0c8cd3f31](https://github.com/onegov/onegov-cloud/commit/d0c8cd3f31897ec79f5bfa399ba643910013f98f)
+
+### Org
+
+##### Fix regression showing the contact title in the sidebar
+
+The shared ContactExtension.contact_html rendered the contact's first line as a title: to_html_ul(..., with_title=True) wrapped it in a
+<span class="title"> and forced it into its own paragraph. That is an org feature, but the contact HTML is shared, so town6 rendered the title
+too (OGC-3748).
+
+to_html_ul now wraps the first line in a bare, class-less <span> kept inline in the block, and ContactExtension no longer requests a
+title. Each theme then decides how to show it:
+
+    org styles the span as a separated title line (display: block + bottom margin).
+    town6 leaves it inline, so contacts read as a single merged block again (their pre-regression look); the obsolete .title tightening
+    CSS is dropped.
+
+Authors who want a separated first line can still add a blank line to
+the contact text — it renders as its own paragraph in every theme, as
+before.
+
+`Bugfix` | [OGC-3748](https://linear.app/onegovcloud/issue/OGC-3748) | [5dd1818cd9](https://github.com/onegov/onegov-cloud/commit/5dd1818cd993fb17bbd2c550eff4b84f0610c7f6)
+
+##### Prevent member from reading tickets through search view
+
+`Bugfix` | [OGC-3775](https://linear.app/onegovcloud/issue/OGC-3775) | [cd32204e40](https://github.com/onegov/onegov-cloud/commit/cd32204e40d9fb46f5a0c981b7d5370c0edb13ab)
+
 ## 2026.72
 
-`2026-12-24` | [e88b455a03...e88b455a03](https://github.com/OneGov/onegov-cloud/compare/e88b455a03^...e88b455a03)
+`2026-12-24` | [e88b455a03...bdaf193e9b](https://github.com/OneGov/onegov-cloud/compare/e88b455a03^...bdaf193e9b)
 
 ### Feriennet
 
@@ -5656,63 +5728,4 @@ All RIS information is public
 ##### Fixes crash in `User.get_initials` related to dots in the username
 
 `Bugfix` | [4163ae4783](https://github.com/onegov/onegov-cloud/commit/4163ae47838f5a252b333b89e59e00cad197d971)
-
-## 2025.44
-
-`2025-08-28` | [225a83e987...00c68baacd](https://github.com/OneGov/onegov-cloud/compare/225a83e987^...00c68baacd)
-
-### Org
-
-##### Displays invoice items in ticket PDF
-
-`Feature` | [OGC-2563](https://linear.app/onegovcloud/issue/OGC-2563) | [857cd3e652](https://github.com/onegov/onegov-cloud/commit/857cd3e6529ac342dfc8a1caeb86502a7aff7979)
-
-##### De-emphasizes allocations that are past the resource deadline (#2014)
-
-Previously these could appear green and only yielded an error once you
-tried to actually reserve them. Now they should appear gray. One can
-still attempt to reserve those allocations, just like with past
-allocations, but it should be less frustrating over all.
-
-`Feature` | [OGC-2334](https://linear.app/onegovcloud/issue/OGC-2334) | [6d477c0577](https://github.com/onegov/onegov-cloud/commit/6d477c057769a2d58bb14b00e29ff154af24385f)
-
-##### Adds view to add a new reservation to an existing ticket
-
-`Feature` | [OGC-2571](https://linear.app/onegovcloud/issue/OGC-2571) | [cca0b68557](https://github.com/onegov/onegov-cloud/commit/cca0b68557b693c227488d664c4c09406aabb518)
-
-##### Includes ticket url in iCal event description for compatibility
-
-`Bugfix` | [OGC-2575](https://linear.app/onegovcloud/issue/OGC-2575) | [897c9f10c5](https://github.com/onegov/onegov-cloud/commit/897c9f10c5c75981caebfd9de7b98ed3ab7c0652)
-
-##### Makes reservations acceptance view more robust
-
-If for whatever reason the ticket managed to transition into a state
-where only some of the reservations have been accepted, it was then
-impossible to accept the remaining reservations, since the validation
-only checks the state on the first reservation and assumes all
-reservations share that state.
-
-`Bugfix` | [OGC-2576](https://linear.app/onegovcloud/issue/OGC-2576) | [af4496b612](https://github.com/onegov/onegov-cloud/commit/af4496b61206e6bfa460a1bf48b4c66548be7c27)
-
-### Pas
-
-##### Fixes `InvalidRequestError`.
-
-`Bugfix` | [353074d970](https://github.com/onegov/onegov-cloud/commit/353074d970e757841105ced645e7b52f7ad07eeb)
-
-##### Fix N+1 query in /changes.
-
-`Performance` | [OGC-2560](https://linear.app/onegovcloud/issue/OGC-2560) | [a905c060da](https://github.com/onegov/onegov-cloud/commit/a905c060da9be59b09035b7136e9d049a83e4166)
-
-### Ris
-
-##### Remove access extension as information is pubic
-
-`Feature` | [OGC-2567](https://linear.app/onegovcloud/issue/OGC-2567) | [551476ef92](https://github.com/onegov/onegov-cloud/commit/551476ef92c724e360524559e4ea269951e34d4a)
-
-### Town6
-
-##### Align padding for menu group
-
-`Feature` | [NONE](#NONE) | [56edafef0d](https://github.com/onegov/onegov-cloud/commit/56edafef0d647917dec5989f257ca69f7fc9522b)
 

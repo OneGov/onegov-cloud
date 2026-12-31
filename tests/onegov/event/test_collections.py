@@ -28,6 +28,8 @@ next_year = datetime.today().year + 1
 
 class DummyRequest:
 
+    available_accesses: tuple[str, ...] = ()
+
     def link(self, item: object) -> str:
         return 'https://example.org/{}/{}'.format(
             item.__class__.__name__.lower(),

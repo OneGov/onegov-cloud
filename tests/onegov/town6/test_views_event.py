@@ -419,8 +419,8 @@ def test_view_occurrences_event_information(client: Client) -> None:
 def test_event_edit_on_review_can_be_saved(
     client: Client, framed: bool
 ) -> None:
-    # OGC-3735: editing on the review step must be finishable framed or not,
-    # so the controls live in the form, not the iframe-hidden header edit bar
+    # OGC-3735: framed mode hides the header edit bar, so its save/cancel
+    # controls are mirrored in the form to keep the edit finishable
     form_page = client.get('/events').click("Veranstaltung erfassen")
     start_date = date.today() + timedelta(days=1)
 
@@ -444,13 +444,12 @@ def test_event_edit_on_review_can_be_saved(
         edit_url = f'{edit_url}{sep}framed=true'
     edit_page = client.get(edit_url)
 
-    # save and abort live in the form, never in the (iframe-hidden) header
-    assert edit_page.pyquery('#main-form input[type="submit"]')
-    assert edit_page.pyquery('#main-form a.cancel-button')
-    # the header edit bar is cleared entirely, so its controls can't be the
-    # only way to finish the edit (the regression this guards against)
-    assert not edit_page.pyquery('.edit-bar-container')
-    assert not edit_page.pyquery('.edit-bar')
+    # the in-form control copy is present and usable
+    controls = edit_page.pyquery('#main-form .framed-editmode-controls')
+    assert controls
+    assert controls.find('button[type="submit"]')
+    cancel_href = controls.find('a.cancel-link').attr('href')
+    assert cancel_href and cancel_href != '#'
 
     # and submitting it saves
     edit_page.form['title'] = "My edited Event"

@@ -1722,6 +1722,18 @@ ul.panel-links {
             }
         }
 
+        // the contact's first line is wrapped in a bare <span> (town6 leaves
+        // it inline); show it as a separated title line here (OGC-3748)
+        > p:first-child > span:first-child {
+            display: block;
+            margin-bottom: 1rem;
+
+            // the <br> after the now-block title would double the line break
+            + br {
+                display: none;
+            }
+        }
+
         > ul:not(.bulleted) {
             padding: 0 0 .25rem;
 

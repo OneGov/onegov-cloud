@@ -1,5 +1,7 @@
 import transaction
 
+from onegov.event import EventCollection
+
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -73,6 +75,35 @@ def test_homepage(client: Client) -> None:
     assert 'Alle Veranstaltungen' in homepage
     assert 'admin.digital' in homepage
     assert 'Alle Beiträge' in homepage
+
+
+def test_homepage_events_widget_access(client: Client) -> None:
+    client.app.org.meta['homepage_structure'] = """
+        <row>
+            <column span="12">
+                <panel>
+                    <events />
+                </panel>
+            </column>
+        </row>
+    """
+
+    for event in EventCollection(client.app.session()).query():
+        event.access = 'private'
+    transaction.commit()
+
+    # anonymous users must not see restricted events in the widget
+    assert '150 Jahre Govikon' not in client.get('/')
+
+    # members must not private events in the widget either
+    client.login_member()
+    assert '150 Jahre Govikon' not in client.get('/')
+
+    # managers still see them
+    client.login_editor()
+    assert '150 Jahre Govikon' in client.get('/')
+    client.login_admin()
+    assert '150 Jahre Govikon' in client.get('/')
 
 
 def test_add_new_root_topic(client: Client) -> None:

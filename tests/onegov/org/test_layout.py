@@ -49,6 +49,9 @@ class MockRequest:
             return model.path
         return None
 
+    def return_to_url(self, default: str) -> str:
+        return default
+
     def exclude_invisible(self, objects: Any) -> Any:
         return objects
 
@@ -68,6 +71,23 @@ def test_layout() -> None:
     layout = DefaultLayout(MockModel(), MockRequest())  # type: ignore[arg-type]
     layout.request.path_info = '/foo/bar/'
     assert layout.page_id == 'page-foo-bar'
+
+
+def test_editmode_links_cancel() -> None:
+    from onegov.core.elements import BackLink
+
+    # without a cancel_url the cancel control is a browser-history BackLink
+    layout = DefaultLayout(MockModel(), MockRequest())  # type: ignore[arg-type]
+    cancel = layout.editmode_links[1]
+    assert isinstance(cancel, BackLink)
+
+    # a set cancel_url yields a plain Link to that url (via return_to_url)
+    layout = DefaultLayout(MockModel(), MockRequest())  # type: ignore[arg-type]
+    layout.cancel_url = '/foo'
+    cancel = layout.editmode_links[1]
+    assert isinstance(cancel, Link)
+    assert not isinstance(cancel, BackLink)
+    assert cancel.attrs['href'] == '/foo'
 
 
 def test_page_layout_sidebar(session: Session) -> None:

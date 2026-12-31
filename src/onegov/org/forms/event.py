@@ -722,7 +722,10 @@ class EventImportForm(Form):
         return self.request.app.custom_event_tags
 
     def run_export(self) -> list[dict[str, str | bool]]:
-        occurrences = OccurrenceCollection(self.request.session)
+        occurrences = OccurrenceCollection(
+            self.request.session,
+            available_accesses=self.request.available_accesses
+        )
         headers = self.headers
 
         def get(occurrence: Occurrence, attribute: str) -> str | bool:

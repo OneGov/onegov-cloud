@@ -584,17 +584,13 @@ input[type="url"] {
 form .button {
     margin-top: 1rem;
 
-    &.secondary:not(.cancel-button) {
+    &.secondary {
         margin: 0;
         padding: 0 !important;
 
         &:hover {
             padding: 0 !important;
         }
-    }
-
-    &.cancel-button {
-        margin-right: 1rem;
     }
 }
 
@@ -1367,12 +1363,35 @@ ul.recipients {
     Views inside iFrames
 */
 
+.framed-editmode-controls {
+    display: none;
+
+    // give the bare editmode_links a button look (the editbar styles its own)
+    .save-link,
+    .cancel-link {
+        @include button-base;
+        @include button-style;
+        border-radius: 10rem;
+        padding: 1rem 1.5rem;
+    }
+
+    .cancel-link {
+        @include button-hollow;
+        @include button-hollow-style;
+        margin-left: .5rem;
+    }
+}
+
 .framed {
     padding: 1rem 0;
 
     #inner-body {
         height: auto;
         min-height: 1px;
+    }
+
+    .framed-editmode-controls {
+        display: block;
     }
 
     #header,

@@ -245,7 +245,10 @@ class EventsWidget:
     """
 
     def get_variables(self, layout: DefaultLayout) -> RenderData:
-        occurrences = OccurrenceCollection(layout.app.session()).query()
+        occurrences = OccurrenceCollection(
+            layout.app.session(),
+            available_accesses=layout.request.available_accesses
+        ).query()
         occurrences = occurrences.limit(layout.org.event_limit_homepage)
 
         event_links = [
