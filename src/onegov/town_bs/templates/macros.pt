@@ -524,8 +524,9 @@
 </metal:fields>
 
 <metal:single_field define-macro="field">
-    <!--! render the label after the field if it's a boolean field -->
-    <tal:b define="field_type_groups python: {
+    <!--! render the label after the field if it's a boolean field.
+        With floating_labels False the labels are above the fields instead -->
+    <tal:b define="floating_labels floating_labels|True; field_type_groups python: {
         'URLPanelField': 'panel',
         'PanelField': 'panel',
         'MultiCheckboxField': 'choice',
@@ -568,15 +569,24 @@
 
                     See onegov.core.i18n.get_translation_bound_meta.render_field
                 -->
-                <div class="form-floating">
+                <div class="${'form-floating' if floating_labels else 'label-above'}">
                     <tal:b define="(description, is_md) form.as_maybe_markdown(form.request.translate(field.description or '')); long_description form.additional_field_help(field); content field(placeholder=description if not long_description else '', iconfont='Font Awesome 5 Free')">
+                        <div class="mb-sm" tal:condition="not floating_labels">
+                            <label for="${field.id}" class="fw-bold">
+                                <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
+                                <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
+                            </label>
+                            <div tal:condition="long_description">
+                                <tal:b replace="long_description"/>
+                            </div>
+                        </div>
                         <!--! The field is placed here -->
                         <tal:b replace="content" />
-                        <label>
+                        <label tal:condition="floating_labels">
                             <span class="label-text" tal:condition="not field.hide_label|True">${field.label.text}</span>
                             <span class="label-required" tal:condition="field.flags.required|nothing">*</span>
                         </label>
-                        <div class="form-text" tal:condition="long_description">
+                        <div class="form-text" tal:condition="floating_labels and long_description">
                             <tal:b replace="long_description"/>
                         </div>
                     </tal:b>
@@ -2763,8 +2773,8 @@
 
 <metal:group_record_form_link define-macro="group_record_form_link" i18n:domain="onegov.town_bs">
     <li tal:define="link edit_link(record)|nothing;
-                     modal_href request.link(record, 'modal')|nothing;
-                         form_href form_url(record);
+                     modal_href modal_url(record)|request.link(record, 'modal')|nothing;
+                         form_href form_url(record)|nothing;
                      internal record.name|False;">
 
         <a class="styled-list-link"
@@ -2780,7 +2790,7 @@
             <p class="styled-list-title">${record.title}</p>
             <metal:hint use-macro="layout.macros['access_hint']" tal:define="item record" />
             <p class="styled-list-lead" tal:condition="lead">${lead}</p>
-            <div class="list-hint hints alert alert-warning mb-0" tal:define="hint hint(record)|False" tal:condition="hint">${hint}</div>
+            <div class="list-hint hints alert alert-${'warning' if 'hint-stop' in hint else 'info'} mb-0" tal:define="hint hint(record)|False" tal:condition="hint">${hint}</div>
         </a>
 
         <a class="edit-link" href="${link}" tal:condition="link"><i data-lucide="square-pen"></i></a>

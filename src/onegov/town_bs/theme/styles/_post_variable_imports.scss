@@ -114,6 +114,9 @@ $input-focus-bg:                 $light-subtle;
 $input-focus-border-color:       $input-focus-bg;
 $input-focus-box-shadow:         none;
 
+// lucide circle-alert
+$form-feedback-icon-invalid: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#{$form-feedback-invalid-color}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M12 8v4M12 16h.01'/></svg>");
+
 $form-select-border-radius:      $input-border-radius;
 $form-select-border-color:       $input-border-color;
 $form-select-focus-border-color: $input-focus-border-color;

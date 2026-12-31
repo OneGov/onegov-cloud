@@ -37,5 +37,10 @@ def town_view_survey_collection(
 ) -> RenderData:
 
     request.include('lazy-wolves')
-    return view_survey_collection(
+    result = view_survey_collection(
         self, request, SurveyCollectionLayout(self, request))
+
+    # surveys have their own page, so the links don't open a modal
+    result['modal_url'] = lambda survey: None
+    result['lead_func'] = lambda survey: survey.meta.get('lead') or ''
+    return result

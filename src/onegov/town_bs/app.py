@@ -253,6 +253,7 @@ def get_common_asset() -> Iterator[str]:
     yield 'react.js'
     yield 'react-dom.js'
     yield 'form_dependencies.js'
+    yield 'confirm.jsx'
     yield 'typeahead.jsx'
     yield 'pay'
     yield 'moment.js'
