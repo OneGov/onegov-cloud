@@ -16,8 +16,10 @@ from onegov.form.fields import UploadFileWithORMSupport
 from onegov.form.filters import strip_whitespace
 from onegov.form.validators import (
     FileSizeLimit,
+    MIME_TYPES_EMAIL,
     MIME_TYPES_PDF,
     StrictOptional,
+    WhitelistedMimeType,
 )
 from onegov.form.widgets import TextAreaWithTextModules
 from onegov.org import _
@@ -61,7 +63,9 @@ class TicketNoteForm(Form):
         validators=[
             Optional(),
             FileSizeLimit(10 * 1000 * 1000)
-        ])
+        ],
+        allowed_mimetypes={*WhitelistedMimeType.whitelist, *MIME_TYPES_EMAIL},
+    )
 
 
 class TicketChatMessageForm(Form):

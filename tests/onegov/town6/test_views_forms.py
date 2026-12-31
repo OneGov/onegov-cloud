@@ -578,40 +578,63 @@ def test_ticket_note_attachments(client: Client) -> None:
 
     assert 'FRM-' in page
 
-    page = client.get('/tickets/ALL/open').click("Annehmen").follow()
+    page = client.get('/tickets/ALL/open').click('Annehmen').follow()
 
     # the attachment field label is plural now that multiple files are allowed
-    page = page.click("Neue Notiz")
-    assert "Anhänge" in page
+    page = page.click('Neue Notiz')
+    assert 'Anhänge' in page
 
     # a note with a single attachment
-    page.form['text'] = "The profile is actually okay, I got an ID scan"
+    page.form['text'] = 'The profile is actually okay, I got an ID scan'
     page.form.set('files', [Upload('Test.txt', b'Proof')], -1)
     page = page.form.submit().follow()
 
-    assert "The profile is actually okay" in page
-    assert "Test.txt" in page
+    assert 'The profile is actually okay' in page
+    assert 'Test.txt' in page
 
     ticket_url = page.request.url
 
     file_url_ex = re.compile(r'http://localhost/storage/[A-Z0-9a-z]+')
     file_url = file_url_ex.search(str(page)).group()  # type: ignore[union-attr]
-    assert client.get(file_url).body == b"Proof"
+    assert client.get(file_url).body == b'Proof'
 
     # a note with multiple attachments
-    page = client.get(ticket_url).click("Neue Notiz")
-    page.form['text'] = "Attaching the scan and the signed form"
+    page = client.get(ticket_url).click('Neue Notiz')
+    page.form['text'] = 'Attaching the scan and the signed form'
     page.form.set('files', [
         Upload('Scan.txt', b'Scan content'),
         Upload('Form.txt', b'Form content'),
     ], -1)
     page = page.form.submit().follow()
 
-    assert "Attaching the scan and the signed form" in page
-    assert "Scan.txt" in page
-    assert "Form.txt" in page
+    assert 'Attaching the scan and the signed form' in page
+    assert 'Scan.txt' in page
+    assert 'Form.txt' in page
 
     file_urls = file_url_ex.findall(str(page))
     bodies = {client.get(url).body for url in file_urls}
-    assert b"Scan content" in bodies
-    assert b"Form content" in bodies
+    assert b'Scan content' in bodies
+    assert b'Form content' in bodies
+
+    # e-mail files (.eml / .msg) are accepted, though not in the default
+    # whitelist
+    eml = (
+        b'From: a@b.com\r\n'
+        b'To: c@d.com\r\n'
+        b'Subject: Forwarded\r\n'
+        b'\r\n'
+        b'Please see the attached request.\r\n'
+    )
+    # a .msg is an OLE2 compound file
+    msg = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' + b'\x00' * 512
+    page = client.get(ticket_url).click('Neue Notiz')
+    page.form['text'] = 'Forwarding the original e-mails'
+    page.form.set('files', [
+        Upload('Mail.eml', eml),
+        Upload('Mail.msg', msg),
+    ], -1)
+    page = page.form.submit().follow()
+
+    assert 'Forwarding the original e-mails' in page
+    assert 'Mail.eml' in page
+    assert 'Mail.msg' in page
