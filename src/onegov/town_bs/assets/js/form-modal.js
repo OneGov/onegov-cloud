@@ -1,3 +1,29 @@
+// The form is loaded after the page, so the scripts which enhance the fields
+// on page load have to be applied again
+function setupModalForm() {
+    var body = $('#form-modal-body');
+
+    setup_multicheckbox(body);
+    body.find('form:has(*[data-depends-on])').each(function() {
+        setup_depends_on($(this));
+    });
+}
+
+document.addEventListener('htmx:afterSwap', function(event) {
+    if (event.detail.target.id !== 'form-modal-body') {
+        return;
+    }
+
+    // the dependencies can only be evaluated once the form is visible
+    if ($(event.detail.target).is(':visible')) {
+        setupModalForm();
+    } else {
+        document.getElementById('form-modal').addEventListener(
+            'shown.bs.modal', setupModalForm, {once: true}
+        );
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     var params = new URLSearchParams(window.location.search);
     var formName = params.get('form');

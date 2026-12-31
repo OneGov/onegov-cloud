@@ -1,5 +1,5 @@
-$(document).ready(function() {
-    $('ul').each(function(_, element) {
+var setup_multicheckbox = function(container) {
+    $(container).find('ul').each(function(_, element) {
         var checkboxes = $(element).children('li').children('input[type="checkbox"]');
         if (checkboxes.length < 5) {
             return;
@@ -38,4 +38,8 @@ $(document).ready(function() {
         });
         $('<div class="checkbox-actions d-flex gap-md mb-sm"></div>').append(select_button).append(deselect_button).insertBefore(element);
     });
+};
+
+$(document).ready(function() {
+    setup_multicheckbox(document);
 });

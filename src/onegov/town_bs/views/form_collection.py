@@ -22,11 +22,14 @@ def town_view_form_collection(
     request: TownRequest
 ) -> RenderData | Response:
 
+    # the layout includes jQuery, which has to be loaded before multicheckbox
+    layout = FormCollectionLayout(self, request)
+
     request.include('form-modal')
+    request.include('multicheckbox')
     request.include('lazy-wolves')
 
-    return view_form_collection(
-        self, request, FormCollectionLayout(self, request))
+    return view_form_collection(self, request, layout)
 
 
 @TownBsApp.html(model=SurveyCollection, template='surveys.pt',

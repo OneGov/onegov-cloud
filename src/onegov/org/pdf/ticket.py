@@ -360,6 +360,9 @@ class TicketPdf(TicketBasePdf):
             table.append(row)
 
         for date_, data in tables.items():
+            if not data:
+                continue
+
             self.h4(date_)
             # FIXME: Why does `None` work? is it because of `MarkupParagraph`
             #        internals? Why not use an empty string? Does that do
@@ -379,16 +382,9 @@ class TicketPdf(TicketBasePdf):
         if body is None:
             return None
 
-        timestamp_el = body.find(
-            'div',
-            axis=turbohtml.Axis.CHILDREN,
-            class_='timestamp'
-        )
-        text_el = body.find(
-            'div',
-            axis=turbohtml.Axis.CHILDREN,
-            class_='text'
-        )
+        # depending on the theme these are nested in other elements
+        timestamp_el = body.find('div', class_='timestamp')
+        text_el = body.find('div', class_='text')
         if timestamp_el is None:
             if text_el is None:
                 return None

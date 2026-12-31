@@ -859,7 +859,7 @@ def test_file_security(client: Client) -> None:
     unpublished_file = url.replace('/details', '')
     assert content_disposition(unpublished_file, 'u.pdf')
     page = client.get(url)
-    page = client.post(page.pyquery('a.is-published')[0].attrib['ic-post-to'])
+    page = client.post(page.pyquery('button.is-published')[0].attrib['ic-post-to'])
     assert 'Öffentlich' not in client.get(url)
     assert 'Privat' in client.get(url)
 
