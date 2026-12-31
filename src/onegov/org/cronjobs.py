@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from inspect import isabstract
 from itertools import groupby, chain
 from markupsafe import Markup
-from niquests.adapters import HTTPAdapter
+from niquests.adapters import HTTPAdapter, Retry
 from onegov.core.orm import find_models
 from onegov.core.orm.abstract import AdjacencyList
 from onegov.core.orm.audit import AuditEntry
@@ -61,7 +61,6 @@ from sqlalchemy import and_, or_, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import undefer, joinedload
-from urllib3.util import Retry
 from uuid import UUID
 
 
